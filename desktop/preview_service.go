@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/url"
@@ -13,9 +14,11 @@ import (
 
 	"github.com/jakobluthman95/dogumentor/internal/a11y"
 	"github.com/jakobluthman95/dogumentor/internal/codereview"
+	prreview "github.com/jakobluthman95/dogumentor/internal/pr-review"
 	"github.com/jakobluthman95/dogumentor/internal/preview"
 	"github.com/jakobluthman95/dogumentor/internal/review"
 	"github.com/jakobluthman95/dogumentor/internal/setup"
+	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 // PreviewInfo is how a changed file's preview stands.
@@ -57,10 +60,53 @@ func (s *CodeReviewService) hostSet() *preview.Hosts {
 	return s.hosts
 }
 
-// ServiceShutdown stops the preview servers as the app quits.
+// setupFor is an app's preview setup file, and the checkout it belongs to:
+// an imported pull request shares its project's.
+func setupFor(root string, app preview.App) (file, home string) {
+	home = root
+	if imp := prreview.ImportedAt(root); imp != nil && imp.Source != "" {
+		if rel, err := filepath.Rel(root, app.Dir); err == nil {
+			home, app.Dir = imp.Source, filepath.Join(imp.Source, rel)
+		}
+	}
+	return preview.SetupFile(home, app), home
+}
+
+func (s *CodeReviewService) installSet() *preview.Installs {
+	s.installsOnce.Do(func() { s.installs = preview.NewInstalls() })
+	return s.installs
+}
+
+// EventPreviewInstall carries a line that a package install printed, as
+// JSON with the install's folder.
+const EventPreviewInstall = "preview:install"
+
+// InstallPackages installs the packages that the preview of a file needs,
+// and waits until that's done.
+func (s *CodeReviewService) InstallPackages(root, path string) error {
+	app, err := preview.DetectApp(root, path)
+	if err != nil {
+		return err
+	}
+	in := preview.InstallFor(root, app)
+	return s.installSet().Run(in, func(line string) {
+		if app := application.Get(); app != nil {
+			b, _ := json.Marshal(map[string]string{"dir": in.Dir, "line": line})
+			app.Event.Emit(EventPreviewInstall, string(b))
+		}
+	})
+}
+
+// StopInstall stops the package install that runs in dir.
+func (s *CodeReviewService) StopInstall(dir string) { s.installSet().Stop(dir) }
+
+// ServiceShutdown stops the preview servers and package installs as the app quits.
 func (s *CodeReviewService) ServiceShutdown() error {
 	if s.hosts != nil {
 		s.hosts.StopAll()
+	}
+	if s.installs != nil {
+		s.installs.StopAll()
 	}
 	return nil
 }
@@ -118,12 +164,17 @@ func (s *CodeReviewService) RenderPreview(root, mergeBase string, f codereview.F
 	if err != nil {
 		return nil, err
 	}
+	if in := preview.NeedsInstall(root, app); in != nil {
+		in.Running = s.installSet().Running(in)
+		return &preview.Rendered{Install: in}, nil
+	}
 	changes, err := codereview.Changes(root, mergeBase)
 	if err != nil {
 		return nil, err
 	}
 	appName, _ := filepath.Rel(root, app.Dir)
-	base := preview.HostSpec{Repo: root, App: app, Setup: preview.SetupFile(root, app), AppName: filepath.ToSlash(appName)}
+	setupFile, setupHome := setupFor(root, app)
+	base := preview.HostSpec{Repo: root, App: app, Setup: setupFile, SetupHome: setupHome, AppName: filepath.ToSlash(appName)}
 	if app.Kind == "vite" {
 		base.GlobalCSS = preview.FindGlobalCSS(app.Dir)
 	}
@@ -217,6 +268,9 @@ func (s *CodeReviewService) RenderPreview(root, mergeBase string, f codereview.F
 		node = oldRes.run.Node
 	}
 	note := fmt.Sprintf("Built by %s's own %s with Node %s.", filepath.ToSlash(builder), tool, node)
+	if _, name := preview.ExampleEnv(app.Dir); name != "" {
+		note += fmt.Sprintf(" The app has no .env file here, so it uses the values in %s.", name)
+	}
 	routes := newRes.run.Routes
 	if len(routes) == 0 {
 		routes = oldRes.run.Routes
@@ -270,7 +324,7 @@ func (s *CodeReviewService) SetupRequest(root, path, problem string) (string, er
 		return "", err
 	}
 	rel, _ := filepath.Rel(root, app.Dir)
-	file := preview.SetupFile(root, app)
+	file, _ := setupFor(root, app)
 	var b strings.Builder
 	fmt.Fprintf(&b, "Dogumentor previews components of %s on their own, outside the app (the component under review is %s). ", filepath.ToSlash(rel), path)
 	fmt.Fprintf(&b, "Edit only this file so they render as they do in the app:\n\n%s\n\n", file)
@@ -284,7 +338,7 @@ func (s *CodeReviewService) SetupRequest(root, path, problem string) (string, er
 	b.WriteString("- Import from the app with its own aliases or absolute paths. Don't change any file in the repository.\n")
 	b.WriteString("Dogumentor reloads the preview when the file is saved.")
 	if problem = strings.TrimSpace(problem); problem != "" {
-		fmt.Fprintf(&b, "\n\nThe preview currently fails with:\n\n%s", problem)
+		fmt.Fprintf(&b, "\n\nWhat's wrong in the preview now:\n\n%s", problem)
 	}
 	return b.String(), nil
 }

@@ -28,6 +28,9 @@ type CodeReviewService struct {
 
 	hostsOnce sync.Once
 	hosts     *preview.Hosts
+
+	installsOnce sync.Once
+	installs     *preview.Installs
 }
 
 // RepoStatus is a listed repo as the sidebar shows it.

@@ -27,6 +27,7 @@ import { SetupLine } from "@/components/preview-setup";
 import { PropsPanel, shapeOfProp, type PreviewCase, type PreviewStep, type PropSchema } from "@/components/preview-props";
 import { PreviewInputs } from "@/components/preview-inputs";
 import { dynamicRoutes, missingFields } from "@/lib/preview-inputs";
+import { InstallPackages, type InstallPlan } from "@/components/preview-install";
 import { CodeReviewService, errorMessage } from "@/lib/api";
 import { isURL } from "@/lib/a11y";
 
@@ -151,6 +152,8 @@ export function PreviewDialog({
   routes,
   setupFile,
   onAddComment,
+  install,
+  onInstalled,
   loading,
 }: {
   open: boolean;
@@ -163,6 +166,8 @@ export function PreviewDialog({
   routes?: string[];
   setupFile?: string;
   onAddComment?: (line: number, body: string) => void;
+  install?: InstallPlan;
+  onInstalled: () => void;
   loading: boolean;
 }) {
   const [tab, setTab] = useState(0);
@@ -189,6 +194,8 @@ export function PreviewDialog({
   const [inputDialog, setInputDialog] = useState("");
   const [casesLoaded, setCasesLoaded] = useState("");
   const prompted = useRef(new Set<string>());
+  const [missingVars, setMissingVars] = useState<string[]>([]);
+  const [failedPlugins, setFailedPlugins] = useState<string[]>([]);
   const [wrappedIn, setWrappedIn] = useState<{ name: string; from: string; partial: boolean }[]>([]);
   const cases = built ? caseList.map((c) => c.name) : (t?.cases ?? ["default"]);
   const frames = useRef<(HTMLIFrameElement | null)[]>([]);
@@ -210,6 +217,8 @@ export function PreviewDialog({
     setCasesLoaded("");
     setEvents([]);
     setProblem("");
+    setFailedPlugins([]);
+    setMissingVars([]);
     CodeReviewService.PreviewCases(root, casesKey).then((c) => {
       if (!active) return;
       const list = (c ?? []) as PreviewCase[];
@@ -234,6 +243,8 @@ export function PreviewDialog({
         setContent((current) => current?.side === "new" && side === "old" ? current : next);
       }
       if (e.data?.type === "pv-mounted" && side === "new") setWrappedIn(e.data.context ?? []);
+      if (e.data?.type === "pv-vars" && side === "new") setMissingVars((e.data.missing ?? []).map(String));
+      if (e.data?.type === "pv-plugins" && side === "new") setFailedPlugins((e.data.failed ?? []).map(String));
       if (e.data?.type === "pv-error" && side === "new") setProblem(String(e.data.message ?? ""));
       if (e.data?.type === "pv-step" && side === "new" && recordingRef.current) stepRef.current(e.data.step as PreviewStep);
       if (e.data?.type === "pv-step-error" && side === "new") toast.error(String(e.data.message ?? ""));
@@ -438,6 +449,9 @@ export function PreviewDialog({
             </span>
           </p>
         )}
+        {install && !loading ? (
+          <InstallPackages root={root} path={path} plan={install} onInstalled={onInstalled} />
+        ) : (
         <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_24rem]">
           <div className="grid min-h-0 grid-cols-2 gap-px bg-border">
             {(["old", "new"] as const).map((side, i) => (
@@ -511,6 +525,29 @@ export function PreviewDialog({
                 }, 150);
               }}
             />
+            {built && missingVars.length > 0 && (
+              <div className="text-muted-foreground flex min-w-0 gap-1.5 text-xs">
+                <AlertTriangle className="text-warning mt-0.5 size-3.5 shrink-0" />
+                <span className="min-w-0 [overflow-wrap:anywhere]">
+                  Fonts, colors or sizes may be wrong: the component uses CSS variables that nothing sets here, usually because the app applies its theme as it runs. Add that to the setup
+                  file below. Missing: <code>{missingVars.slice(0, 6).join(", ")}</code>
+                  {missingVars.length > 6 && ` and ${missingVars.length - 6} more`}
+                </span>
+              </div>
+            )}
+            {built && failedPlugins.length > 0 && (
+              <div className="text-muted-foreground flex min-w-0 gap-1.5 text-xs">
+                <AlertTriangle className="text-warning mt-0.5 size-3.5 shrink-0" />
+                <div className="grid min-w-0 gap-1">
+                  <span>Part of the app didn&apos;t start, often because a setting is missing here. The component may differ from the real app where it uses it.</span>
+                  {failedPlugins.map((m) => (
+                    <code key={m} className="[overflow-wrap:anywhere]">
+                      {m}
+                    </code>
+                  ))}
+                </div>
+              </div>
+            )}
             {built && wrappedIn.length > 0 && (
               <p className="text-muted-foreground flex gap-1.5 text-xs">
                 <Info className="mt-0.5 size-3.5 shrink-0" />
@@ -526,13 +563,14 @@ export function PreviewDialog({
                 </span>
               </p>
             )}
-            {built && <SetupLine root={root} path={path} file={setupFile ?? ""} problem={problem} />}
+            {built && <SetupLine root={root} path={path} file={setupFile ?? ""} problem={[problem, missingVars.length ? `CSS variables the component uses, but nothing sets (find where the app sets its theme and do the same): ${missingVars.join(", ")}` : ""].filter(Boolean).join("\n\n")} />}
             <p className="text-muted-foreground flex gap-1.5 text-xs">
               <Info className="mt-0.5 size-3.5 shrink-0" />
               {styleNote}
             </p>
           </aside>
         </div>
+        )}
       </DialogContent>
       {open && inputDialog === promptKey && currentCase && (
         <PreviewInputs key={promptKey} previewCase={currentCase} props={inputProps} routes={routePatterns}

@@ -40,8 +40,11 @@ type HostSpec struct {
 	// OverlayKey changes when the overlay does, so the host restarts.
 	OverlayKey string
 	Setup      string
-	AppName    string
-	GlobalCSS  string
+	// SetupHome is the checkout that the setup file was written for. Its
+	// absolute imports from there are read from Repo instead.
+	SetupHome string
+	AppName   string
+	GlobalCSS string
 }
 
 // Running is a started host.
@@ -178,7 +181,7 @@ func (h *Hosts) start(p *proc, spec HostSpec) {
 	err = json.NewEncoder(cfg).Encode(map[string]any{
 		"repo": spec.Repo, "app": spec.App.Dir, "kind": spec.App.Kind, "configFile": spec.App.ConfigFile,
 		"framework": spec.App.Framework, "version": spec.Version, "overlay": spec.Overlay,
-		"setup": spec.Setup, "globalCss": spec.GlobalCSS, "appName": spec.AppName,
+		"setup": spec.Setup, "setupHome": spec.SetupHome, "globalCss": spec.GlobalCSS, "appName": spec.AppName,
 	})
 	cfg.Close()
 	if err != nil {
@@ -304,6 +307,10 @@ func hostEnv(spec HostSpec, node string) []string {
 		env = append(env, e)
 	}
 	env = append(env, "NODE_ENV=development")
+	example, _ := ExampleEnv(spec.App.Dir)
+	for k, v := range example {
+		env = append(env, k+"="+v)
+	}
 	if spec.App.Kind == "nuxt" {
 		if dir := packageDir(spec.App.Dir, spec.Repo, "nuxt"); dir != "" {
 			if real, err := filepath.EvalSymlinks(dir); err == nil {
@@ -361,9 +368,142 @@ func writeHostFiles() (string, error) {
 	return dir, err
 }
 
-// FindNode picks the Node the project asks for in .nvmrc or .node-version
-// (from nvm, fnm or Volta), or the node on PATH.
+// FindNode picks the Node to run the app in dir with: the one the project
+// asks for, or, when the app's installed Nuxt or Vite doesn't run on that
+// one, the newest installed Node it does run on.
 func FindNode(dir, root string) (string, string, error) {
+	node, version, err := projectNode(dir, root)
+	if err != nil {
+		return "", "", err
+	}
+	tool, needs := toolEngine(dir)
+	number := strings.TrimPrefix(strings.Fields(version + " ")[0], "v")
+	if needs == "" || satisfies(number, needs) {
+		return node, version, nil
+	}
+	best, bestV := "", ""
+	for _, c := range installedNodes() {
+		if v := nodeVersionOf(c); satisfies(v, needs) && newerVersion(v, bestV) {
+			best, bestV = c, v
+		}
+	}
+	if best == "" {
+		return node, fmt.Sprintf("v%s (%s asks for %s, which isn't installed)", number, tool, needs), nil
+	}
+	return best, fmt.Sprintf("v%s (%s doesn't support v%s, the project's Node here)", bestV, tool, number), nil
+}
+
+// toolEngine is the Node range the app's installed Nuxt or Vite asks for.
+func toolEngine(dir string) (tool, needs string) {
+	for _, t := range [][2]string{{"nuxt", "Nuxt"}, {"vite", "Vite"}} {
+		p := packageDir(dir, string(filepath.Separator), t[0])
+		if p == "" {
+			continue
+		}
+		var pkg struct {
+			Engines struct {
+				Node string `json:"node"`
+			} `json:"engines"`
+		}
+		b, err := os.ReadFile(filepath.Join(p, "package.json"))
+		if err != nil || json.Unmarshal(b, &pkg) != nil {
+			return t[1], ""
+		}
+		return t[1], pkg.Engines.Node
+	}
+	return "", ""
+}
+
+// satisfies reports whether a version is in an engines range such as
+// "^22.12.0 || >=24". Ranges it can't read count as satisfied.
+func satisfies(version, needs string) bool {
+	v, ok := versionParts(version)
+	if !ok {
+		return version != ""
+	}
+	for _, alt := range strings.Split(needs, "||") {
+		all := true
+		alt = strings.NewReplacer(">= ", ">=", "<= ", "<=", "> ", ">", "< ", "<", "^ ", "^", "~ ", "~").Replace(alt)
+		for _, c := range strings.Fields(alt) {
+			op := c[:len(c)-len(strings.TrimLeft(c, "^~<>="))]
+			w, ok := versionParts(strings.TrimPrefix(c[len(op):], "v"))
+			if !ok {
+				return true
+			}
+			d := compareParts(v, w)
+			switch op {
+			case ">=":
+				ok = d >= 0
+			case ">":
+				ok = d > 0
+			case "<":
+				ok = d < 0
+			case "<=":
+				ok = d <= 0
+			case "^":
+				ok = d >= 0 && v[0] == w[0]
+			case "~":
+				ok = d >= 0 && v[0] == w[0] && (len(w) < 2 || v[1] == w[1])
+			default:
+				ok = d == 0
+			}
+			all = all && ok
+		}
+		if all {
+			return true
+		}
+	}
+	return false
+}
+
+// versionParts reads "22.12.0", "22" or "22.x" as its numbers.
+func versionParts(s string) ([]int, bool) {
+	var out []int
+	for _, p := range strings.Split(s, ".") {
+		if p == "x" || p == "*" {
+			break
+		}
+		n, err := strconv.Atoi(p)
+		if err != nil {
+			return nil, false
+		}
+		out = append(out, n)
+	}
+	return out, len(out) > 0
+}
+
+// compareParts compares v with w as far as w goes.
+func compareParts(v, w []int) int {
+	for i := range w {
+		if i >= len(v) {
+			return -1
+		}
+		if v[i] != w[i] {
+			return v[i] - w[i]
+		}
+	}
+	return 0
+}
+
+// installedNodes lists the Nodes that nvm, fnm and Volta installed.
+func installedNodes() []string {
+	home, _ := os.UserHomeDir()
+	var out []string
+	for _, pattern := range []string{
+		filepath.Join(home, ".nvm", "versions", "node", "v*", "bin", "node"),
+		filepath.Join(home, ".local", "share", "fnm", "node-versions", "v*", "installation", "bin", "node"),
+		filepath.Join(home, "Library", "Application Support", "fnm", "node-versions", "v*", "installation", "bin", "node"),
+		filepath.Join(home, ".volta", "tools", "image", "node", "*", "bin", "node"),
+	} {
+		m, _ := filepath.Glob(pattern)
+		out = append(out, m...)
+	}
+	return out
+}
+
+// projectNode picks the Node the project asks for in .nvmrc or
+// .node-version (from nvm, fnm or Volta), or the node on PATH.
+func projectNode(dir, root string) (string, string, error) {
 	want := ""
 	for d := dir; ; d = filepath.Dir(d) {
 		for _, n := range []string{".nvmrc", ".node-version"} {
@@ -376,20 +516,9 @@ func FindNode(dir, root string) (string, string, error) {
 			break
 		}
 	}
-	home, _ := os.UserHomeDir()
 	if want != "" && !strings.Contains(want, "/") {
-		var candidates []string
-		for _, pattern := range []string{
-			filepath.Join(home, ".nvm", "versions", "node", "v*", "bin", "node"),
-			filepath.Join(home, ".local", "share", "fnm", "node-versions", "v*", "installation", "bin", "node"),
-			filepath.Join(home, "Library", "Application Support", "fnm", "node-versions", "v*", "installation", "bin", "node"),
-			filepath.Join(home, ".volta", "tools", "image", "node", "*", "bin", "node"),
-		} {
-			m, _ := filepath.Glob(pattern)
-			candidates = append(candidates, m...)
-		}
 		best, bestV := "", ""
-		for _, c := range candidates {
+		for _, c := range installedNodes() {
 			v := nodeVersionOf(c)
 			if matchesVersion(v, want) && newerVersion(v, bestV) {
 				best, bestV = c, v

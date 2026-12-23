@@ -21,6 +21,9 @@ type Rendered struct {
 	Routes []string `json:"routes,omitempty"`
 	// SetupFile is the app's preview setup file, for editing.
 	SetupFile string `json:"setupFile,omitempty"`
+	// Install is set, without targets, when the app's packages have to be
+	// installed first.
+	Install *Install `json:"install,omitempty"`
 }
 
 // TargetView is one target's two pages ("" when that version has none).

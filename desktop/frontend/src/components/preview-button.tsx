@@ -5,6 +5,7 @@ import { openPreviewEvent } from "@/components/code-a11y";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { PreviewDialog, type PreviewTarget } from "@/components/preview-dialog";
+import type { InstallPlan } from "@/components/preview-install";
 import { CodeReviewService, errorMessage, type CodeSession, type FileChange, type Target } from "@/lib/api";
 import { stopJobs } from "@/lib/a11y-jobs";
 import { holdHosts, hostsSettled } from "@/lib/preview-hosts";
@@ -15,7 +16,7 @@ type Info = {
   skipped?: string;
 };
 
-type Rendered = { targets: PreviewTarget[]; styleNote: string; noStyles: boolean; routes: string[]; setupFile: string };
+type Rendered = { targets: PreviewTarget[]; styleNote: string; noStyles: boolean; routes: string[]; setupFile: string; install?: InstallPlan };
 
 export function PreviewButton({
   file,
@@ -61,6 +62,7 @@ export function PreviewButton({
         noStyles: !!r?.noStyles,
         routes: r?.routes ?? [],
         setupFile: r?.setupFile ?? "",
+        install: r?.install ?? undefined,
       });
     } catch (err) {
       toast.error(errorMessage(err));
@@ -116,6 +118,8 @@ export function PreviewButton({
         noStyles={!!rendered?.noStyles}
         routes={rendered?.routes ?? []}
         setupFile={rendered?.setupFile ?? ""}
+        install={rendered?.install}
+        onInstalled={render}
         loading={loading}
         onAddComment={onAddComment}
       />

@@ -29,6 +29,7 @@ func init() {
 	application.RegisterEvent[string](EventBoardRequest)
 	application.RegisterEvent[string](EventPRsChanged)
 	application.RegisterEvent[string](EventPROpen)
+	application.RegisterEvent[string](EventPreviewInstall)
 }
 
 func main() {

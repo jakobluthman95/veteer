@@ -388,9 +388,10 @@ async function runOne(page: string, run: Run, ruleIds: string[], onStep: () => v
     Object.assign(frame.style, hiddenStyle(width));
     frame.style.colorScheme = previewColorScheme(page);
     let timer = 0;
-    const quiet = () => {
+    // The first load of an app builds it, so the check gets longer to start.
+    const quiet = (seconds = 30) => {
       clearTimeout(timer);
-      timer = window.setTimeout(() => done(() => reject(new Error("the check stopped responding for 30 s"))), 30000);
+      timer = window.setTimeout(() => done(() => reject(new Error(`the check stopped responding for ${seconds} s`))), seconds * 1000);
     };
     const done = (fn: () => void) => {
       window.removeEventListener("message", onMessage);
@@ -423,7 +424,7 @@ async function runOne(page: string, run: Run, ruleIds: string[], onStep: () => v
       if (m.error) done(() => reject(new Error(m.error)));
       else done(() => resolve((m.findings as Omit<Finding, "width" | "caseName">[]).map((f) => ({ ...f, width, caseName }))));
     };
-    quiet();
+    quiet(90);
     window.addEventListener("message", onMessage);
     if (isURL(page)) {
       frame.setAttribute("sandbox", "allow-scripts allow-same-origin");

@@ -141,6 +141,7 @@ async function ensureSetupFile() {
     process.stderr.write(`default setup file: ${e.stack || e.message}\n`);
     text = `export const container = "";\n`;
   }
+  if (cfg.setupHome && cfg.setupHome !== cfg.repo) text = text.split(cfg.repo + '/').join(cfg.setupHome + '/');
   fs.mkdirSync(path.dirname(cfg.setup), { recursive: true });
   fs.writeFileSync(cfg.setup, text);
 }
@@ -244,6 +245,9 @@ const plugin = {
   },
   async resolveId(id, importer) {
     if (id.startsWith('virtual:dgm-')) return '\0' + id;
+    if (cfg.setupHome && cfg.setupHome !== cfg.repo && importer && [cfg.setup, '\0virtual:dgm-setup'].includes(importer.split('?')[0]) && id.startsWith(cfg.setupHome + '/')) {
+      return this.resolve(cfg.repo + id.slice(cfg.setupHome.length), importer, { skipSelf: true });
+    }
     if (cfg.setup && importer && importer.split('?')[0] === cfg.setup && !id.startsWith('.') && !path.isAbsolute(id) && !id.startsWith('\0')) {
       if (id === 'next-themes') return '\0virtual:dgm-next-themes';
       return this.resolve(id, path.join(cfg.app, 'index.html'), { skipSelf: true });
@@ -394,7 +398,7 @@ function page(params) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dogumentor preview</title>
 <script>${bridge.replace(/<\/script/gi, '<\\/script')}</script>${headScript ? `<script>${headScript}</script>` : ''}
-<style>#pv-root{padding:16px}</style>
+<style>html{min-height:100vh}#pv-root{padding:16px}</style>
 </head><body><div id="pv-root"></div><script type="module" src="${entry}"></script></body></html>`;
 }
 

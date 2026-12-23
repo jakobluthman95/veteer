@@ -15,7 +15,8 @@ function tolerant(plugin, report) {
     try {
       return await run.call(this, app);
     } catch (e) {
-      report("error", new Error(`The app's plugin ${plugin._name || plugin.meta?.name || "(unnamed)"} failed: ${e?.message || e}`));
+      const name = plugin._name || plugin.meta?.name;
+      report("plugin", `${name ? name + ": " : ""}${e?.message || e}`);
     }
   };
   for (const key of Object.getOwnPropertyNames(plugin)) {

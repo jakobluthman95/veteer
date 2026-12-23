@@ -148,6 +148,7 @@
       hint.textContent = "The page is at " + location.pathname + ". If the component reads the URL, set a Route for this case in the Props panel. If it needs a provider or plugin the app adds around it, add that in the app's preview setup file.";
       box.after(hint);
       hint.id = "pv-error-hint";
+      hintPlugins();
     }
     box.textContent = (box.textContent ? box.textContent + "\n\n" : "") + message;
     post({ type: "pv-error", message });
@@ -169,7 +170,72 @@
     showError(describe(e.reason));
   });
 
+  // An app plugin that fails, such as one that needs a key from a missing
+  // .env, doesn't stop the component. It's told apart from the component's
+  // own errors, and named with them since it may be why they happen.
+  // missingVars are the CSS variables that rules for the component use, with
+  // no fallback, but nothing sets: often a theme the app applies as it runs.
+  function missingVars() {
+    const out = new Set();
+    const known = new Map();
+    const base = [document.documentElement, document.body];
+    const lacks = (el, name) => {
+      if (!known.has(el)) known.set(el, getComputedStyle(el));
+      return !known.get(el).getPropertyValue(name).trim();
+    };
+    const visit = (rules) => {
+      for (const r of rules) {
+        if (r.media && !matchMedia(r.media.mediaText).matches) continue;
+        if (r.selectorText && r.style && r.cssText.includes("var(")) {
+          const names = new Set();
+          for (const d of r.style.cssText.split(";")) {
+            if (d.trim().startsWith("--")) continue;
+            for (const m of d.matchAll(/var\(\s*(--[\w-]+)\s*\)/g)) if (!m[1].startsWith("--tw-") && !out.has(m[1])) names.add(m[1]);
+          }
+          if (names.size) {
+            let els = [];
+            try {
+              els = [...base.filter((el) => el.matches(r.selectorText)), ...inAreas(r.selectorText)];
+            } catch {}
+            for (const n of names) if (els.some((el) => lacks(el, n))) out.add(n);
+          }
+        }
+        if (r.cssRules) visit(r.cssRules);
+      }
+    };
+    for (const s of document.styleSheets) {
+      try {
+        visit(s.cssRules);
+      } catch {}
+    }
+    return [...out].sort();
+  }
+  function checkVars() {
+    if (!isProbe) setTimeout(() => post({ type: "pv-vars", missing: missingVars() }), 600);
+  }
+
+  const failedPlugins = [];
+  function pluginFailed(message) {
+    if (failedPlugins.includes(message)) return;
+    failedPlugins.push(message);
+    post({ type: "pv-plugins", failed: failedPlugins });
+    hintPlugins();
+  }
+  function hintPlugins() {
+    const hint = document.getElementById("pv-error-hint");
+    if (!hint || !failedPlugins.length) return;
+    let el = document.getElementById("pv-error-plugins");
+    if (!el) {
+      el = document.createElement("p");
+      el.id = "pv-error-plugins";
+      el.style.margin = "8px 0 0";
+      hint.append(el);
+    }
+    el.textContent = "Part of the app didn't start, which may be why: " + failedPlugins.join("; ");
+  }
+
   function report(kind, a, b) {
+    if (kind === "plugin") pluginFailed(String(a));
     if (kind === "error") showError(describe(a));
     if (kind === "event") post({ type: "pv-event", name: a, args: (() => { try { return JSON.parse(JSON.stringify(b)); } catch { return []; } })() });
   }
@@ -208,6 +274,7 @@
       setAppTheme?.(theme);
       watchEmpty();
       applyCase(current);
+      checkVars();
       post({ type: "pv-mounted", schema: mounted.schema || null, context: (context || []).map((c) => ({ name: c.name, from: c.from, partial: c.partial })) });
     } catch (e) {
       showError(describe(e));
