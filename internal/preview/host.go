@@ -2,6 +2,7 @@ package preview
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"embed"
@@ -31,7 +32,9 @@ const StartTimeout = 2 * time.Minute
 
 // HostSpec says which app and version a host serves.
 type HostSpec struct {
-	Repo    string
+	Repo string
+	// Owner is the repo under review, when Repo is its old version.
+	Owner   string
 	App     App
 	Version string // old or new
 	// Overlay maps absolute paths to their content in this version, for
@@ -45,6 +48,11 @@ type HostSpec struct {
 	SetupHome string
 	AppName   string
 	GlobalCSS string
+	// Kit is what a React Native app is built with.
+	Kit *Kit
+	// Env are the variables the user filled in for the preview. They reach
+	// the host through its input, so they're never on disk.
+	Env map[string]string
 }
 
 // Running is a started host.
@@ -53,6 +61,29 @@ type Running struct {
 	Timings map[string]int `json:"timings"`
 	Routes  []string       `json:"routes"`
 	Node    string         `json:"node"`
+	// Missing are the names of variables the app's config reads, but that
+	// aren't set.
+	Missing []string `json:"missing"`
+}
+
+// StartError is why a host couldn't start, with the names of the variables
+// that weren't set.
+type StartError struct {
+	Message string
+	Missing []string
+}
+
+func (e *StartError) Error() string { return e.Message }
+
+func texts(v any) []string {
+	var out []string
+	list, _ := v.([]any)
+	for _, x := range list {
+		if s, ok := x.(string); ok {
+			out = append(out, s)
+		}
+	}
+	return out
 }
 
 type proc struct {
@@ -78,7 +109,20 @@ func NewHosts() *Hosts { return &Hosts{procs: map[string]*proc{}} }
 func slot(spec HostSpec) string { return spec.App.Dir + "\x00" + spec.Version }
 
 func specKey(spec HostSpec) string {
-	return slot(spec) + "\x00" + spec.OverlayKey + "\x00" + spec.Setup
+	kit := ""
+	if spec.Kit != nil {
+		b, _ := json.Marshal(spec.Kit)
+		kit = Hash(string(b))
+	}
+	return slot(spec) + "\x00" + spec.OverlayKey + "\x00" + spec.Setup + "\x00" + kit + "\x00" + envKey(spec.Env)
+}
+
+func envKey(env map[string]string) string {
+	if len(env) == 0 {
+		return ""
+	}
+	b, _ := json.Marshal(env)
+	return Hash(string(b))
 }
 
 // Ensure starts the host for spec, or reuses the running one, and waits
@@ -91,7 +135,7 @@ func (h *Hosts) Ensure(ctx context.Context, spec HostSpec) (Running, error) {
 		p = nil
 	}
 	if p == nil {
-		p = &proc{key: specKey(spec), repo: spec.Repo, ready: make(chan struct{}), log: &tail{}}
+		p = &proc{key: specKey(spec), repo: cmp.Or(spec.Owner, spec.Repo), ready: make(chan struct{}), log: &tail{}}
 		h.procs[slot(spec)] = p
 		go h.start(p, spec)
 	}
@@ -167,7 +211,11 @@ func (h *Hosts) start(p *proc, spec HostSpec) {
 		fail(err)
 		return
 	}
-	node, version, err := FindNode(spec.App.Dir, spec.Repo)
+	find := FindNode
+	if spec.Kit != nil {
+		find = FindKitNode
+	}
+	node, version, err := find(spec.App.Dir, spec.Repo)
 	if err != nil {
 		fail(err)
 		return
@@ -181,7 +229,7 @@ func (h *Hosts) start(p *proc, spec HostSpec) {
 	err = json.NewEncoder(cfg).Encode(map[string]any{
 		"repo": spec.Repo, "app": spec.App.Dir, "kind": spec.App.Kind, "configFile": spec.App.ConfigFile,
 		"framework": spec.App.Framework, "version": spec.Version, "overlay": spec.Overlay,
-		"setup": spec.Setup, "setupHome": spec.SetupHome, "globalCss": spec.GlobalCSS, "appName": spec.AppName,
+		"setup": spec.Setup, "setupHome": spec.SetupHome, "globalCss": spec.GlobalCSS, "appName": spec.AppName, "native": spec.Kit,
 	})
 	cfg.Close()
 	if err != nil {
@@ -212,6 +260,7 @@ func (h *Hosts) start(p *proc, spec HostSpec) {
 		return
 	}
 	w.Close()
+	_ = json.NewEncoder(stdin).Encode(previewEnv(spec.App.Dir, spec.Env))
 	h.mu.Lock()
 	p.cmd, p.stdin = cmd, stdin
 	dropped := h.procs[slot(spec)] != p
@@ -262,13 +311,7 @@ func (h *Hosts) start(p *proc, spec HostSpec) {
 						}
 					}
 				}
-				if rs, ok := m["routes"].([]any); ok {
-					for _, r := range rs {
-						if r, ok := r.(string); ok {
-							p.run.Routes = append(p.run.Routes, r)
-						}
-					}
-				}
+				p.run.Routes, p.run.Missing = texts(m["routes"]), texts(m["missing"])
 				close(p.ready)
 				drain()
 				return
@@ -276,7 +319,7 @@ func (h *Hosts) start(p *proc, spec HostSpec) {
 				msg, _ := m["message"].(string)
 				drain()
 				_ = cmd.Process.Kill()
-				fail(fmt.Errorf("the preview server for %s couldn't start: %s", rel(spec.Repo, spec.App.Dir), msg))
+				fail(&StartError{fmt.Sprintf("the preview server for %s couldn't start: %s", rel(spec.Repo, spec.App.Dir), msg), texts(m["missing"])})
 				return
 			}
 		case <-timeout:
@@ -307,10 +350,6 @@ func hostEnv(spec HostSpec, node string) []string {
 		env = append(env, e)
 	}
 	env = append(env, "NODE_ENV=development")
-	example, _ := ExampleEnv(spec.App.Dir)
-	for k, v := range example {
-		env = append(env, k+"="+v)
-	}
 	if spec.App.Kind == "nuxt" {
 		if dir := packageDir(spec.App.Dir, spec.Repo, "nuxt"); dir != "" {
 			if real, err := filepath.EvalSymlinks(dir); err == nil {
@@ -372,11 +411,21 @@ func writeHostFiles() (string, error) {
 // asks for, or, when the app's installed Nuxt or Vite doesn't run on that
 // one, the newest installed Node it does run on.
 func FindNode(dir, root string) (string, string, error) {
+	tool, needs := toolEngine(dir)
+	return nodeFor(dir, root, tool, needs)
+}
+
+// FindKitNode picks the Node for a React Native app's previews, which
+// Dogumentor's own tools run on.
+func FindKitNode(dir, root string) (string, string, error) {
+	return nodeFor(dir, root, "the preview tools", kitNode)
+}
+
+func nodeFor(dir, root, tool, needs string) (string, string, error) {
 	node, version, err := projectNode(dir, root)
 	if err != nil {
 		return "", "", err
 	}
-	tool, needs := toolEngine(dir)
 	number := strings.TrimPrefix(strings.Fields(version + " ")[0], "v")
 	if needs == "" || satisfies(number, needs) {
 		return node, version, nil

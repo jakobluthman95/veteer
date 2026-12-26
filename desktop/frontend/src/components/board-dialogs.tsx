@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { LoadingIcon } from "@/components/icons";
 import { TargetName, TargetOptions } from "@/components/target-options";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -127,7 +127,7 @@ export function SaveBoardDialog({
             Cancel
           </Button>
           <Button onClick={submit} disabled={busy}>
-            {busy && <Loader2 className="animate-spin" />}
+            {busy && <LoadingIcon className="animate-spin" />}
             {mode === "save" ? "Save" : "Move"}
           </Button>
         </DialogFooter>
@@ -228,7 +228,7 @@ export function AddToDocDialog({
             Cancel
           </Button>
           <Button onClick={() => submit(confirm)} disabled={busy || !known.has(doc)}>
-            {busy && <Loader2 className="animate-spin" />}
+            {busy && <LoadingIcon className="animate-spin" />}
             {confirm ? "Add anyway" : "Add"}
           </Button>
         </DialogFooter>
@@ -315,7 +315,7 @@ export function SendBoardDialog({
             Cancel
           </Button>
           <Button onClick={submit} disabled={busy}>
-            {busy && <Loader2 className="animate-spin" />}
+            {busy && <LoadingIcon className="animate-spin" />}
             Send
           </Button>
         </DialogFooter>

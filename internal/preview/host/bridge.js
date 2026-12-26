@@ -68,6 +68,56 @@
     location.replace(target.pathname + "?" + q.toString());
     return false;
   }
+  // Variables the component reads from its environment, but that aren't set.
+  // Packages look for many of their own in process.env, so there only the
+  // names that the project's source reads count.
+  const asked = new Set();
+  const maybe = new Set();
+  const inSource = new Set();
+  const hints = { first: {}, cases: {}, values: {}, types: {}, enums: {} };
+  const optionsOf = (n) => {
+    const text = (v) => {
+      const [type, member] = v.split(".");
+      return hints.enums[type] ? hints.enums[type][member] : v;
+    };
+    const known = (list) => (list || []).map(text).filter((v) => v && !/^[A-Z]\w*\.\w+$/.test(v));
+    // A value that's only compared with may switch on something special, so
+    // it's suggested, but not a sample.
+    const usual = [...known(hints.first[n]), ...(hints.types[n] || []).flatMap((t) => Object.values(hints.enums[t] || {})), ...known(hints.cases[n])];
+    return { values: [...new Set([...usual, ...known(hints.values[n])])], sample: usual[0] };
+  };
+  const ownEnv = /^(NODE_ENV|MODE|DEV|PROD|SSR|JEST_WORKER_ID|EXPO_OS|APP_MANIFEST)$/;
+  let envTimer = 0;
+  const tellEnv = () => {
+    if (isProbe) return;
+    clearTimeout(envTimer);
+    envTimer = setTimeout(() => {
+      const missing = [...new Set([...asked, ...[...maybe].filter((n) => inSource.has(n))])].sort();
+      if (missing.length) post({ type: "pv-env", missing, options: Object.fromEntries(missing.map((n) => [n, optionsOf(n)])) });
+    }, 150);
+  };
+  const watched = (values, names) => new Proxy(values, {
+    get(t, k) {
+      if (typeof k === "string" && !(k in t) && /^[A-Z][A-Z0-9_]+$/.test(k) && !ownEnv.test(k) && !names.has(k)) {
+        names.add(k);
+        tellEnv();
+      }
+      return t[k];
+    },
+  });
+  window.__pvMeta = (env) => watched(env, asked);
+  window.__pvEnvUse = (use) => {
+    for (const n of use.names || []) inSource.add(n);
+    Object.assign(hints.enums, use.enums);
+    for (const kind of ["first", "cases", "values", "types"]) {
+      for (const [n, list] of Object.entries(use[kind] || {})) hints[kind][n] = [...(hints[kind][n] || []), ...list];
+    }
+    if (asked.size || maybe.size) tellEnv();
+  };
+  window.__pvSetEnv = (values, own) => {
+    window.__pvEnv = watched({ ...values }, asked);
+    return watched({ ...values, ...own }, maybe);
+  };
   let readyResolve;
   const ready = new Promise((r) => (readyResolve = r));
 
@@ -145,7 +195,7 @@
     if (!own && !document.getElementById("pv-error-hint")) {
       const hint = document.createElement("div");
       hint.setAttribute("style", "font:12px/1.5 system-ui,sans-serif;color:#7f1d1d;margin-top:8px");
-      hint.textContent = "The page is at " + location.pathname + ". If the component reads the URL, set a Route for this case in the Props panel. If it needs a provider or plugin the app adds around it, add that in the app's preview setup file.";
+      hint.textContent = window.__pvEnv ? "If the component needs data, fill in its props in the Props panel. If it needs a provider or a route the app gives it, add that in the app's preview setup file." : "The page is at " + location.pathname + ". If the component reads the URL, set a Route for this case in the Props panel. If it needs a provider or plugin the app adds around it, add that in the app's preview setup file.";
       box.after(hint);
       hint.id = "pv-error-hint";
       hintPlugins();
@@ -221,6 +271,24 @@
     post({ type: "pv-plugins", failed: failedPlugins });
     hintPlugins();
   }
+  window.__pvPlugin = pluginFailed;
+  window.__pvFail = (message) => showError(message, true);
+
+  // What a React Native preview draws instead of a phone's own parts, and
+  // the settings it looked for and didn't find.
+  const standIns = new Set();
+  let standInsQueued = false;
+  window.__pvStandIn = (name) => {
+    if (!mounting || standIns.has(name)) return;
+    standIns.add(name);
+    if (standInsQueued) return;
+    standInsQueued = true;
+    setTimeout(() => {
+      standInsQueued = false;
+      post({ type: "pv-standins", names: [...standIns].sort() });
+    }, 200);
+  };
+  let mounting = false;
   function hintPlugins() {
     const hint = document.getElementById("pv-error-hint");
     if (!hint || !failedPlugins.length) return;
@@ -268,6 +336,7 @@
       }
       const initialSetup = { ...setup, props: clone(caseOf(current).props) };
       watchPortals();
+      mounting = true;
       mounted = await mount(host, Comp, initialSetup, report, hints, context || []);
       setAppTheme = setup.setTheme;
       updateTheme();

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
-import { ChevronDown, ChevronUp, MessageSquarePlus } from "lucide-react";
+import { AddCommentIcon, ChevronDownIcon, ChevronUpIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Toggle } from "@/components/ui/toggle";
 import type { Attachment, Comment } from "@/lib/api";
@@ -227,10 +227,10 @@ export function ReviewableProse({
           {showChanges && changes.length > 0 && (
             <>
               <Button variant="ghost" size="icon-xs" onClick={() => goToChange(-1)} aria-label="Previous change (Alt+↑)">
-                <ChevronUp />
+                <ChevronUpIcon />
               </Button>
               <Button variant="ghost" size="icon-xs" onClick={() => goToChange(1)} aria-label="Next change (Alt+↓)">
-                <ChevronDown />
+                <ChevronDownIcon />
               </Button>
             </>
           )}
@@ -260,7 +260,7 @@ export function ReviewableProse({
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => setWriting(true)}
         >
-          <MessageSquarePlus />
+          <AddCommentIcon />
           Comment
         </Button>
       )}

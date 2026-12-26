@@ -103,10 +103,11 @@ export async function mount(el, Comp, setup, report, hints, context = []) {
   let props = { ...base, ...setup.props };
   let round = 0;
   let failed = false;
+  const element = setup.element || createElement;
   const onFail = () => (failed = true);
   const root = createRoot(el);
   const render = () => {
-    let node = createElement("div", { "data-pv-component": "", style: { display: "contents" } }, createElement(Comp, { ...listeners, ...props }));
+    let node = createElement("div", { "data-pv-component": "", style: { display: "contents" } }, element(Comp, { ...listeners, ...props }));
     for (const c of [...context].reverse()) node = createElement(c.component, c.props, node);
     if (typeof setup.wrap === "function") node = setup.wrap(node);
     if (failed) {

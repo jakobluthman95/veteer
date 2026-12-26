@@ -1,9 +1,17 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { Circle, Plus, RotateCcw, Square, Trash2, X } from "lucide-react";
+import {
+  AddIcon,
+  CrossIcon,
+  DeleteIcon,
+  RecordClicksIcon,
+  ResetIcon,
+  StopIcon,
+} from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { choiceKey, clearGeneratedEnumChoices, type ChoiceValue, type InputPath, type RenderOutcome } from "@/lib/preview-inputs";
+import { cn } from "@/lib/utils";
 
 export type Shape = {
   kind: string;
@@ -87,6 +95,7 @@ function JsonField({ value, onChange, label, loose }: { value: unknown; onChange
   return (
     <div className="grid gap-1">
       <textarea
+        data-slot="textarea"
         aria-label={label}
         value={text}
         spellCheck={false}
@@ -152,7 +161,7 @@ function Editor({ shape, value, onChange, label, placeholder, path }: {
     case "boolean":
       if (fieldsOnly) {
         return (
-          <select aria-label={label} value={value === undefined ? "" : String(value)} className={input}
+          <select data-slot="native-select" aria-label={label} value={value === undefined ? "" : String(value)} className={input}
             onChange={(e) => onChange(e.target.value === "" ? undefined : e.target.value === "null" ? null : e.target.value === "true")}>
             <option value="">{shape.optional ? choiceLabel(undefined, "Use default") : "Select a value"}</option>
             <option value="true">{choiceLabel(true, "True")}</option>
@@ -167,6 +176,7 @@ function Editor({ shape, value, onChange, label, placeholder, path }: {
       const at = opts.findIndex((o) => o === value);
       return (
         <select
+          data-slot="native-select"
           aria-label={label}
           value={value === null ? "null" : at >= 0 ? String(at) : ""}
           onChange={(e) => onChange(e.target.value === "" ? undefined : e.target.value === "null" ? null : opts[Number(e.target.value)])}
@@ -190,6 +200,7 @@ function Editor({ shape, value, onChange, label, placeholder, path }: {
       const literalText = fieldsOnly && shape.kind === "string";
       return (
         <input
+          data-slot="input"
           aria-label={label}
           type={shape.kind === "number" ? "number" : "text"}
           step={shape.kind === "number" ? "any" : undefined}
@@ -261,7 +272,7 @@ function Editor({ shape, value, onChange, label, placeholder, path }: {
               <Editor shape={of} value={item} label={`${label} ${i}`} path={[...path, i]} onChange={(v) => onChange(list.map((x, j) => (j === i ? v : x)))} />
             </div>
             <button type="button" aria-label={`Remove item ${i}`} className="text-muted-foreground hover:text-foreground pt-1.5" onClick={() => onChange(list.filter((_, j) => j !== i))}>
-              <X className="size-3" />
+              <CrossIcon className="size-3" />
             </button>
           </div>
         ))}
@@ -288,6 +299,7 @@ function Editor({ shape, value, onChange, label, placeholder, path }: {
         {Object.entries(rec).map(([k, v]) => (
           <div key={k} className="flex items-start gap-1.5">
             <input
+              data-slot="input"
               aria-label={`${label} key`}
               defaultValue={k}
               onBlur={(e) => {
@@ -303,7 +315,7 @@ function Editor({ shape, value, onChange, label, placeholder, path }: {
               <Editor shape={vs} value={v} label={`${label} ${k}`} path={[...path, k]} onChange={(nv) => set(k, nv)} />
             </div>
             <button type="button" aria-label={`Remove ${k}`} className="text-muted-foreground hover:text-foreground pt-1.5" onClick={() => set(k, undefined)}>
-              <X className="size-3" />
+              <CrossIcon className="size-3" />
             </button>
           </div>
         ))}
@@ -395,7 +407,7 @@ export function Field({ p, value, set, onlyIn }: { p: PropInfo; value: unknown; 
         )}
         {!fieldsOnly && !unset && (
           <button type="button" className="text-muted-foreground hover:text-foreground" title={p.default !== undefined ? "Back to the component's default" : "Back to the sample value"} onClick={() => set(undefined)}>
-            <RotateCcw className="size-3" />
+            <ResetIcon className="size-3" />
           </button>
         )}
       </span>
@@ -419,6 +431,7 @@ export function PropsPanel({
   onChange,
   events,
   routes,
+  native,
   recording,
   onRecording,
 }: {
@@ -430,6 +443,7 @@ export function PropsPanel({
   onChange: (cases: PreviewCase[], live: boolean) => void;
   events: string[];
   routes: string[];
+  native?: boolean;
   recording: boolean;
   onRecording: (on: boolean) => void;
 }) {
@@ -471,7 +485,7 @@ export function PropsPanel({
             onCurrent(added.name);
           }}
         >
-          <Plus /> Case
+          <AddIcon /> Case
         </Button>
         {cases.length > 1 && (
           <Button
@@ -484,14 +498,15 @@ export function PropsPanel({
               onCurrent(rest[0].name);
             }}
           >
-            <Trash2 />
+            <DeleteIcon />
           </Button>
         )}
       </div>
-      <div className="grid grid-cols-2 gap-2 text-xs">
+      <div className={cn("grid gap-2 text-xs", !native && "grid-cols-2")}>
         <label className="grid gap-1">
           <span className="text-muted-foreground">Case name</span>
           <input
+            data-slot="input"
             value={name}
             onChange={(e) => setName(e.target.value)}
             onBlur={() => {
@@ -503,9 +518,10 @@ export function PropsPanel({
             className="bg-background h-7 rounded-md border px-2"
           />
         </label>
-        <label className="grid gap-1">
+        {!native && <label className="grid gap-1">
           <span className="text-muted-foreground">Route</span>
           <input
+            data-slot="input"
             value={route}
             placeholder="/"
             autoCapitalize="none"
@@ -528,7 +544,7 @@ export function PropsPanel({
               ))}
             </datalist>
           )}
-        </label>
+        </label>}
       </div>
       <label className="flex items-start gap-2 text-xs">
         <Checkbox className="mt-0.5" checked={!!c.fill} onCheckedChange={(v) => update({ ...c, fill: v === true || undefined }, false)} />
@@ -593,7 +609,7 @@ function StepsEditor({
         <span>Steps</span>
         {steps.length > 0 && <span className="text-muted-foreground">{steps.length}</span>}
         <Button variant={recording ? "secondary" : "outline"} size="sm" className="ml-auto h-6 text-xs" onClick={() => onRecording(!recording)}>
-          {recording ? <Square className="fill-current" /> : <Circle className="text-danger fill-current" />}
+          {recording ? <StopIcon /> : <RecordClicksIcon className="text-danger" />}
           {recording ? "Stop recording" : "Record clicks"}
         </Button>
         {steps.length > 0 && !recording && (
@@ -617,7 +633,7 @@ function StepsEditor({
               </span>
               {!recording && (
                 <Button variant="ghost" size="icon-xs" aria-label={`Remove step ${i + 1}`} onClick={() => onSteps(steps.filter((_, j) => j !== i))}>
-                  <X />
+                  <CrossIcon />
                 </Button>
               )}
             </li>

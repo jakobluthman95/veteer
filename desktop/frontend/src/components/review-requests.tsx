@@ -1,7 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Events } from "@wailsio/runtime";
-import { ExternalLink, GitPullRequest, GitPullRequestDraft, Import, Loader2, MoreHorizontal, RefreshCw, Settings, Trash2 } from "lucide-react";
+import {
+  DeleteIcon,
+  DraftPullRequestIcon,
+  ImportIcon,
+  LoadingIcon,
+  MoreIcon,
+  OpenExternalIcon,
+  PullRequestIcon,
+  RefreshIcon,
+  SettingsIcon,
+  TerminalIcon,
+  WatchIcon,
+} from "@/components/icons";
 import { Browser } from "@wailsio/runtime";
 import {
   SidebarGroup,
@@ -130,7 +142,7 @@ export function ReviewRequests({
       <SidebarGroupLabel>Review requests</SidebarGroupLabel>
       {ghReady && (
         <SidebarGroupAction title="Import a pull request" onClick={() => setImportOpen(true)}>
-          <Import />
+          <ImportIcon />
           <span className="sr-only">Import a pull request</span>
         </SidebarGroupAction>
       )}
@@ -140,9 +152,9 @@ export function ReviewRequests({
             <>
               <SidebarMenuItem>
                 <SidebarMenuButton onClick={onOpenSettings} className="text-muted-foreground" title={gh?.detail}>
-                  <GitPullRequest className="opacity-50" />
+                  <TerminalIcon className="opacity-50" />
                   <span className="truncate">Needs the GitHub CLI</span>
-                  <Settings className="ml-auto opacity-60" />
+                  <SettingsIcon className="ml-auto opacity-60" />
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <p className="text-muted-foreground px-2 py-1 text-xs">
@@ -152,7 +164,7 @@ export function ReviewRequests({
           ) : ghReady && !data?.watching ? (
             <SidebarMenuItem>
               <SidebarMenuButton onClick={onOpenSettings} className="text-muted-foreground">
-                <Settings />
+                <WatchIcon />
                 <span>Choose repos to watch</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -169,7 +181,7 @@ export function ReviewRequests({
                   className="h-auto py-1.5"
                   title={`${item.repo}#${item.number}: ${item.title}\nby ${item.author}, into ${item.base}${item.imported ? "" : "\nNot opened yet: click to import it into a worktree of its own"}`}
                 >
-                  {loading ? <Loader2 className="animate-spin" /> : item.draft ? <GitPullRequestDraft /> : <GitPullRequest />}
+                  {loading ? <LoadingIcon className="animate-spin" /> : item.draft ? <DraftPullRequestIcon /> : <PullRequestIcon />}
                   <span className="grid min-w-0">
                     <span className="flex min-w-0 items-center gap-1.5">
                       {unopened(item) && <span className="bg-primary size-2 shrink-0 rounded-full" />}
@@ -185,29 +197,29 @@ export function ReviewRequests({
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <SidebarMenuAction showOnHover>
-                      <MoreHorizontal />
+                      <MoreIcon />
                       <span className="sr-only">More</span>
                     </SidebarMenuAction>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent side="right" align="start">
                     <DropdownMenuItem onClick={() => Browser.OpenURL(item.url)}>
-                      <ExternalLink />
+                      <OpenExternalIcon />
                       Open on GitHub
                     </DropdownMenuItem>
                     {item.imported ? (
                       <>
                         <DropdownMenuItem onClick={() => update(item)}>
-                          <RefreshCw />
+                          <RefreshIcon />
                           Update to latest commit
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => remove(item)}>
-                          <Trash2 />
+                          <DeleteIcon />
                           Remove worktree
                         </DropdownMenuItem>
                       </>
                     ) : (
                       <DropdownMenuItem onClick={() => open(item)}>
-                        <Import />
+                        <ImportIcon />
                         Import and review
                       </DropdownMenuItem>
                     )}
@@ -238,7 +250,7 @@ export function ReviewRequests({
                 aria-label="Check now"
                 onClick={() => PRService.CheckNow()}
               >
-                <RefreshCw className="size-3" />
+                <RefreshIcon className="size-3" />
               </button>
             </p>
           )}
@@ -266,7 +278,7 @@ export function ReviewRequests({
             <Input autoFocus placeholder="https://github.com/owner/name/pull/123" value={ref} onChange={(e) => setRef(e.target.value)} />
             <DialogFooter className="mt-4">
               <Button type="submit" disabled={!ref.trim() || !!busy}>
-                {busy && <Loader2 className="animate-spin" />}
+                {busy && <LoadingIcon className="animate-spin" />}
                 Import
               </Button>
             </DialogFooter>

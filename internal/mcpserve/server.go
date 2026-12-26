@@ -32,6 +32,7 @@ const instructions = `Dogumentor keeps the user's Markdown docs (one docs folder
 - To write documentation, use new_doc (it starts the doc from its template, with the agent index) and update_doc (with the hash from read_doc). Don't write files in the docs folder yourself. update_doc only accepts docs created through Dogumentor; for any other doc, ask the user first.
 - When the user asks for a drawing, diagram or whiteboard, or sends you one from the app, use the board tools: new_board (from Mermaid for flowcharts and sequences, from element skeletons for free layouts), read_board to look at one, update_board with the hash from your last read_board, new_board or update_board, and export_board for a PNG, SVG or a doc. Look at the PNG each tool returns and fix what's off. update_board only changes boards made through Dogumentor; ask the user before changing any other.
 - When you've made or changed a doc or a board the user is waiting to look at, or they ask to see it, show it with open_in_app.
+- Don't open .env files or print environment variables for work with Dogumentor: (hidden) stands where it left out a value. If you need one, ask the user what it's for, not for the value.
 - Tool results may say that reviews are waiting; call pending_reviews then.`
 
 // Server is one MCP session: one agent.

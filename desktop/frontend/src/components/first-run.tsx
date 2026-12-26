@@ -1,15 +1,16 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Check as CheckIcon, FolderOpen, Loader2 } from "lucide-react";
+import { CheckIcon, FolderOpenIcon, LoadingIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { CheckState, errorMessage, SetupService, type Check, type DocsFolder } from "@/lib/api";
 import { openHelp } from "@/lib/help";
 import { cn } from "@/lib/utils";
 import { GitHubCliCard } from "@/components/github-cli-card";
+import { AppearanceChoices } from "@/components/appearance-choices";
 import { AgentsCard } from "@/components/agents-card";
 import { CliCard } from "@/components/cli-card";
 
-const steps = ["Docs folder", "Command-line tool", "Agents", "Publishing", "Done"];
+const steps = ["Docs folder", "Appearance", "Command-line tool", "Agents", "Publishing", "Done"];
 
 export function FirstRun({ onDone }: { onDone: () => void }) {
   const [step, setStep] = useState(0);
@@ -52,6 +53,16 @@ export function FirstRun({ onDone }: { onDone: () => void }) {
           {step === 0 && <FolderStep />}
           {step === 1 && (
             <section className="grid gap-3">
+              <h2 className="text-lg font-semibold">Make it yours (optional)</h2>
+              <p className="text-muted-foreground text-sm">
+                Pick a theme, a design and a font. Changes show right away, and you can change them later in Settings →
+                Appearance.
+              </p>
+              <AppearanceChoices />
+            </section>
+          )}
+          {step === 2 && (
+            <section className="grid gap-3">
               <h2 className="text-lg font-semibold">The command-line tool</h2>
               <p className="text-muted-foreground text-sm">
                 Agents run <code>dgm</code> to reach Dogumentor: its MCP server, its hooks, and the commands in the skill.
@@ -60,7 +71,7 @@ export function FirstRun({ onDone }: { onDone: () => void }) {
               <CliCard />
             </section>
           )}
-          {step === 2 && (
+          {step === 3 && (
             <section className="grid gap-3">
               <h2 className="text-lg font-semibold">Connect your agents</h2>
               <p className="text-muted-foreground text-sm">
@@ -70,7 +81,7 @@ export function FirstRun({ onDone }: { onDone: () => void }) {
               <AgentsCard compact />
             </section>
           )}
-          {step === 3 && (
+          {step === 4 && (
             <section className="grid gap-3">
               <h2 className="text-lg font-semibold">GitHub and publishing (optional)</h2>
               <p className="text-muted-foreground text-sm">
@@ -88,7 +99,7 @@ export function FirstRun({ onDone }: { onDone: () => void }) {
               </div>
             </section>
           )}
-          {step === 4 && <DoneStep />}
+          {step === 5 && <DoneStep />}
 
           <div className="flex items-center gap-2 border-t pt-4">
             <Button variant="ghost" onClick={finish}>
@@ -142,11 +153,11 @@ function FolderStep() {
         One folder of Markdown files, for you and your agents. Dogumentor never puts docs in your repos.
       </p>
       {!folder ? (
-        <Loader2 className="text-muted-foreground animate-spin" />
+        <LoadingIcon className="text-muted-foreground animate-spin" />
       ) : (
-        <div className="grid gap-3 rounded-lg border p-4 text-sm">
+        <div data-slot="card" className="grid gap-3 rounded-lg border p-4 text-sm">
           <div className="flex flex-wrap items-center gap-3">
-            <FolderOpen className="text-muted-foreground size-4 shrink-0" />
+            <FolderOpenIcon className="text-muted-foreground size-4 shrink-0" />
             <code className="min-w-0 flex-1 break-all">{folder.path}</code>
             <span className="text-muted-foreground text-xs">
               {folder.docs} {folder.docs === 1 ? "doc" : "docs"}
@@ -154,7 +165,7 @@ function FolderStep() {
           </div>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" disabled={busy} onClick={pick}>
-              {busy && <Loader2 className="animate-spin" />}
+              {busy && <LoadingIcon className="animate-spin" />}
               Choose another folder…
             </Button>
             {folder.suggested !== folder.path && (
@@ -182,9 +193,9 @@ function DoneStep() {
         The same checks as <code>dgm doctor</code>. Anything marked can be fixed later from Setup, at the bottom of the rail.
       </p>
       {!checks ? (
-        <Loader2 className="text-muted-foreground animate-spin" />
+        <LoadingIcon className="text-muted-foreground animate-spin" />
       ) : (
-        <ul className="divide-y rounded-lg border">
+        <ul data-slot="card" className="divide-y rounded-lg border">
           {checks.map((c, i) => (
             <li key={c.name + i} className="flex items-start gap-3 px-4 py-2.5 text-sm">
               <span

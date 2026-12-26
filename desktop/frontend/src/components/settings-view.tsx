@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { ArrowRight, Loader2, Plus, Sparkles, Trash2 } from "lucide-react";
+import {
+  AddIcon,
+  ArrowRightIcon,
+  DeleteIcon,
+  LoadingIcon,
+  SuggestRulesIcon,
+} from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -72,7 +78,7 @@ export function BranchSettings({
         </p>
       </section>
       {!repos ? (
-        <Loader2 className="text-muted-foreground animate-spin" />
+        <LoadingIcon className="text-muted-foreground animate-spin" />
       ) : repos.length === 0 ? (
         <p className="text-muted-foreground text-sm">
           Add a project in Code review (on the rail, ⌘3) first.
@@ -170,7 +176,7 @@ function RepoRules({
   }
 
   return (
-    <section className="grid gap-3 rounded-lg border p-4 text-sm">
+    <section data-slot="card" className="grid gap-3 rounded-lg border p-4 text-sm">
       <div className="flex items-start gap-2">
         <div className="grid min-w-0 gap-0.5">
           <span className="font-medium">{repo.name}</span>
@@ -191,7 +197,7 @@ function RepoRules({
         </Button>
       </div>
       {!rows ? (
-        <Loader2 className="text-muted-foreground animate-spin" />
+        <LoadingIcon className="text-muted-foreground animate-spin" />
       ) : (
         <>
           {rows.length === 0 ? (
@@ -223,7 +229,7 @@ function RepoRules({
                       )
                     }
                   />
-                  <ArrowRight className="text-muted-foreground size-4" />
+                  <ArrowRightIcon className="text-muted-foreground size-4" />
                   <Input
                     className="h-8 font-mono text-xs"
                     placeholder="release"
@@ -242,7 +248,7 @@ function RepoRules({
                     onClick={() => edit(rows.filter((_, j) => j !== i))}
                     aria-label="Remove rule"
                   >
-                    <Trash2 />
+                    <DeleteIcon />
                   </Button>
                 </div>
               ))}
@@ -254,7 +260,7 @@ function RepoRules({
               size="sm"
               onClick={() => edit([...rows, { text: "", base: "" }])}
             >
-              <Plus />
+              <AddIcon />
               Add rule
             </Button>
             <Button
@@ -263,7 +269,7 @@ function RepoRules({
               disabled={suggesting}
               onClick={suggest}
             >
-              {suggesting ? <Loader2 className="animate-spin" /> : <Sparkles />}
+              {suggesting ? <LoadingIcon className="animate-spin" /> : <SuggestRulesIcon />}
               Suggest rules
             </Button>
             <Button

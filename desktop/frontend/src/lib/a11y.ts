@@ -77,6 +77,8 @@ export const ownRules: Record<string, string> = {
   "dgm-click-no-key": "A click handler on an element that can't be focused or used with the keyboard",
   "dgm-positive-tabindex": "A positive tabindex changes the focus order",
   "dgm-autofocus": "autofocus moves focus without the user asking",
+  "dgm-native-role": "Something you can press has no role, so screen readers don't say what it is",
+  "dgm-native-touch": "A touch area is smaller than 44 × 44 pt (iPhone) or 48 × 48 dp (Android)",
 };
 
 export function defaultLevel(impact: string): RuleLevel {
@@ -101,6 +103,8 @@ export const previewRules: RuleInfo[] = [
   { id: "dgm-click-no-key", help: ownRules["dgm-click-no-key"], impact: "serious", tags: [], source: "preview" },
   { id: "dgm-positive-tabindex", help: ownRules["dgm-positive-tabindex"], impact: "moderate", tags: [], source: "preview" },
   { id: "dgm-autofocus", help: ownRules["dgm-autofocus"], impact: "moderate", tags: [], source: "preview" },
+  { id: "dgm-native-role", help: ownRules["dgm-native-role"], impact: "serious", tags: [], source: "preview" },
+  { id: "dgm-native-touch", help: ownRules["dgm-native-touch"], impact: "moderate", tags: [], source: "preview" },
 ];
 
 export const axeRules: RuleInfo[] = axeCatalog.rules.map((r) => ({ ...r, source: "axe" as const }));
@@ -173,7 +177,10 @@ const runner = (id: string, caseName: string, ruleIds: string[]) => `
       const i = v.lastIndexOf(":");
       return i >= 0 ? { file: v.slice(0, i), line: Number(v.slice(i + 1)) || 0 } : { file: "", line: Number(v) || 0 };
     };
-    const clean = (el) => el.outerHTML.replace(/\\s(pv-[\\w:.-]+|data-pv-[\\w-]+)="[^"]*"/g, "").slice(0, 300);
+    // React Native's class names and styles are generated, so they'd make the
+    // same problem look new after any change of style.
+    const generated = new URLSearchParams(location.search).has("pv-platform") ? /\\s(pv-[\\w:.-]+|data-pv-[\\w-]+|class|style)="[^"]*"/g : /\\s(pv-[\\w:.-]+|data-pv-[\\w-]+)="[^"]*"/g;
+    const clean = (el) => el.outerHTML.replace(generated, "").slice(0, 300);
     const parts = window.__pv ? window.__pv.parts() : [];
     parts.forEach((el, i) => el.setAttribute("data-pv-part", String(i)));
     document.querySelectorAll("[data-pv-own]").forEach((el) => el.removeAttribute("data-pv-own"));
@@ -277,6 +284,14 @@ const runner = (id: string, caseName: string, ruleIds: string[]) => `
       const own = (rule, impact) => out.push(Object.assign({ rule, impact, help: "", helpUrl: "", html: clean(el), own: true, part: partOf(el) >= 0 ? groupOfPart[partOf(el)] : -1, target }, where(el)));
       if (names.includes("pv-on:click") && !focusable(el) && !names.some((x) => x.startsWith("pv-on:key"))) own("dgm-click-no-key", "serious");
       if (Number(el.getAttribute("tabindex")) > 0) own("dgm-positive-tabindex", "moderate");
+      const press = el.getAttribute("data-pv-press");
+      if (press && el.getAttribute("aria-hidden") !== "true") {
+        if (press === "none" && !el.matches("a[href]")) own("dgm-native-role", "serious");
+        const least = new URLSearchParams(location.search).get("pv-platform") === "android" ? 48 : 44;
+        const box = el.getBoundingClientRect();
+        const slop = (el.getAttribute("data-pv-slop") || "0,0,0,0").split(",").map(Number);
+        if (box.width && box.height && getComputedStyle(el).display !== "inline" && (box.width + slop[1] + slop[3] < least - 0.5 || box.height + slop[0] + slop[2] < least - 0.5)) own("dgm-native-touch", "moderate");
+      }
       if (el.hasAttribute("autofocus")) own("dgm-autofocus", "moderate");
     }
     send({ findings: out });
@@ -443,6 +458,11 @@ async function runOne(page: string, run: Run, ruleIds: string[], onStep: () => v
 }
 
 export const allWidths = [360, 768, 1280];
+export const phoneWidths = [360, 390, 412];
+
+// webOnly are axe rules about how a browser works, which say nothing about
+// a React Native component.
+const webOnly = new Set(["scrollable-region-focusable", "target-size", "frame-tested"]);
 
 export type Run = {
   version: "old" | "new";
@@ -544,7 +564,8 @@ export async function checkTarget(
     return found;
   };
 
-  const ruleIds = axeRuleIds(s);
+  const native = /[?&]pv-platform=/.test(newPage);
+  const ruleIds = axeRuleIds(s).filter((id) => !native || !webOnly.has(id));
   const keep = dedupe(await execute(plan("new", ruleIds.length), newPage, ruleIds)).filter((f) => levelOf(f, s) !== "off");
   const incomplete = () => runs.filter((r) => r.state === "error").length;
   if (keep.length === 0 || !oldPage || !s.showExisting) return { findings: keep, existing: [], incomplete: incomplete() };

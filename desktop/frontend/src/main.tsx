@@ -6,10 +6,12 @@ import { Toaster } from "@/components/ui/sonner";
 import App from "./App";
 import { ErrorBoundary, reportErrors } from "@/components/error-boundary";
 import { startDebugBridge } from "@/lib/debug";
+import { startAppearance } from "@/lib/use-appearance";
 import "./index.css";
 
 reportErrors();
 startDebugBridge();
+startAppearance();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

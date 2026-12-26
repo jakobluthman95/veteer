@@ -12,6 +12,7 @@ import (
 
 	"github.com/jakobluthman95/dogumentor/internal/a11y"
 	"github.com/jakobluthman95/dogumentor/internal/codereview"
+	"github.com/jakobluthman95/dogumentor/internal/envfile"
 	"github.com/jakobluthman95/dogumentor/internal/gitx"
 )
 
@@ -193,7 +194,7 @@ func CheckLines(lines []AddedLine) []StaticFinding {
 			if r.id == "secret" || r.id == "private-key" || r.id == "hardcoded-secret" {
 				code = redact(code)
 			}
-			out = append(out, StaticFinding{Rule: r.id, Severity: r.severity, File: l.File, Line: l.Line, Message: r.message, Code: code})
+			out = append(out, StaticFinding{Rule: r.id, Severity: r.severity, File: l.File, Line: l.Line, Message: r.message, Code: envfile.MaskIn(l.File, code)})
 		}
 	}
 	return out

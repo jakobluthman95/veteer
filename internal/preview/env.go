@@ -9,29 +9,21 @@ import (
 
 var envLine = regexp.MustCompile(`^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$`)
 
-// ExampleEnv returns the values of the app's example env file, and its name,
-// for an app that has no .env of its own, as in an imported pull request:
-// .env files aren't in git, but examples of them often are. Values that the
-// environment or another env file sets are left out.
+// exampleFiles are the env files a project shares, without real values.
+var exampleFiles = []string{".env.example", ".env.sample", ".env.template", ".env.dist"}
+
+// ExampleEnv returns the values of the app's example env file, and its name.
+// It's the only env file Dogumentor reads. Values that the environment sets
+// are left out.
 func ExampleEnv(dir string) (map[string]string, string) {
-	if fileExists(filepath.Join(dir, ".env")) || fileExists(filepath.Join(dir, ".env.local")) {
-		return nil, ""
-	}
-	for _, name := range []string{".env.example", ".env.sample", ".env.template", ".env.dist"} {
+	for _, name := range exampleFiles {
 		b, err := os.ReadFile(filepath.Join(dir, name))
 		if err != nil {
 			continue
 		}
 		out := parseEnv(string(b))
-		for _, own := range []string{".env.development", ".env.development.local"} {
-			if b, err := os.ReadFile(filepath.Join(dir, own)); err == nil {
-				for k := range parseEnv(string(b)) {
-					delete(out, k)
-				}
-			}
-		}
 		for k := range out {
-			if _, ok := os.LookupEnv(k); ok || k == "NODE_OPTIONS" || k == "NODE_PATH" || k == "NODE_ENV" {
+			if _, ok := os.LookupEnv(k); ok || !settable(k) {
 				delete(out, k)
 			}
 		}
@@ -41,6 +33,33 @@ func ExampleEnv(dir string) (map[string]string, string) {
 		return out, name
 	}
 	return nil, ""
+}
+
+var envName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+
+// settable reports whether a preview may set a variable: not the ones that
+// decide how the build tools themselves run.
+func settable(name string) bool {
+	switch name {
+	case "PATH", "HOME", "NODE_OPTIONS", "NODE_PATH", "NODE_ENV", "NODE_EXTRA_CA_CERTS":
+		return false
+	}
+	return envName.MatchString(name) && !strings.HasPrefix(name, "DYLD_") && !strings.HasPrefix(name, "LD_")
+}
+
+// previewEnv is what a preview runs with: the app's example values and, over
+// them, the ones the user filled in.
+func previewEnv(dir string, own map[string]string) map[string]string {
+	out, _ := ExampleEnv(dir)
+	if out == nil {
+		out = map[string]string{}
+	}
+	for k, v := range own {
+		if settable(k) {
+			out[k] = v
+		}
+	}
+	return out
 }
 
 // parseEnv reads the lines of an env file that have a plain value.

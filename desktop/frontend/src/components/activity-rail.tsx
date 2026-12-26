@@ -1,5 +1,13 @@
 import type { ComponentType } from "react";
-import { CircleHelp, FileDiff, Library, ListChecks, PenTool, Settings, Wrench } from "lucide-react";
+import {
+  CodeReviewIcon,
+  DocsIcon,
+  HelpIcon,
+  PlanIcon,
+  SettingsIcon,
+  SetupIcon,
+  WhiteboardIcon,
+} from "@/components/icons";
 import { preloadExcalidraw } from "@/lib/excalidraw";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -13,10 +21,10 @@ export const sections: {
   icon: ComponentType<{ className?: string }>;
   key: string;
 }[] = [
-  { id: "docs", label: "Docs", icon: Library, key: "⌘1" },
-  { id: "reviews", label: "Plan review", hint: "Plans and docs from your agents", icon: ListChecks, key: "⌘2" },
-  { id: "code", label: "Code review", hint: "Changes in your projects", icon: FileDiff, key: "⌘3" },
-  { id: "boards", label: "Whiteboards", hint: "Drawings for you and your agents", icon: PenTool, key: "⌘4" },
+  { id: "docs", label: "Docs", icon: DocsIcon, key: "⌘1" },
+  { id: "reviews", label: "Plan review", hint: "Plans and docs from your agents", icon: PlanIcon, key: "⌘2" },
+  { id: "code", label: "Code review", hint: "Changes in your projects", icon: CodeReviewIcon, key: "⌘3" },
+  { id: "boards", label: "Whiteboards", hint: "Drawings for you and your agents", icon: WhiteboardIcon, key: "⌘4" },
 ];
 
 type Props = {
@@ -50,13 +58,13 @@ export function ActivityRail({ section, onSection, badges, badgeNotes, page, set
       ))}
       <div className="mt-auto flex flex-col items-center gap-1">
         <RailButton label="Setup" active={page === "setup"} dot={setupProblems > 0} onClick={() => onOpenPage("setup")}>
-          <Wrench className="size-[18px]" />
+          <SetupIcon className="size-[18px]" />
         </RailButton>
         <RailButton label="Settings" active={page === "settings"} onClick={() => onOpenPage("settings")}>
-          <Settings className="size-[18px]" />
+          <SettingsIcon className="size-[18px]" />
         </RailButton>
         <RailButton label="Help" active={page === "help"} onClick={() => onOpenPage("help")}>
-          <CircleHelp className="size-[18px]" />
+          <HelpIcon className="size-[18px]" />
         </RailButton>
       </div>
     </nav>

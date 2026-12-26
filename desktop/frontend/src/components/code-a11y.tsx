@@ -1,5 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Check, Eye, Loader2, MessageSquarePlus, PersonStanding, X } from "lucide-react";
+import {
+  AccessibilityIcon,
+  AddCommentIcon,
+  CheckIcon,
+  CrossIcon,
+  LoadingIcon,
+  PreviewIcon,
+  WarningIcon,
+} from "@/components/icons";
 import { fileStatus, useJobs } from "@/lib/a11y-jobs";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -146,19 +154,19 @@ export function A11yIndicator({
           aria-label={`Accessibility. ${codeLine(a11y)} ${previewLine(preview)}`}
           onClick={onToggle}
         >
-          <PersonStanding className="size-3.5" />
+          <AccessibilityIcon className="size-3.5" />
           {checking ? (
             <>
-              <Loader2 className="size-3.5 animate-spin" />
+              <LoadingIcon className="size-3.5 animate-spin" />
               {preview && preview.total > 0 && <span className="tabular-nums">{`${preview.done}/${preview.total}`}</span>}
             </>
           ) : failed ? (
-            <X className="text-destructive size-3.5" />
+            <CrossIcon className="text-destructive size-3.5" />
           ) : problems === 0 ? (
-            <Check className="text-success size-3.5" />
+            <CheckIcon className="text-success size-3.5" />
           ) : (
             <>
-              <AlertTriangle className={cn("size-3.5", fresh ? "text-destructive" : "text-warning")} />
+              <WarningIcon className={cn("size-3.5", fresh ? "text-destructive" : "text-warning")} />
               <span className="tabular-nums">{problems}</span>
             </>
           )}
@@ -199,6 +207,7 @@ export function CodeA11yList({
         <span className="text-muted-foreground w-14 shrink-0 font-mono tabular-nums">L{f.line}</span>
         <span className="min-w-0 flex-1">{f.message}</span>
         <select
+          data-slot="native-select"
           aria-label={`Level for ${f.rule}`}
           value={level}
           onChange={(e) => {
@@ -220,7 +229,7 @@ export function CodeA11yList({
               onAddComment(f.line, f.endLine, lines.slice(f.line - 1, f.endLine).join("\n"), `Accessibility: ${f.message}`)
             }
           >
-            <MessageSquarePlus className="size-3" /> Comment
+            <AddCommentIcon className="size-3" /> Comment
           </button>
         )}
       </li>
@@ -252,7 +261,7 @@ export function CodeA11yList({
             <p className="text-muted-foreground">{previewLine(preview).replace("In the preview: ", "")}</p>
           </div>
           <Button variant="outline" size="sm" className="h-6 text-xs" onClick={() => openPreview(file)}>
-            <Eye />
+            <PreviewIcon />
             {preview && !preview.checking ? "See results" : "Open preview"}
           </Button>
         </div>

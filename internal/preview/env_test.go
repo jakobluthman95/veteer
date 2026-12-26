@@ -18,16 +18,16 @@ export URL="https://example.com/#top"
 EMPTY=
 NOTE=# only a comment
 DGM_TEST_SET=theirs
-FROM_FILE=example
+NODE_OPTIONS=--inspect
 FULL=${URL}/x
 `, 0o644)
-	write(t, filepath.Join(dir, ".env.development"), "FROM_FILE=real\n", 0o644)
 	v, name := ExampleEnv(dir)
 	if want := map[string]string{"API_KEY": "abc", "URL": "https://example.com/#top"}; !reflect.DeepEqual(v, want) || name != ".env.example" {
 		t.Errorf("example: %v %q", v, name)
 	}
-	write(t, filepath.Join(dir, ".env"), "API_KEY=own\n", 0o644)
-	if v, _ := ExampleEnv(dir); v != nil {
-		t.Errorf("the app has its own .env, but got %v", v)
+	write(t, filepath.Join(dir, ".env"), "API_KEY=own\nREAL=secret\n", 0o644)
+	got := previewEnv(dir, map[string]string{"URL": "https://mine", "PATH": "/x", "bad name": "x"})
+	if want := map[string]string{"API_KEY": "abc", "URL": "https://mine"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("only the example and the user's own values count, got %v", got)
 	}
 }

@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/jakobluthman95/dogumentor/internal/envfile"
 	"github.com/jakobluthman95/dogumentor/internal/history"
 	"os"
 	"path/filepath"
@@ -410,7 +411,7 @@ func writeCodeComment(b *strings.Builder, n int, c Comment) {
 		fmt.Fprintf(b, ", from @%s on the pull request", login)
 	}
 	b.WriteString("\n\n")
-	if code := strings.TrimRight(c.Code, "\n"); code != "" {
+	if code := envfile.MaskIn(c.File, strings.TrimRight(c.Code, "\n")); code != "" {
 		b.WriteString("```\n" + code + "\n```\n\n")
 	}
 	b.WriteString(strings.TrimSpace(c.Body) + "\n")

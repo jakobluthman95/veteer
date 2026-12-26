@@ -1,6 +1,6 @@
 import { useEffect, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import { toast } from "sonner";
-import { ImagePlus, Loader2, X } from "lucide-react";
+import { AttachImageIcon, CrossIcon, LoadingIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ImageViewer } from "@/components/image-viewer";
@@ -130,7 +130,7 @@ export function CommentEditor({
             onClick={pick}
             title="Attach images (or paste them into the comment)"
           >
-            {busy ? <Loader2 className="animate-spin" /> : <ImagePlus />}
+            {busy ? <LoadingIcon className="animate-spin" /> : <AttachImageIcon />}
             Image
           </Button>
         </div>
@@ -170,7 +170,7 @@ export function ImageThumb({ reviewId, image, onRemove }: { reviewId: string; im
             aria-label={`Remove ${image.name}`}
             className="bg-background absolute -top-1.5 -right-1.5 hidden rounded-full border p-0.5 group-hover/img:block"
           >
-            <X className="size-3" />
+            <CrossIcon className="size-3" />
           </button>
         )}
       </span>

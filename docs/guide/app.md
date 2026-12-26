@@ -4,7 +4,16 @@ A macOS app over the same docs folder, settings, Notion and share state as the t
 
 The left edge has a thin **rail** with the app's three parts: **Docs**, **Plan review** and **Code review** (⌘1, ⌘2, ⌘3). Plan review holds the plans and docs your agents send you, split into **Open** (waiting for you, or being revised) and **Approved**, with dismissed ones folded away at the bottom. Each plan or doc is one row: rounds of the same plan are grouped under it (press › to list them), and the row opens the approved round, or the latest one while it's still open. Code review holds your projects (git repos or plain folders) and their changes. The sidebar next to it shows the part you picked. A badge on the rail counts what's waiting for you, and when an agent sends you a plan, a doc or code to review, the app switches to the right part by itself. Setup, Settings and Help sit at the bottom of the rail.
 
-The app is dark by default. **Settings → Appearance** switches to light or to your system's setting.
+## Appearance
+
+The app is dark by default, with the original look. **Settings → Appearance** changes it, and so does the **Appearance** step the first time you set up the app. Every change shows right away.
+
+- **Light or dark:** choose one, or match your system.
+- **Theme:** twelve sets of colors, each with a light and a dark version. Code in documents and diffs follows the theme. Beacon has the highest contrast.
+- **Design:** the shape of buttons, fields, cards, lists, tabs, menus and tables. Classic is the original, and Folio, Index card, Marker and Pebble are the others.
+- **Font:** five sets for headings, text and code. They come with the app, so nothing is downloaded.
+
+**Use the original look** resets theme, design and font. Whiteboards only follow light and dark.
 
 ## Reading
 
@@ -60,23 +69,35 @@ When an agent asks for a code review itself (`review_code`), the app opens it an
 
 Changed Vue and React components get **Generate preview** in their file header. It shows the old and the new version side by side, each running for real: Dogumentor builds them with your project's own Vite or Nuxt and its installed packages. No agent is involved, and nothing is written to your repo. The first preview of an app takes a few seconds to start.
 
-- **What can be previewed:** `.vue`, `.jsx` and `.tsx` files that a Vite or Nuxt app in the repo builds, also in a shared package the app uses. Other UI files say **No preview**; hover it for the reason. Plain `.html` files show as they are.
+- **What can be previewed:** `.vue`, `.jsx` and `.tsx` files that a Vite or Nuxt app in the repo builds, also in a shared package the app uses. React Native components work too; see below. Other UI files say **No preview**; hover it for the reason. Plain `.html` files show as they are.
 - **Packages:** a preview needs the project's packages. When they're missing, as in a pull request you've just imported, **Generate preview** shows the install command and where it runs. Choose **Install packages** to run it, and the preview opens when it's done. It runs in your own shell, so your registry tokens apply. In a pnpm workspace, only the app and the packages it uses are installed. If the lock file changes later, you're asked to update.
+- **Changed packages:** when a change adds, updates or removes a package the component uses, each version runs with its own. The new version opens right away. For the old one, **Download** gets the code and packages from before the change into Dogumentor's own folder, so your project isn't touched. The side panel lists what differs. **Use the new packages** skips the download and shows the old code with today's packages. Old versions are removed after two weeks without use.
 - **Node:** previews and installs use the Node your project asks for. If the app's Nuxt or Vite doesn't run on that version, they use the newest installed one it does run on (from nvm, fnm or Volta), and the preview's note says so.
 - **Several components in one file** show as tabs.
 - **Width and theme:** 360, 768 or 1280 px, or fit to the window; light, dark or the app's default. Hover, clicks and inputs work.
 - **Props:** the side panel lists the component's props, read from its types. Required ones start with a sample value; change any of them and both versions update. If nothing shows, **Configure preview inputs** helps you find values that render something.
 - **Cases** are states you want to come back to, such as "empty" or "long name". Each has its own props and route. **Record clicks** adds the clicks that lead to a state, such as an open menu. Cases are saved for the next time.
 - **Data:** a preview doesn't call your backend. Requests with a type in the code get a sample answer, and others an empty one, so parts that need real data may look empty.
-- **Settings:** a preview works without a `.env` file. If the app has none, as in an imported pull request, Dogumentor uses the values in its `.env.example` (or `.env.sample`, `.env.template`, `.env.dist`), and the preview's note says so. Your own `.env` files are never copied into a pull request. If a part of the app still can't start, the component is shown anyway and the side panel says what failed.
+- **Environment variables:** Dogumentor doesn't read your `.env` files. It sees in the code which variables a component uses, and asks for the ones that aren't set. Type values, or choose **Use sample values**, which also fills in later ones if the preview fails without them. Your answers are remembered for the app, except anything that looks like a key, token or password: that's forgotten when you close the preview. **Environment variables** in the side panel opens the dialog again. If the app has a `.env.example` (or `.env.sample`, `.env.template`, `.env.dist`), its values are used for what you leave out, and the preview's note says so. If a part of the app still can't start, the component is shown anyway and the side panel says what failed. A project whose own config opens a `.env` file still does so.
 - **Setup file:** components often need something around them, such as providers, plugins or a container with a width. Dogumentor writes a first version from your app's entry file and keeps it in its own folder. If a component doesn't render as it does in the app, **Edit** the file, or choose **Write with agent** to have an agent do it. If the app sets its theme as it runs, so fonts or colors are missing in the preview, the side panel lists the CSS variables that need setting. Imported pull requests use the same setup file as their project.
 - **Accessibility:** each preview is checked too; see below.
+
+#### React Native
+
+`.tsx` and `.jsx` components in a React Native app, or in a package it uses, are drawn as their web version (with `react-native-web`). You don't need a simulator, and the project's packages don't have to be installed. Sizes, fonts and shadows can differ a little from a phone.
+
+- **First time:** Dogumentor asks before it downloads its build tools and the packages the component needs, in the versions from your lock file. They go in Dogumentor's own folder, never in your repo. Private packages use your existing npm login.
+- **Phone:** choose **iPhone**, **Android** or **Small Android**. This sets the width and which platform's code is used.
+- **Brands and countries:** if a variable decides which brand or country the app shows, change it under **Environment variables**. Dogumentor suggests the values it finds in the code.
+- **Placeholders:** parts that only work on a phone, such as video, maps and the camera, show as a striped box. The side panel lists what was replaced.
+- **Accessibility:** the web version is checked with React Native's own settings, such as `accessibilityRole` and `accessibilityLabel`, plus the size of touch areas. Test with VoiceOver and TalkBack on a phone as well.
+- **Not supported:** NativeWind styles, and components in plain `.js` files. Components that need live data may stay empty until you fill in their props or edit the setup file.
 
 ### Accessibility
 
 UI files are checked in two ways, and the file's header sums both up in one indicator: a spinner while a check runs, ✓ when nothing was found, or the number of problems (red when some are new). Hover it for both parts; click it for the details.
 
-- **In the code,** always, without a preview or an agent: images without `alt`, clicks the keyboard can't reach, fields without a label, buttons and links without a name, unknown roles and ARIA attributes, positive `tabindex`, `autofocus`, and focusable elements hidden with `aria-hidden`. Only changed lines count. Values from code (`:alt="user.name"`) count as present. Each problem shows its line, with **Comment** to put it in your review.
+- **In the code,** always, without a preview or an agent: images without `alt`, clicks the keyboard can't reach, fields without a label, buttons and links without a name, unknown roles and ARIA attributes, positive `tabindex`, `autofocus`, and focusable elements hidden with `aria-hidden`. In React Native: things you can press without a role or a name, inputs and images without a label, unknown roles, and states that aren't announced. Only changed lines count. Values from code (`:alt="user.name"`) count as present. Each problem shows its line, with **Comment** to put it in your review.
 - **In the preview,** with your project's real CSS: axe-core, plus a few rules of Dogumentor's own, checks the component in every case, at the width you're looking at (tick **Every width** for 360, 768 and 1280 px). This adds what the code can't show, such as contrast, target size and names worked out from the final markup. The old version is only checked when the new one has problems, to tell new problems from ones that were there before.
 - **While the preview is open:** one check runs at a time, and the header shows its progress. Closing the preview stops its checks and, a few seconds later, the preview server; the next preview starts a new one.
 - **Results are kept** until the file, the preview or your accessibility settings change, also across restarts. They're cleared when you send the project's review, and after 30 days.

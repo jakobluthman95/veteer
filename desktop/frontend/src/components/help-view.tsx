@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Browser } from "@wailsio/runtime";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { LoadingIcon } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { errorMessage, SetupService, type HelpPage, type HelpTopic } from "@/lib/api";
 import type { HelpTarget } from "@/lib/help";
@@ -53,6 +53,8 @@ export function HelpView({ target, onNavigate }: { target: HelpTarget; onNavigat
           {topics.map((t) => (
             <li key={t.name}>
               <button
+                data-slot="list-item"
+                data-active={t.name === target.topic}
                 type="button"
                 onClick={() => onNavigate({ topic: t.name })}
                 className={cn(
@@ -79,7 +81,7 @@ export function HelpView({ target, onNavigate }: { target: HelpTarget; onNavigat
           />
         ) : (
           <div className="text-muted-foreground flex h-full items-center justify-center">
-            <Loader2 className="animate-spin" />
+            <LoadingIcon className="animate-spin" />
           </div>
         )}
       </div>

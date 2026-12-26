@@ -1,5 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Check, ChevronLeft, ChevronRight, Circle, Loader2, X } from "lucide-react";
+import {
+  CheckIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  CrossIcon,
+  LoadingIcon,
+  PendingIcon,
+} from "@/components/icons";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Browser } from "@wailsio/runtime";
@@ -160,7 +167,7 @@ export function A11yViewer({
             {showingLive ? "Live" : running ? "Waiting for the check to start" : "Replay"}
           </span>
           <Button size="sm" variant="outline" className="ml-auto h-7 text-xs" onClick={() => onOpenChange(false)}>
-            <X />
+            <CrossIcon />
             Close
           </Button>
         </header>
@@ -192,6 +199,7 @@ export function A11yViewer({
               <label className="grid gap-1">
                 <span className="font-medium">Run</span>
                 <select
+                  data-slot="native-select"
                   value={runIndex}
                   onChange={(e) => {
                     setRunIndex(Number(e.target.value));
@@ -216,7 +224,7 @@ export function A11yViewer({
               {!showingLive && parts.length > 1 && (
                 <span className="ml-auto flex gap-1">
                   <Button size="icon-sm" variant="outline" aria-label="Previous part" disabled={shownPart === 0} onClick={() => setPart(shownPart - 1)}>
-                    <ChevronLeft />
+                    <ChevronLeftIcon />
                   </Button>
                   <Button
                     size="icon-sm"
@@ -225,7 +233,7 @@ export function A11yViewer({
                     disabled={shownPart >= parts.length - 1}
                     onClick={() => setPart(shownPart + 1)}
                   >
-                    <ChevronRight />
+                    <ChevronRightIcon />
                   </Button>
                 </span>
               )}
@@ -235,10 +243,12 @@ export function A11yViewer({
                 {running ? "The check is starting…" : "This check has no part-by-part record. Press Check again in the preview."}
               </p>
             ) : (
-              <ol ref={partList} className="grid max-h-[40vh] shrink-0 gap-0.5 overflow-y-auto rounded-md border p-1">
+              <ol data-slot="card" ref={partList} className="grid max-h-[40vh] shrink-0 gap-0.5 overflow-y-auto rounded-md border p-1">
                 {parts.map((p, i) => (
                   <li key={i} data-part={i}>
                     <button
+                      data-slot="list-item"
+                      data-active={i === shownPart}
                       type="button"
                       disabled={showingLive}
                       onClick={() => setPart(i)}
@@ -248,15 +258,15 @@ export function A11yViewer({
                       )}
                     >
                       {p.state === "running" ? (
-                        <Loader2 className="text-primary size-3 animate-spin" />
+                        <LoadingIcon className="text-primary size-3 animate-spin" />
                       ) : p.state === "done" ? (
                         p.problems ? (
-                          <X className="text-destructive size-3" />
+                          <CrossIcon className="text-destructive size-3" />
                         ) : (
-                          <Check className="text-success size-3" />
+                          <CheckIcon className="text-success size-3" />
                         )
                       ) : (
-                        <Circle className="text-muted-foreground/50 size-2.5 justify-self-center" />
+                        <PendingIcon className="text-muted-foreground/50 size-2.5 justify-self-center" />
                       )}
                       <span className="truncate">
                         <code>{p.label}</code>
@@ -280,10 +290,10 @@ export function A11yViewer({
                     <span className="ml-auto flex items-center gap-1">
                       {pickedAt >= 0 && <span className="text-muted-foreground tabular-nums">{pickedAt + 1} of {order.length}</span>}
                       <Button size="icon-sm" variant="outline" aria-label="Previous element" disabled={pickedAt === 0} onClick={() => step(-1)}>
-                        <ChevronLeft />
+                        <ChevronLeftIcon />
                       </Button>
                       <Button size="icon-sm" variant="outline" aria-label="Next element" disabled={pickedAt === order.length - 1} onClick={() => step(1)}>
-                        <ChevronRight />
+                        <ChevronRightIcon />
                       </Button>
                     </span>
                   )}
@@ -302,6 +312,8 @@ export function A11yViewer({
                     return (
                       <li key={g.key}>
                         <button
+                          data-slot="list-item"
+                          data-active={active}
                           type="button"
                           onClick={() => setPicked(g.items.find((i) => elements[i].rules.some((r) => r[1] === "fail")) ?? g.items[0])}
                           className={cn("flex w-full items-center gap-1.5 rounded px-1.5 py-1 text-left", active && "bg-accent")}
@@ -365,7 +377,7 @@ const outcomeOrder = { fail: 0, review: 1, pass: 2 } as const;
 function ElementRules({ el, copy }: { el: CheckedElement; copy?: { at: number; of: number; go: (d: number) => void } }) {
   const rules = [...el.rules].sort((a, b) => outcomeOrder[a[1]] - outcomeOrder[b[1]]);
   return (
-    <div className="grid gap-1 rounded-md border border-[#7c3aed]/60 p-2">
+    <div data-slot="card" className="grid gap-1 rounded-md border border-[#7c3aed]/60 p-2">
       <div className="flex items-center gap-2">
         <span className="font-medium">
           Rules checked on <code>{el.label}</code>
@@ -377,10 +389,10 @@ function ElementRules({ el, copy }: { el: CheckedElement; copy?: { at: number; o
               copy {copy.at + 1} of {copy.of}
             </span>
             <Button size="icon-xs" variant="ghost" aria-label="Previous copy" disabled={copy.at === 0} onClick={() => copy.go(-1)}>
-              <ChevronLeft />
+              <ChevronLeftIcon />
             </Button>
             <Button size="icon-xs" variant="ghost" aria-label="Next copy" disabled={copy.at === copy.of - 1} onClick={() => copy.go(1)}>
-              <ChevronRight />
+              <ChevronRightIcon />
             </Button>
           </span>
         )}
@@ -397,11 +409,11 @@ function ElementRules({ el, copy }: { el: CheckedElement; copy?: { at: number; o
           return (
             <li key={id} className="grid grid-cols-[1rem_minmax(0,1fr)] gap-x-1.5">
               {outcome === "fail" ? (
-                <X className="text-destructive mt-0.5 size-3" />
+                <CrossIcon className="text-destructive mt-0.5 size-3" />
               ) : outcome === "review" ? (
                 <span className="text-warning text-center font-bold">?</span>
               ) : (
-                <Check className="text-success mt-0.5 size-3" />
+                <CheckIcon className="text-success mt-0.5 size-3" />
               )}
               <span className="min-w-0">
                 <code>{id}</code> {info?.help ?? ""}

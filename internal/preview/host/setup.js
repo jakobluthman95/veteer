@@ -4,6 +4,7 @@ function makeSetup({ i18n, pinia, user }) {
     container: own.container || "",
     props: own.props || {},
     wrap: own.wrap || null,
+    user: own,
     setTheme: typeof own.setTheme === "function" ? own.setTheme : null,
     async vue(app) {
       if (i18n) {

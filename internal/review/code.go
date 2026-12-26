@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/jakobluthman95/dogumentor/internal/codereview"
+	"github.com/jakobluthman95/dogumentor/internal/envfile"
 	"github.com/jakobluthman95/dogumentor/internal/gitx"
 	"github.com/jakobluthman95/dogumentor/internal/settings"
 )
@@ -84,7 +85,7 @@ func Snapshot(root, mergeBase string) map[string]string {
 	out := map[string]string{}
 	total := 0
 	for _, f := range files {
-		if f.Binary || f.Status == "deleted" {
+		if f.Binary || f.Status == "deleted" || envfile.Is(f.Path) {
 			continue
 		}
 		b, err := os.ReadFile(filepath.Join(root, f.Path))

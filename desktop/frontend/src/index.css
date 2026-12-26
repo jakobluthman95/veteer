@@ -2,14 +2,16 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
+@import "./fonts.css";
+@import "./designs.css";
 
 @custom-variant dark (&:is(.dark *));
 @plugin "@tailwindcss/typography";
 
 @theme inline {
-    --font-heading: "New York", ui-serif, Georgia, serif;
-    --font-sans: 'Geist Variable', sans-serif;
-    --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+    --font-heading: var(--app-font-heading);
+    --font-sans: var(--app-font-sans);
+    --font-mono: var(--app-font-mono);
     --color-link: var(--link);
     --color-success: var(--success);
     --color-warning: var(--warning);
@@ -75,7 +77,7 @@
     --muted-foreground: #6E5D4E;
     --accent: #F3E7D6;
     --accent-foreground: #2B2118;
-    --destructive: #CC3000;
+    --destructive: #C02D00;
     --border: #EADCC9;
     --input: #E2D2BC;
     --ring: #005AED;
@@ -94,15 +96,26 @@
     --sidebar-border: #EADCC9;
     --sidebar-ring: #005AED;
     --link: #005AED;
-    --success: #507D2A;
-    --warning: #9A6700;
-    --danger: #CC3000;
+    --success: #487026;
+    --warning: #895C00;
+    --danger: #C02D00;
     --info: #005AED;
     --highlight: #B87A2E;
+    --marker: #B87A2E;
     --diff-add: #3E6B1F;
     --diff-remove: #B32A00;
     --diff-add-bg: rgba(80, 125, 42, 0.12);
     --diff-remove-bg: rgba(204, 48, 0, 0.1);
+    --code-comment: #6E5D4E;
+    --code-string: #3E6B1F;
+    --code-keyword: #9A5B12;
+    --code-number: #2B2118;
+    --code-type: #004BD0;
+    --code-function: #6B4A1F;
+    --code-attribute: #7A5A2E;
+    --app-font-heading: "New York", ui-serif, Georgia, serif;
+    --app-font-sans: "Geist Variable", sans-serif;
+    --app-font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 }
 
 .dark {
@@ -143,10 +156,18 @@
     --danger: #FF7A52;
     --info: #5C9BFF;
     --highlight: #E0A85A;
+    --marker: #E0A85A;
     --diff-add: #8DB86A;
     --diff-remove: #FF7A52;
     --diff-add-bg: rgba(141, 184, 106, 0.12);
     --diff-remove-bg: rgba(255, 122, 82, 0.12);
+    --code-comment: #8C7C6B;
+    --code-string: #C9D9A8;
+    --code-keyword: #E0A85A;
+    --code-number: #F8ECDE;
+    --code-type: #5C9BFF;
+    --code-function: #E8CFA8;
+    --code-attribute: #D9B98C;
 }
 
 @layer base {
@@ -182,11 +203,11 @@
 }
 
 ::highlight(dgm-comment) {
-  background-color: color-mix(in oklab, var(--highlight) 30%, transparent);
+  background-color: color-mix(in oklab, var(--marker) 30%, transparent);
 }
 
 ::highlight(dgm-comment-active) {
-  background-color: color-mix(in oklab, var(--highlight) 55%, transparent);
+  background-color: color-mix(in oklab, var(--marker) 55%, transparent);
 }
 
 ::highlight(dgm-pending) {
@@ -194,11 +215,11 @@
 }
 
 .dark ::highlight(dgm-comment) {
-  background-color: color-mix(in oklab, var(--highlight) 28%, transparent);
+  background-color: color-mix(in oklab, var(--marker) 28%, transparent);
 }
 
 .dark ::highlight(dgm-comment-active) {
-  background-color: color-mix(in oklab, var(--highlight) 50%, transparent);
+  background-color: color-mix(in oklab, var(--marker) 50%, transparent);
 }
 
 .dark ::highlight(dgm-pending) {
@@ -334,4 +355,47 @@
 .doc-prose img {
   cursor: zoom-in;
   border-radius: 0.5rem;
+}
+
+:root[data-palette] .doc-prose .chroma {
+  color: var(--foreground);
+  background-color: var(--card);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+:root[data-palette] .doc-prose .chroma span {
+  color: inherit;
+  background-color: transparent;
+}
+
+:root[data-palette] .doc-prose input[type="checkbox"] {
+  accent-color: var(--primary);
+}
+
+:root[data-palette] .doc-prose .chroma :is(.c, .ch, .cm, .c1, .cs, .cp, .cpf) {
+  color: var(--code-comment);
+}
+
+:root[data-palette] .doc-prose .chroma :is(.k, .kc, .kd, .kn, .kp, .kr, .ow) {
+  color: var(--code-keyword);
+}
+
+:root[data-palette] .doc-prose .chroma :is(.s, .sa, .sb, .sc, .dl, .sd, .s2, .se, .sh, .si, .sx, .sr, .s1, .ss, .gi) {
+  color: var(--code-string);
+}
+
+:root[data-palette] .doc-prose .chroma :is(.kt, .nc, .nt, .nn, .ne, .bp) {
+  color: var(--code-type);
+}
+
+:root[data-palette] .doc-prose .chroma :is(.nf, .fm, .nb) {
+  color: var(--code-function);
+}
+
+:root[data-palette] .doc-prose .chroma :is(.na, .nd, .nl) {
+  color: var(--code-attribute);
+}
+
+:root[data-palette] .doc-prose .chroma .gd {
+  color: var(--danger);
 }

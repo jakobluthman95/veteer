@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useState } from "react";
-import { PenTool, Plus } from "lucide-react";
+import { AddIcon, WhiteboardIcon } from "@/components/icons";
 import {
   SidebarGroup,
   SidebarGroupAction,
@@ -37,7 +37,7 @@ export function BoardList({ list, selected, onSelect, onNew }: Props) {
       <SidebarGroup>
         <SidebarGroupLabel>{drafts.length > 0 ? "Unsaved" : "Whiteboards"}</SidebarGroupLabel>
         <SidebarGroupAction title="New whiteboard" onClick={onNew}>
-          <Plus />
+          <AddIcon />
           <span className="sr-only">New whiteboard</span>
         </SidebarGroupAction>
         <SidebarGroupContent>
@@ -49,7 +49,7 @@ export function BoardList({ list, selected, onSelect, onNew }: Props) {
               <>
                 <SidebarMenuItem>
                   <SidebarMenuButton onClick={onNew} className="text-muted-foreground">
-                    <Plus />
+                    <AddIcon />
                     <span>New whiteboard</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -103,7 +103,7 @@ const BoardItem = memo(function BoardItem({
           <img src={thumb} alt="" className="bg-background size-8 shrink-0 rounded border object-contain" />
         ) : (
           <span className="flex size-8 shrink-0 items-center justify-center rounded border">
-            <PenTool className="text-muted-foreground size-3.5" />
+            <WhiteboardIcon className="text-muted-foreground size-3.5" />
           </span>
         )}
         <span className="grid min-w-0">

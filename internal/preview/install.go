@@ -30,7 +30,14 @@ type Install struct {
 	Outdated bool `json:"outdated,omitempty"`
 	// Running: the install is under way already.
 	Running bool `json:"running,omitempty"`
+	// Kit: it installs into Dogumentor's own folder, not the project.
+	Kit bool `json:"kit,omitempty"`
+	// Old: it's for the version from before the change, in Dogumentor's own folder.
+	Old bool `json:"old,omitempty"`
+	// Packages is how many packages a kit asks for.
+	Packages int `json:"packages,omitempty"`
 
+	kit  *Kit
 	app  App
 	repo string
 	lock string
@@ -191,6 +198,9 @@ var ansi = regexp.MustCompile("\x1b\\[[0-9;?]*[A-Za-z]")
 // run runs the command in the user's own shell, so the tokens and wrappers
 // set up there apply, with the Node the project asks for.
 func (in *Install) run(ctx context.Context, onLine func(string)) error {
+	if in.kit != nil {
+		return in.runKit(ctx, onLine)
+	}
 	node, _, err := FindNode(in.app.Dir, in.repo)
 	if err != nil {
 		return err
@@ -220,6 +230,47 @@ func (in *Install) run(ctx context.Context, onLine func(string)) error {
 	return nil
 }
 
+func (in *Install) runKit(ctx context.Context, onLine func(string)) error {
+	node, _, err := FindKitNode(in.app.Dir, in.repo)
+	if err != nil {
+		return err
+	}
+	if err := in.kit.prepare(); err != nil {
+		return err
+	}
+	log := &tail{}
+	err = in.attempt(ctx, node, log, onLine)
+	switch {
+	case errors.Is(ctx.Err(), context.DeadlineExceeded):
+		return fmt.Errorf("installing the packages took longer than %s, so it was stopped", InstallTimeout)
+	case ctx.Err() != nil:
+		return ErrInstallStopped
+	case err != nil:
+		return fmt.Errorf("installing the packages failed%s", log.lastLines(12))
+	case !in.kit.finish():
+		return fmt.Errorf("the install finished, but the preview tools aren't there%s", log.lastLines(12))
+	}
+	in.mark(in.kit.Dir)
+	return nil
+}
+
+// npmEnv lets npm read the project's own registries and logins without
+// copying them: npm takes a second settings file by its path.
+func (in *Install) npmEnv() []string {
+	if in.kit == nil {
+		return nil
+	}
+	for d := in.app.Dir; strings.HasPrefix(d, in.repo); d = filepath.Dir(d) {
+		if f := filepath.Join(d, ".npmrc"); fileExists(f) {
+			return []string{"npm_config_globalconfig=" + f}
+		}
+		if d == in.repo {
+			break
+		}
+	}
+	return nil
+}
+
 // attempt runs the command once with node.
 func (in *Install) attempt(ctx context.Context, node string, log *tail, onLine func(string)) error {
 	shell := os.Getenv("SHELL")
@@ -230,6 +281,7 @@ func (in *Install) attempt(ctx context.Context, node string, log *tail, onLine f
 	cmd := exec.Command(shell, "-ilc", script)
 	cmd.Dir = in.Dir
 	cmd.Env = append(os.Environ(), "CI=true", "NO_COLOR=1", "COREPACK_ENABLE_DOWNLOAD_PROMPT=0")
+	cmd.Env = append(cmd.Env, in.npmEnv()...)
 	r, w := io.Pipe()
 	cmd.Stdout, cmd.Stderr = w, w
 	read := make(chan struct{})

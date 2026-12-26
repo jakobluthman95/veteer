@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MultiFileDiff, type DiffLineAnnotation, type FileDiffOptions, type SelectedLineRange } from "@pierre/diffs/react";
 import { useTheme } from "next-themes";
-import { ExternalLink, Trash2 } from "lucide-react";
+import { DeleteIcon, OpenExternalIcon } from "@/components/icons";
 import { Browser } from "@wailsio/runtime";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -222,6 +222,8 @@ function CommentZone({
   const fromGitHub = comment.author?.startsWith("github:");
   return (
     <div
+      data-slot="card"
+      data-active={active}
       className={cn(
         "bg-background max-w-3xl min-w-0 rounded-md border p-2.5 text-sm shadow-sm",
         active ? "border-highlight" : "",
@@ -242,7 +244,7 @@ function CommentZone({
             aria-label="Delete comment"
             title="Delete comment"
           >
-            <Trash2 />
+            <DeleteIcon />
           </Button>
         )}
       </div>
@@ -260,7 +262,7 @@ function CommentZone({
 
 function ThreadZone({ thread, editable, onInclude }: { thread: Thread; editable: boolean; onInclude: () => void }) {
   return (
-    <div className={cn("bg-background max-w-3xl min-w-0 rounded-md border border-dashed p-2.5 text-sm", thread.resolved && "opacity-70")}>
+    <div data-slot="card" className={cn("bg-background max-w-3xl min-w-0 rounded-md border border-dashed p-2.5 text-sm", thread.resolved && "opacity-70")}>
       <div className="text-muted-foreground mb-1.5 flex flex-wrap items-center gap-2 text-xs">
         <span className="font-medium">Pull request thread</span>
         {thread.resolved && <Badge variant="secondary">Resolved</Badge>}
@@ -280,7 +282,7 @@ function ThreadZone({ thread, editable, onInclude }: { thread: Thread; editable:
               {relativeTime(c.createdAt)}
               {c.url && (
                 <button type="button" className="hover:text-foreground" onClick={() => Browser.OpenURL(c.url)} aria-label="Open on GitHub">
-                  <ExternalLink className="size-3" />
+                  <OpenExternalIcon className="size-3" />
                 </button>
               )}
             </span>
@@ -309,7 +311,7 @@ function DraftZone({
   const [images, setImages] = useState<Attachment[]>([]);
   const save = () => body.trim() && onSave(body.trim(), images);
   return (
-    <div className="bg-background grid max-w-3xl min-w-0 gap-2 rounded-md border p-2.5 shadow-sm">
+    <div data-slot="card" className="bg-background grid max-w-3xl min-w-0 gap-2 rounded-md border p-2.5 shadow-sm">
       <span className="text-muted-foreground text-xs">Comment on {lines}</span>
       <CommentEditor
         autoFocus

@@ -1,4 +1,10 @@
-import { History, Pencil, Send, Link2, Sparkles } from "lucide-react";
+import {
+  EditIcon,
+  FirstVersionIcon,
+  HistoryIcon,
+  PublishIcon,
+  ShareLinkIcon,
+} from "@/components/icons";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import type { Version } from "@/lib/api";
@@ -6,11 +12,11 @@ import { dateTime, relativeTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { LearnMore } from "@/components/learn-more";
 
-const reasons: Record<string, { label: string; icon: typeof Pencil }> = {
-  edit: { label: "Edited", icon: Pencil },
-  "notion-push": { label: "Pushed to Notion", icon: Send },
-  share: { label: "Shared", icon: Link2 },
-  seed: { label: "First seen", icon: Sparkles },
+const reasons: Record<string, { label: string; icon: typeof EditIcon }> = {
+  edit: { label: "Edited", icon: EditIcon },
+  "notion-push": { label: "Pushed to Notion", icon: PublishIcon },
+  share: { label: "Shared", icon: ShareLinkIcon },
+  seed: { label: "First seen", icon: FirstVersionIcon },
 };
 
 type Props = {
@@ -28,7 +34,7 @@ export function HistoryPanel({ versions, selected, onSelect, bare = false }: Pro
     <div className="flex h-full flex-col">
       {!bare && (
         <div className="flex h-12 shrink-0 items-center gap-2 border-b px-4 text-sm font-medium">
-          <History className="size-4" />
+          <HistoryIcon className="size-4" />
           History
         </div>
       )}
@@ -36,7 +42,7 @@ export function HistoryPanel({ versions, selected, onSelect, bare = false }: Pro
         <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <History />
+              <HistoryIcon />
             </EmptyMedia>
             <EmptyTitle>No versions yet</EmptyTitle>
             <EmptyDescription>
@@ -48,11 +54,13 @@ export function HistoryPanel({ versions, selected, onSelect, bare = false }: Pro
         <ScrollArea className="min-h-0 flex-1">
           <ol className="grid gap-0.5 p-2">
             {versions.map((v, i) => {
-              const reason = reasons[v.reason] ?? { label: v.reason, icon: Pencil };
+              const reason = reasons[v.reason] ?? { label: v.reason, icon: EditIcon };
               const Icon = reason.icon;
               return (
                 <li key={v.id}>
                   <button
+                    data-slot="list-item"
+                    data-active={selected === v.id}
                     type="button"
                     onClick={() => onSelect(v)}
                     title={dateTime(v.time)}

@@ -11,7 +11,7 @@ import (
 	"strings"
 )
 
-// App is the Vite (or Nuxt) app a changed file is previewed in.
+// App is the Vite, Nuxt or React Native app a changed file is previewed in.
 type App struct {
 	Dir        string `json:"dir"`
 	Kind       string `json:"kind"`
@@ -19,9 +19,9 @@ type App struct {
 	Framework  string `json:"framework"`
 }
 
-// ErrNoApp is returned for a file that no Vite or Nuxt app in the repo
+// ErrNoApp is returned for a file that no app in the repo
 // builds, so there's nothing to render it with.
-var ErrNoApp = errors.New("no Vite or Nuxt app in this repo builds this file")
+var ErrNoApp = errors.New("no Vite, Nuxt or React Native app in this repo builds this file")
 
 var nuxtConfigs = []string{"nuxt.config.ts", "nuxt.config.js", "nuxt.config.mjs", "nuxt.config.mts"}
 var viteConfigs = []string{"vite.config.ts", "vite.config.js", "vite.config.mjs", "vite.config.mts", "vite.config.cjs", "vite.config.cts"}
@@ -73,16 +73,30 @@ func DetectApp(root, file string) (App, error) {
 	root = filepath.Clean(root)
 	abs := filepath.Join(root, filepath.FromSlash(file))
 	app, ok := App{}, false
+	jsx := strings.EqualFold(filepath.Ext(abs), ".tsx") || strings.EqualFold(filepath.Ext(abs), ".jsx")
 	for dir := filepath.Dir(abs); ; dir = filepath.Dir(dir) {
 		if a, found := appAt(dir); found {
+			if jsx && !dependencies(a.Dir, a.Dir)["react-native-web"] && usesNative(root, abs) {
+				if n, found := detectNative(root, abs); found {
+					return n, nil
+				}
+			}
 			app, ok = a, true
 			break
+		}
+		if jsx && nativeAppAt(dir, root) {
+			return nativeApp(dir), nil
 		}
 		if dir == root || !strings.HasPrefix(dir, root) || dir == filepath.Dir(dir) {
 			break
 		}
 	}
 	if !ok {
+		if jsx && usesNative(root, abs) {
+			if n, found := detectNative(root, abs); found {
+				return n, nil
+			}
+		}
 		pkg := packageName(root, filepath.Dir(abs))
 		if pkg == "" {
 			return App{}, ErrNoApp

@@ -105,3 +105,27 @@ func TestSnapshotCap(t *testing.T) {
 		t.Fatalf("want ErrTooLarge, got %v", err)
 	}
 }
+
+func TestSnapshotNeverCopiesEnvFiles(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	root := t.TempDir()
+	writeFile(t, root, ".env", "KEY=secret\n")
+	writeFile(t, root, "a.txt", "a\n")
+	if _, err := TakeSnapshot(root); err != nil {
+		t.Fatal(err)
+	}
+	stored := filepath.Join(snapshotDir(root), "files")
+	if _, err := os.Stat(filepath.Join(stored, "a.txt")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(stored, ".env")); err == nil {
+		t.Error("the snapshot has a copy of .env")
+	}
+	if files, _ := Changes(root, SnapshotBase); len(files) != 0 {
+		t.Errorf("nothing changed: %+v", files)
+	}
+	writeFile(t, root, ".env", "KEY=other\n")
+	if files, _ := Changes(root, SnapshotBase); len(files) != 1 || files[0].Path != ".env" {
+		t.Errorf("a changed .env should still be listed: %+v", files)
+	}
+}

@@ -3,25 +3,27 @@ import { toast } from "sonner";
 import { useTheme } from "next-themes";
 import { MultiFileDiff, type FileDiffOptions } from "@pierre/diffs/react";
 import {
-  Bot,
-  Check,
-  ChevronRight,
-  CircleAlert,
-  CircleCheck,
-  CircleDot,
-  CircleX,
-  Copy,
-  FileText,
-  Lightbulb,
-  Loader2,
-  Search,
-  ShieldAlert,
-  Undo2,
-  UserPen,
-  Wand2,
-  Wrench,
-  X,
-} from "lucide-react";
+  AgentIcon,
+  ApplyIcon,
+  AttentionIcon,
+  CheckIcon,
+  ChevronRightIcon,
+  CopyIcon,
+  CrossIcon,
+  DocIcon,
+  FailedIcon,
+  HowToFixIcon,
+  InstructionsIcon,
+  LoadingIcon,
+  OpenIcon,
+  PassedIcon,
+  SearchIcon,
+  SuggestedChangeIcon,
+  SuggestionIcon,
+  UndoIcon,
+  WhenItFailsIcon,
+  WhyItMattersIcon,
+} from "@/components/icons";
 import { TargetName, TargetOptions } from "@/components/target-options";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -55,11 +57,11 @@ import { cn } from "@/lib/utils";
 
 const copyTarget = "copy";
 
-const recommendationInfo: Record<string, { label: string; className: string; icon: typeof Check }> = {
-  approve: { label: "Approve", className: "bg-success/15 text-success border-success/30", icon: CircleCheck },
-  approve_with_suggestions: { label: "Approve with suggestions", className: "bg-success/10 text-success border-success/30", icon: Lightbulb },
-  needs_closer_look: { label: "Needs a closer look", className: "bg-warning/15 text-warning border-warning/30", icon: Search },
-  changes_needed: { label: "Changes needed", className: "bg-danger/15 text-danger border-danger/30", icon: CircleX },
+const recommendationInfo: Record<string, { label: string; className: string; icon: typeof CheckIcon }> = {
+  approve: { label: "Approve", className: "bg-success/15 text-success border-success/30", icon: PassedIcon },
+  approve_with_suggestions: { label: "Approve with suggestions", className: "bg-success/10 text-success border-success/30", icon: SuggestionIcon },
+  needs_closer_look: { label: "Needs a closer look", className: "bg-warning/15 text-warning border-warning/30", icon: SearchIcon },
+  changes_needed: { label: "Changes needed", className: "bg-danger/15 text-danger border-danger/30", icon: FailedIcon },
 };
 
 const riskClass: Record<string, string> = {
@@ -168,15 +170,15 @@ export function AgentReviewPanel({
   return (
     <aside className="bg-background flex w-[28rem] shrink-0 flex-col border-l">
       <div className="flex items-center gap-2 border-b px-3 py-2">
-        <Bot className="text-muted-foreground size-4" />
+        <AgentIcon className="text-muted-foreground size-4" />
         <span className="text-sm font-medium">Agent review</span>
         <Button variant="ghost" size="icon-sm" className="ml-auto" onClick={onClose} aria-label="Close agent review">
-          <X />
+          <CrossIcon />
         </Button>
       </div>
       <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
         {standing === null ? (
-          <Loader2 className="text-muted-foreground m-4 animate-spin" />
+          <LoadingIcon className="text-muted-foreground m-4 animate-spin" />
         ) : job && (live || !starting) ? (
           <JobView standing={standing} job={job} onJump={onJump} onChanged={load} onFilesChanged={onFilesChanged} onReview={(only) => setStarting(only ? "changes" : "full")} />
         ) : (
@@ -269,7 +271,7 @@ function StartForm({
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4 p-4 text-sm">
       {again && (
-        <p className="border-info/30 bg-info/10 rounded-md border px-3 py-2">
+        <p data-slot="notice" className="border-info/30 bg-info/10 rounded-md border px-3 py-2">
           {changed
             ? `Reviews only the ${changed.length === 1 ? "file" : `${changed.length} files`} changed since the last review. `
             : "Reviews every file again. "}
@@ -285,7 +287,7 @@ function StartForm({
       <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
         <span className="font-medium">Dogumentor&apos;s own checks</span>
         {checks === null ? (
-          <Loader2 className="text-muted-foreground size-4 animate-spin" />
+          <LoadingIcon className="text-muted-foreground size-4 animate-spin" />
         ) : checks.length === 0 ? (
           <span className="text-muted-foreground text-xs">Nothing found in the added lines.</span>
         ) : (
@@ -324,16 +326,16 @@ function StartForm({
         </Select>
         <div id="agent-review-target-help" aria-live="polite">
           {mayBeAuthor ? (
-            <div className="border-warning/40 bg-warning/10 grid justify-items-start gap-2 rounded-md border px-3 py-2 text-xs">
+            <div data-slot="notice" className="border-warning/40 bg-warning/10 grid justify-items-start gap-2 rounded-md border px-3 py-2 text-xs">
               <span className="flex items-start gap-1.5">
-                <CircleAlert className="text-warning mt-0.5 size-3.5 shrink-0" />
+                <AttentionIcon className="text-warning mt-0.5 size-3.5 shrink-0" />
                 <span>
                   <b>This session works in the same repo, so it may have written these changes.</b> An agent easily
                   misses its own mistakes. Copy the request and paste it into a new session instead.
                 </span>
               </span>
               <Button variant="outline" size="sm" className="h-7" onClick={() => setPicked(copyTarget)}>
-                <Copy />
+                <CopyIcon />
                 Copy the request instead
               </Button>
             </div>
@@ -346,7 +348,7 @@ function StartForm({
       </div>
       <div className="flex gap-2">
         <Button onClick={start} disabled={busy}>
-          {busy ? <Loader2 className="animate-spin" /> : <Bot />}
+          {busy ? <LoadingIcon className="animate-spin" /> : <AgentIcon />}
           Start review
         </Button>
         {onCancel && (
@@ -411,9 +413,9 @@ function JobView({
 
   const about = (
     <>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-1.5 rounded-lg border p-3">
+      <div data-slot="card" className="grid grid-cols-[minmax(0,1fr)] gap-1.5 rounded-lg border p-3">
         <div className="flex items-center gap-2">
-          {live ? <Loader2 className="text-info size-4 animate-spin" /> : job.status === "done" ? <CircleCheck className="text-success size-4" /> : <CircleX className="text-muted-foreground size-4" />}
+          {live ? <LoadingIcon className="text-info size-4 animate-spin" /> : job.status === "done" ? <PassedIcon className="text-success size-4" /> : <FailedIcon className="text-muted-foreground size-4" />}
           <span className="font-medium">{statusLabel[job.status] ?? job.status}</span>
           {job.agent && <span className="text-muted-foreground">· {job.agent}</span>}
           <span className="text-muted-foreground ml-auto text-xs">{relativeTime(job.requested)}</span>
@@ -430,13 +432,13 @@ function JobView({
           <div className="flex flex-wrap gap-1">
             {job.yours && (
               <Badge variant="outline" className="border-info/40 text-[11px]" title={`Your instructions for ${job.yours.repo}, as they were when the review started. They come before the repo's own files and the review guide.`}>
-                <UserPen />
+                <InstructionsIcon />
                 Your instructions
               </Badge>
             )}
             {(job.instructions ?? []).map((f) => (
               <Badge key={f!.path} variant="outline" className="font-mono text-[11px]" title={f!.appliesTo ? `Applies to ${f!.appliesTo}` : "Applies to the whole repo"}>
-                <FileText />
+                <DocIcon />
                 {f!.path}
               </Badge>
             ))}
@@ -451,7 +453,7 @@ function JobView({
               </span>
             )}
             <Button variant="ghost" size="sm" className="h-7" onClick={copy}>
-              <Copy />
+              <CopyIcon />
               Copy request
             </Button>
             <Button
@@ -493,7 +495,7 @@ function JobView({
       {!live && (
         <Collapsible>
           <CollapsibleTrigger className="group hover:text-foreground text-muted-foreground flex items-center gap-1.5 font-medium">
-            <ChevronRight className="size-4 transition-transform group-data-[state=open]:rotate-90" />
+            <ChevronRightIcon className="size-4 transition-transform group-data-[state=open]:rotate-90" />
             How the agent reviewed ({steps.length} {steps.length === 1 ? "check" : "checks"})
           </CollapsibleTrigger>
           <CollapsibleContent className="grid grid-cols-[minmax(0,1fr)] gap-4 pt-3">{about}</CollapsibleContent>
@@ -514,7 +516,7 @@ function YourInstructionsLine({ root }: { root: string }) {
   const [open, setOpen] = useState(false);
   if (!info) return null;
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md border px-3 py-2">
+    <div data-slot="card" className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md border px-3 py-2">
       <div className="grid min-w-0 gap-0.5">
         <span className="font-medium">Your instructions for {info.repo}</span>
         <span className="text-muted-foreground text-xs">
@@ -594,7 +596,7 @@ function ReviewProgress({ job, steps }: { job: AgentReview; steps: ReviewStep[] 
   };
 
   return (
-    <div className="rounded-lg border p-3">
+    <div data-slot="card" className="rounded-lg border p-3">
       <ol aria-label="Review progress" className="grid grid-cols-[minmax(0,1fr)]">
         {items.map((it, i) => {
           const state = stateOf(i);
@@ -630,18 +632,18 @@ function PhaseIcon({ state, final, progress }: { state: PhaseState; final: boole
   if (state === "complete") {
     return final ? (
       <span className="bg-success text-background flex size-6 items-center justify-center rounded-full">
-        <Check className="size-3.5" strokeWidth={3} />
+        <CheckIcon className="size-3.5" bold />
       </span>
     ) : (
       <span className="border-success text-success flex size-6 items-center justify-center rounded-full border-2">
-        <Check className="size-3" strokeWidth={3} />
+        <CheckIcon className="size-3" bold />
       </span>
     );
   }
   if (state === "stopped") {
     return (
       <span className="border-muted-foreground text-muted-foreground flex size-6 items-center justify-center rounded-full border-2">
-        <X className="size-3" strokeWidth={3} />
+        <CrossIcon className="size-3" bold />
       </span>
     );
   }
@@ -680,6 +682,7 @@ function Timeline({ steps, live, onJump }: { steps: ReviewStep[]; live: boolean;
             <Tooltip delayDuration={150}>
               <TooltipTrigger asChild>
                 <button
+                  data-slot="list-item"
                   type="button"
                   className="hover:bg-accent grid w-full grid-cols-[minmax(0,1fr)] gap-0.5 rounded-md px-2 py-1 text-left"
                   onClick={() => s.file && onJump(s.file, s.startLine)}
@@ -779,7 +782,7 @@ function VerdictView({
         </p>
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-2 rounded-lg border p-3">
+      <div data-slot="card" className="grid grid-cols-[minmax(0,1fr)] gap-2 rounded-lg border p-3">
         <div className="flex items-center gap-2">
           <span className="font-medium">Risk</span>
           <Badge variant="outline" className={cn("capitalize", riskClass[v.risk?.level ?? ""])}>
@@ -881,7 +884,7 @@ function FindingCard({
   }
 
   return (
-    <article id={findingAnchor(job.id, f.id)} tabIndex={-1} className={cn("focus-visible:ring-ring scroll-mt-3 outline-none focus-visible:ring-2 grid grid-cols-[minmax(0,1fr)] gap-2 rounded-lg border p-3", r && "bg-muted/30")}>
+    <article data-slot="card" id={findingAnchor(job.id, f.id)} tabIndex={-1} className={cn("focus-visible:ring-ring scroll-mt-3 outline-none focus-visible:ring-2 grid grid-cols-[minmax(0,1fr)] gap-2 rounded-lg border p-3", r && "bg-muted/30")}>
       <header className="grid grid-cols-[minmax(0,1fr)] gap-1">
         <div className="flex items-start gap-2">
           <span className={cn("font-medium", r && "text-muted-foreground")}>
@@ -903,7 +906,7 @@ function FindingCard({
       {r && (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-1">
           <div className="flex items-center gap-1.5 text-xs">
-            <CircleCheck className="text-success size-3.5" />
+            <PassedIcon className="text-success size-3.5" />
             <span>
               {r.kind === "applied" ? "Fixed with the suggested change" : r.kind === "not_needed" ? "Resolved as not needed" : "Resolved"} {relativeTime(r.at)}
             </span>
@@ -927,7 +930,7 @@ function FindingCard({
           <CodeExcerpt code={f.code} start={f.codeStart} from={f.startLine} to={f.endLine || f.startLine} />
           <div className="grid grid-cols-[minmax(0,1fr)] gap-1">
             <span className="flex items-center gap-1.5 text-xs font-medium">
-              <ShieldAlert className="size-3.5" />
+              <WhyItMattersIcon className="size-3.5" />
               Why it matters
             </span>
             <p className="text-muted-foreground">
@@ -937,7 +940,7 @@ function FindingCard({
           </div>
           <div className="bg-muted/60 grid gap-1 rounded-md p-2">
             <span className="flex items-center gap-1.5 text-xs font-medium">
-              <Lightbulb className="size-3.5" />
+              <WhenItFailsIcon className="size-3.5" />
               When it goes wrong
             </span>
             <p className="text-muted-foreground">
@@ -947,7 +950,7 @@ function FindingCard({
           {f.fix && (
             <div className="grid grid-cols-[minmax(0,1fr)] gap-1">
               <span className="flex items-center gap-1.5 text-xs font-medium">
-                <Wrench className="size-3.5" />
+                <HowToFixIcon className="size-3.5" />
                 How to fix it
               </span>
               <p className="text-muted-foreground">
@@ -963,7 +966,7 @@ function FindingCard({
           {s && (
             <div className="grid grid-cols-[minmax(0,1fr)] gap-1.5">
               <span className="flex items-center gap-1.5 text-xs font-medium">
-                <Wand2 className="size-3.5" />
+                <SuggestedChangeIcon className="size-3.5" />
                 Suggested change{s.description ? `: ${s.description}` : ""}
               </span>
               <Pre diff text={suggestionDiff(s.original, s.replacement)} />
@@ -971,17 +974,17 @@ function FindingCard({
                 {isApplied ? (
                   <>
                     <span className="text-success flex items-center gap-1 text-xs">
-                      <CircleCheck className="size-3.5" />
+                      <PassedIcon className="size-3.5" />
                       Applied {relativeTime(s.applied!)}
                     </span>
                     <Button variant="ghost" size="sm" className="ml-auto h-7" onClick={undo} disabled={busy}>
-                      <Undo2 />
+                      <UndoIcon />
                       Undo
                     </Button>
                   </>
                 ) : (
                   <Button size="sm" className="h-7" onClick={apply} disabled={busy}>
-                    {busy ? <Loader2 className="animate-spin" /> : <Wand2 />}
+                    {busy ? <LoadingIcon className="animate-spin" /> : <ApplyIcon />}
                     Apply change
                   </Button>
                 )}
@@ -994,7 +997,7 @@ function FindingCard({
         !expanded && (
           <div className="flex justify-end border-t pt-2">
             <Button variant="ghost" size="sm" className="h-7" onClick={undo} disabled={busy}>
-              <Undo2 />
+              <UndoIcon />
               Undo
             </Button>
           </div>
@@ -1007,7 +1010,7 @@ function FindingCard({
           before={
             !s && (
               <Button variant="outline" size="sm" className="h-7" onClick={() => setAsking(true)}>
-                <Wrench />
+                <AgentIcon />
                 {f.asked ? "Ask again…" : "Ask an agent to fix…"}
               </Button>
             )
@@ -1079,7 +1082,7 @@ function StaticList({
       {shown.map((s) => {
         const n = notes?.get(s.id);
         return (
-          <li key={s.id} className={cn("grid grid-cols-[minmax(0,1fr)] gap-0.5 rounded-md border px-2 py-1.5 text-xs", n?.verdict === "dismissed" && "opacity-60")}>
+          <li data-slot="card" key={s.id} className={cn("grid grid-cols-[minmax(0,1fr)] gap-0.5 rounded-md border px-2 py-1.5 text-xs", n?.verdict === "dismissed" && "opacity-60")}>
             <div className="flex items-center gap-2">
               <Badge variant="outline" className={cn("h-4 px-1 text-[10px] capitalize", severityClass[s.severity])}>
                 {s.severity}
@@ -1087,7 +1090,7 @@ function StaticList({
               <span className="min-w-0 flex-1 truncate">{s.message}</span>
               {n && (
                 <span className={cn("flex shrink-0 items-center gap-1", n.verdict === "confirmed" ? "text-danger" : "text-muted-foreground")}>
-                  {n.verdict === "confirmed" ? <CircleAlert className="size-3" /> : <CircleDot className="size-3" />}
+                  {n.verdict === "confirmed" ? <AttentionIcon className="size-3" /> : <OpenIcon className="size-3" />}
                   {n.verdict}
                 </span>
               )}
@@ -1172,11 +1175,11 @@ function AppliedDialog({
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={undo} disabled={busy}>
-            {busy ? <Loader2 className="animate-spin" /> : <Undo2 />}
+            {busy ? <LoadingIcon className="animate-spin" /> : <UndoIcon />}
             Undo
           </Button>
           <Button onClick={onClose}>
-            <Check />
+            <CheckIcon />
             Looks right
           </Button>
         </DialogFooter>

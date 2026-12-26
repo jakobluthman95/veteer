@@ -2,7 +2,15 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { useTheme } from "next-themes";
 import { MultiFileDiff, type FileDiffOptions } from "@pierre/diffs/react";
-import { Check, ChevronDown, CircleSlash, Loader2, MessageSquareText, RotateCcw, UserPen } from "lucide-react";
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  ClosedIcon,
+  InstructionsIcon,
+  LoadingIcon,
+  OpenIcon,
+  ResolveWithCommentIcon,
+} from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -60,18 +68,18 @@ export function ResolveControls({ job, finding: f, onChanged, before }: { job: A
         <div className="flex flex-wrap items-center gap-2">
           {f.rule && (
             <span className="text-muted-foreground flex items-center gap-1 text-xs">
-              <UserPen className="size-3.5" />
+              <InstructionsIcon className="size-3.5" />
               Added to your instructions
             </span>
           )}
           {r.comment && (
             <Button variant={f.rule ? "ghost" : "outline"} size="sm" className="h-7" onClick={() => setRuleOpen(true)}>
-              {!f.rule && <UserPen />}
+              {!f.rule && <InstructionsIcon />}
               {f.rule ? "Edit rule…" : "Add to instructions…"}
             </Button>
           )}
           <Button variant="ghost" size="sm" className="ml-auto h-7" disabled={busy} onClick={reopen}>
-            <RotateCcw />
+            <OpenIcon />
             Reopen
           </Button>
         </div>
@@ -104,7 +112,7 @@ export function ResolveControls({ job, finding: f, onChanged, before }: { job: A
               Cancel
             </Button>
             <Button type="submit" size="sm" className="h-7" disabled={busy || !comment.trim()}>
-              {busy ? <Loader2 className="animate-spin" /> : <Check />}
+              {busy ? <LoadingIcon className="animate-spin" /> : <CheckIcon />}
               Resolve
             </Button>
           </div>
@@ -113,22 +121,22 @@ export function ResolveControls({ job, finding: f, onChanged, before }: { job: A
         <div className="flex items-center">
           {before}
           <Button variant="outline" size="sm" className="ml-auto h-7 rounded-r-none" disabled={busy} onClick={() => pick("resolved")}>
-            {busy ? <Loader2 className="animate-spin" /> : <Check />}
+            {busy ? <LoadingIcon className="animate-spin" /> : <CheckIcon />}
             Resolve
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" className="h-7 rounded-l-none border-l-0 px-1.5" disabled={busy} aria-label="More ways to resolve">
-                <ChevronDown />
+                <ChevronDownIcon />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" onCloseAutoFocus={(e) => !!writing && e.preventDefault()}>
               <DropdownMenuItem onSelect={() => setWriting("resolved")}>
-                <MessageSquareText />
+                <ResolveWithCommentIcon />
                 Resolve with comment…
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => pick("not_needed")}>
-                <CircleSlash />
+                <ClosedIcon />
                 Resolve as not needed
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -248,7 +256,7 @@ function RuleDialog({
           </DialogDescription>
         </DialogHeader>
         {!proposal ? (
-          <Loader2 className="text-muted-foreground animate-spin" />
+          <LoadingIcon className="text-muted-foreground animate-spin" />
         ) : (
           <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-4 overflow-y-auto pr-3 text-sm">
             <div className="grid gap-3 sm:grid-cols-2">
@@ -310,7 +318,7 @@ function RuleDialog({
             {creates ? "Don't create" : proposal?.replaces ? "Keep it as it is" : "Don't add"}
           </Button>
           <Button disabled={saving || !proposal || !rule.trim()} onClick={add}>
-            {saving ? <Loader2 className="animate-spin" /> : <UserPen />}
+            {saving ? <LoadingIcon className="animate-spin" /> : <InstructionsIcon />}
             {creates ? "Create instructions" : proposal?.replaces ? "Update rule" : "Add to instructions"}
           </Button>
         </DialogFooter>

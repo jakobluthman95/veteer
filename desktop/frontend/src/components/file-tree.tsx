@@ -1,18 +1,19 @@
 import { useMemo, useState } from "react";
 import {
-  ChevronRight,
-  CircleCheck,
-  CircleDot,
-  CircleSlash,
-  FileText,
-  Folder,
-  FolderOpen,
-  Link2,
-  ListChecks,
-  MessageSquare,
-  Plus,
-  FolderGit2,
-} from "lucide-react";
+  AddIcon,
+  ChangesRequestedIcon,
+  ChevronRightIcon,
+  ClosedIcon,
+  DocIcon,
+  FolderIcon,
+  FolderOpenIcon,
+  OutOfSyncIcon,
+  PassedIcon,
+  PlanIcon,
+  ProjectIcon,
+  ShareLinkIcon,
+  SyncedIcon,
+} from "@/components/icons";
 import {
   Sidebar,
   SidebarContent,
@@ -161,7 +162,7 @@ export function FileTree({
             <SidebarGroup>
               <CollapsibleTrigger asChild>
                 <SidebarGroupLabel className="hover:text-sidebar-foreground cursor-pointer gap-1">
-                  <ChevronRight className="transition-transform group-data-[state=open]/dismissed:rotate-90" />
+                  <ChevronRightIcon className="transition-transform group-data-[state=open]/dismissed:rotate-90" />
                   Dismissed ({dismissedGroups.length})
                 </SidebarGroupLabel>
               </CollapsibleTrigger>
@@ -176,7 +177,7 @@ export function FileTree({
         <SidebarGroup>
           <SidebarGroupLabel>Projects</SidebarGroupLabel>
           <SidebarGroupAction title="Add a project" onClick={onAddRepo}>
-            <Plus />
+            <AddIcon />
             <span className="sr-only">Add a project</span>
           </SidebarGroupAction>
           <SidebarGroupContent>
@@ -189,7 +190,7 @@ export function FileTree({
                     title={`${r.path}${r.folder ? "\nPlain folder (not a git repo)" : r.branch ? `\nGit repo: ${r.branch} → ${r.base}` : "\nGit repo"}`}
                     className={r.error ? "opacity-50" : ""}
                   >
-                    {r.folder ? <Folder /> : <FolderGit2 />}
+                    {r.folder ? <FolderIcon /> : <ProjectIcon />}
                     <span className="truncate">{r.name}</span>
                     <span className="text-muted-foreground ml-auto flex shrink-0 items-center gap-1.5 text-xs">
                       {r.error ? r.error : r.changed > 0 ? r.changed : null}
@@ -202,7 +203,7 @@ export function FileTree({
                 <>
                   <SidebarMenuItem>
                     <SidebarMenuButton onClick={onAddRepo} className="text-muted-foreground">
-                      <Plus />
+                      <AddIcon />
                       <span>Add a project</span>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -215,7 +216,7 @@ export function FileTree({
                 <Collapsible className="group/sugg">
                   <CollapsibleTrigger asChild>
                     <SidebarMenuButton className="text-muted-foreground text-xs">
-                      <ChevronRight className="transition-transform group-data-[state=open]/sugg:rotate-90" />
+                      <ChevronRightIcon className="transition-transform group-data-[state=open]/sugg:rotate-90" />
                       <span>Suggested ({suggestedRepos.length})</span>
                     </SidebarMenuButton>
                   </CollapsibleTrigger>
@@ -224,7 +225,7 @@ export function FileTree({
                       {suggestedRepos.map((p) => (
                         <SidebarMenuItem key={p}>
                           <SidebarMenuButton onClick={() => onAddSuggested(p)} title={`Add ${p}`}>
-                            <Plus />
+                            <AddIcon />
                             <span className="truncate">{p.split("/").pop()}</span>
                           </SidebarMenuButton>
                         </SidebarMenuItem>
@@ -287,7 +288,7 @@ function TreeItem({ node, statuses, selected, onSelect, forceOpen }: ItemProps) 
           onClick={() => onSelect(node.path)}
           title={node.path}
         >
-          <FileText />
+          <DocIcon />
           <span className="truncate">{node.name.replace(/\.(md|markdown)$/i, "")}</span>
           <StatusIcons rel={node.path} statuses={statuses} />
         </SidebarMenuButton>
@@ -304,9 +305,9 @@ function TreeItem({ node, statuses, selected, onSelect, forceOpen }: ItemProps) 
       >
         <CollapsibleTrigger asChild>
           <SidebarMenuButton>
-            <ChevronRight className="transition-transform" />
-            <Folder className="group-data-[state=open]/collapsible:hidden" />
-            <FolderOpen className="hidden group-data-[state=open]/collapsible:block" />
+            <ChevronRightIcon className="transition-transform" />
+            <FolderIcon className="group-data-[state=open]/collapsible:hidden" />
+            <FolderOpenIcon className="hidden group-data-[state=open]/collapsible:block" />
             <span className="truncate">{node.name}</span>
           </SidebarMenuButton>
         </CollapsibleTrigger>
@@ -338,7 +339,7 @@ function StatusIcons({ rel, statuses }: { rel: string; statuses: Statuses }) {
       {shared && (
         <Tooltip>
           <TooltipTrigger asChild>
-            <Link2 className={shared.changed ? "text-warning" : "text-muted-foreground"} />
+            <ShareLinkIcon className={shared.changed ? "text-warning" : "text-muted-foreground"} />
           </TooltipTrigger>
           <TooltipContent side="right">
             {shared.changed ? "Shared link is out of date" : "Shared by secret link"}
@@ -350,9 +351,9 @@ function StatusIcons({ rel, statuses }: { rel: string; statuses: Statuses }) {
         <Tooltip>
           <TooltipTrigger asChild>
             {notion.state === "synced" ? (
-              <CircleCheck className="text-success" />
+              <SyncedIcon className="text-success" />
             ) : (
-              <CircleDot className="text-warning" />
+              <OutOfSyncIcon className="text-warning" />
             )}
           </TooltipTrigger>
           <TooltipContent side="right">
@@ -384,10 +385,10 @@ function PlanState({ plan, waiting }: { plan: Review; waiting: boolean }) {
   const when = relativeTime(plan.decided || plan.created);
   const [Icon, label, cls] =
     plan.decision === Decision.Approved
-      ? [CircleCheck, "Approved", "text-success"]
+      ? [PassedIcon, "Approved", "text-success"]
       : plan.decision === Decision.Changes
-        ? [MessageSquare, "Changes requested", "text-muted-foreground"]
-        : [CircleSlash, "Closed", "text-muted-foreground"];
+        ? [ChangesRequestedIcon, "Changes requested", "text-muted-foreground"]
+        : [ClosedIcon, "Closed", "text-muted-foreground"];
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -447,7 +448,7 @@ function ReviewGroupRow({
     isDoc && base.rel && r === group.latest && group.state === "open" ? onSelect(base.rel) : onSelectPlan(r.id);
   const row = (
     <SidebarMenuButton isActive={active} onClick={openBase} title={isDoc ? base.rel : base.cwd}>
-      {isDoc ? <FileText /> : <ListChecks />}
+      {isDoc ? <DocIcon /> : <PlanIcon />}
       <span className="truncate">{base.title}</span>
       {rounds.length > 1 && (
         <span className="text-muted-foreground ml-auto shrink-0 text-xs">round {roundOf(base)}</span>
@@ -462,7 +463,7 @@ function ReviewGroupRow({
         {row}
         <CollapsibleTrigger asChild>
           <SidebarMenuAction title="Show all rounds">
-            <ChevronRight className="transition-transform group-data-[state=open]/rounds:rotate-90" />
+            <ChevronRightIcon className="transition-transform group-data-[state=open]/rounds:rotate-90" />
           </SidebarMenuAction>
         </CollapsibleTrigger>
         <CollapsibleContent>

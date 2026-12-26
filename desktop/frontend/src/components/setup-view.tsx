@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CircleAlert, CircleCheck, CircleHelp, Info, Loader2, RefreshCw } from "lucide-react";
+import {
+  AttentionIcon,
+  HelpIcon,
+  InfoIcon,
+  LoadingIcon,
+  PassedIcon,
+  RefreshIcon,
+} from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { CheckState, errorMessage, SetupService, type Check } from "@/lib/api";
 import { openHelp } from "@/lib/help";
@@ -45,7 +52,7 @@ export function SetupView({ onChecks }: { onChecks?: (checks: Check[]) => void }
           <div className="flex items-center gap-2">
             <h2 className="text-lg font-semibold">Your setup</h2>
             <Button variant="ghost" size="icon-sm" onClick={load} aria-label="Check again">
-              <RefreshCw />
+              <RefreshIcon />
             </Button>
           </div>
           <p className="text-muted-foreground text-sm">
@@ -54,9 +61,9 @@ export function SetupView({ onChecks }: { onChecks?: (checks: Check[]) => void }
           </p>
           {checksError && <p className="text-destructive text-sm">{checksError}</p>}
           {!checks ? (
-            <Loader2 className="text-muted-foreground animate-spin" />
+            <LoadingIcon className="text-muted-foreground animate-spin" />
           ) : (
-            <ul className="divide-y rounded-lg border">
+            <ul data-slot="card" className="divide-y rounded-lg border">
               {checks.map((c, i) => (
                 <li key={c.name + i} className="flex items-start gap-3 px-4 py-3 text-sm">
                   <CheckIcon state={c.state} />
@@ -69,7 +76,7 @@ export function SetupView({ onChecks }: { onChecks?: (checks: Check[]) => void }
                       className="-my-1 shrink-0"
                       onClick={() => openHelp(...checkHelp[c.name])}
                     >
-                      <CircleHelp />
+                      <HelpIcon />
                       How to
                     </Button>
                   )}
@@ -104,10 +111,10 @@ export function SetupView({ onChecks }: { onChecks?: (checks: Check[]) => void }
 function CheckIcon({ state }: { state: CheckState }) {
   switch (state) {
     case CheckState.CheckOK:
-      return <CircleCheck className="mt-0.5 size-4 shrink-0 text-success" />;
+      return <PassedIcon className="mt-0.5 size-4 shrink-0 text-success" />;
     case CheckState.CheckProblem:
-      return <CircleAlert className="text-destructive mt-0.5 size-4 shrink-0" />;
+      return <AttentionIcon className="text-destructive mt-0.5 size-4 shrink-0" />;
     default:
-      return <Info className="text-muted-foreground mt-0.5 size-4 shrink-0" />;
+      return <InfoIcon className="text-muted-foreground mt-0.5 size-4 shrink-0" />;
   }
 }

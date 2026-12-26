@@ -3,7 +3,9 @@
 // source lines. Components are left alone: the attribute would fall through
 // to their root element. Text is only inserted inside lines, so line numbers
 // and stack traces stay right.
-export function tagSources({ code, rel, kind, parseAst, vueParse }) {
+// With native, React Native's own elements are tagged too: they're the plain
+// elements there.
+export function tagSources({ code, rel, kind, parseAst, vueParse, native }) {
   const inserts = [];
   const lineAt = lineIndex(code);
   const attr = (offset) => ` data-pv-src="${rel}:${lineAt(offset)}"`;
@@ -39,9 +41,14 @@ export function tagSources({ code, rel, kind, parseAst, vueParse }) {
         return null;
       }
     }
+    const own = native ? nativeNames(ast) : null;
+    const plain = (name) => {
+      if (name.type === 'JSXIdentifier') return own ? own.has(name.name) : /^[a-z]/.test(name.name);
+      return !!own && name.type === 'JSXMemberExpression' && own.has(`${name.object.name}.${name.property.name}`);
+    };
     const walk = (n) => {
       if (!n || typeof n !== 'object') return;
-      if (n.type === 'JSXOpeningElement' && n.name.type === 'JSXIdentifier' && /^[a-z]/.test(n.name.name)) {
+      if (n.type === 'JSXOpeningElement' && plain(n.name)) {
         if (!n.attributes.some((a) => a.type === 'JSXAttribute' && a.name?.name === 'data-pv-src')) inserts.push([n.name.end, attr(n.start)]);
       }
       for (const k in n) {
@@ -56,6 +63,21 @@ export function tagSources({ code, rel, kind, parseAst, vueParse }) {
   inserts.sort((a, b) => b[0] - a[0]);
   let out = code;
   for (const [at, text] of inserts) out = out.slice(0, at) + text + out.slice(at);
+  return out;
+}
+
+const nativeElements = new Set(['View', 'Text', 'TextInput', 'Image', 'ImageBackground', 'Pressable', 'TouchableOpacity', 'TouchableHighlight', 'TouchableWithoutFeedback', 'TouchableNativeFeedback', 'Switch', 'ScrollView', 'SafeAreaView', 'KeyboardAvoidingView', 'ActivityIndicator']);
+
+function nativeNames(ast) {
+  const out = new Set();
+  for (const st of ast.body) {
+    if (st.type !== 'ImportDeclaration' || !/^react-native(-reanimated)?$/.test(st.source.value)) continue;
+    for (const s of st.specifiers) {
+      const name = s.type === 'ImportSpecifier' ? (s.imported.name ?? s.imported.value) : '';
+      if (st.source.value === 'react-native' && nativeElements.has(name)) out.add(s.local.name);
+      if (name === 'Animated' || s.type === 'ImportDefaultSpecifier') for (const n of ['View', 'Text', 'Image']) out.add(`${s.local.name}.${n}`);
+    }
+  }
   return out;
 }
 

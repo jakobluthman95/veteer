@@ -46,6 +46,8 @@ var Rules = []Rule{
 	{"static-iframe-title", "Frames need a title", "serious"},
 }
 
+func init() { Rules = append(Rules, nativeRules...) }
+
 // Checkable reports whether a file has a template the checks can read.
 func Checkable(path string) bool {
 	switch strings.ToLower(filepath.Ext(path)) {
@@ -73,11 +75,11 @@ func Check(path, oldSrc, newSrc string) []Finding {
 	changed := changedLines(oldSrc, newSrc)
 	before := map[string]int{}
 	if oldSrc != "" {
-		for _, f := range checkAll(preview.Tags(oldSrc, code)) {
+		for _, f := range check(oldSrc, code) {
 			before[f.key()]++
 		}
 	}
-	all := checkAll(preview.Tags(newSrc, code))
+	all := check(newSrc, code)
 	touched := func(f Finding) bool {
 		for l := f.Line; l <= f.EndLine; l++ {
 			if changed[l] {
@@ -104,6 +106,11 @@ func Check(path, oldSrc, newSrc string) []Finding {
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].Line < out[j].Line })
 	return out
+}
+
+func check(src string, code bool) []Finding {
+	tags := preview.Tags(src, code)
+	return append(checkAll(tags), checkNative(src, tags)...)
 }
 
 func (f Finding) key() string { return f.Rule + "\x00" + f.sig + "\x00" + f.Message }

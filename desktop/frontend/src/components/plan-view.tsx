@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { History, Loader2 } from "lucide-react";
+import { HistoryIcon, LoadingIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -133,7 +133,7 @@ export function PlanView({ plan }: { plan: Review }) {
             <div className="text-muted-foreground flex items-center gap-2 border-b px-4 py-1.5 text-xs">
               Round 1
               <Button variant="ghost" size="sm" className="ml-auto h-7 text-xs" onClick={showEarlier}>
-                <History />
+                <HistoryIcon />
                 Compare with an earlier plan…
               </Button>
             </div>
@@ -202,6 +202,7 @@ export function PlanView({ plan }: { plan: Review }) {
             {(earlier ?? []).map((x) => (
               <li key={x.id}>
                 <button
+                  data-slot="list-item"
                   type="button"
                   onClick={() => link(x)}
                   className="hover:bg-accent grid w-full min-w-0 gap-0.5 rounded-md border px-3 py-2 text-left text-sm"
@@ -236,7 +237,7 @@ function roundSummary(x: Review) {
 function Spinner() {
   return (
     <div className="text-muted-foreground flex flex-1 items-center justify-center">
-      <Loader2 className="animate-spin" />
+      <LoadingIcon className="animate-spin" />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { Check, Circle, Loader2, X } from "lucide-react";
+import { CheckIcon, CrossIcon, LoadingIcon, PendingIcon } from "@/components/icons";
 import type { UpdateState } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -60,13 +60,13 @@ export function UpdateSteps({ state }: { state: UpdateState }) {
         return (
           <li key={s.id} className="grid grid-cols-[1rem_minmax(0,1fr)] items-center gap-x-2">
             {failed ? (
-              <X className="text-destructive size-4" />
+              <CrossIcon className="text-destructive size-4" />
             ) : done ? (
-              <Check className="text-success size-4" />
+              <CheckIcon className="text-success size-4" />
             ) : active ? (
-              <Loader2 className="text-primary size-4 animate-spin" />
+              <LoadingIcon className="text-primary size-4 animate-spin" />
             ) : (
-              <Circle className="text-muted-foreground/50 size-3 justify-self-center" />
+              <PendingIcon className="text-muted-foreground/50 size-3 justify-self-center" />
             )}
             <span className={cn(!done && !active && !failed && "text-muted-foreground", failed && "text-destructive")}>
               {active ? stepLabel(state) : s.label}

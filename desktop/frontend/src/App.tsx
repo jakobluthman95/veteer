@@ -2,28 +2,29 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type
 import { Browser, Events } from "@wailsio/runtime";
 import { toast } from "sonner";
 import {
-  CircleCheck,
-  CircleDot,
-  CircleHelp,
-  Copy,
-  Ellipsis,
-  ExternalLink,
-  FileText,
-  FolderSearch,
-  GitCompare,
-  History,
-  Link2,
-  Link2Off,
-  RefreshCw,
-  ListChecks,
-  Loader2,
-  MessageSquare,
-  PenTool,
-  Send,
-  SquarePen,
-  Wrench,
-  X,
-} from "lucide-react";
+  CopyIcon,
+  CrossIcon,
+  DocIcon,
+  FolderOpenIcon,
+  HelpIcon,
+  HistoryIcon,
+  LoadingIcon,
+  MoreIcon,
+  NotionDiffIcon,
+  OpenExternalIcon,
+  OpenInEditorIcon,
+  OutOfSyncIcon,
+  PlanIcon,
+  PreviewIcon,
+  PublishIcon,
+  RefreshIcon,
+  ReviewDocIcon,
+  SetupIcon,
+  ShareLinkIcon,
+  StopSharingIcon,
+  SyncedIcon,
+  WhiteboardIcon,
+} from "@/components/icons";
 import { SidebarInset, SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { Button } from "@/components/ui/button";
@@ -524,7 +525,7 @@ export default function App() {
         <header className="drag-region @container/header relative flex h-12 shrink-0 items-center gap-2 border-b px-3">
           <WindowControlsSpace />
           <SidebarTrigger className="no-drag" />
-          <Separator orientation="vertical" className="mr-1 data-[orientation=vertical]:h-4" />
+          <Separator orientation="vertical" className="mr-1 self-center! data-[orientation=vertical]:h-4" />
           {screen ? (
             <>
               <span className="text-sm font-medium">
@@ -536,28 +537,28 @@ export default function App() {
               </span>
               <div className="no-drag ml-auto">
                 <IconButton label="Close" onClick={() => setScreen(null)}>
-                  <X />
+                  <CrossIcon />
                 </IconButton>
               </div>
             </>
           ) : plan ? (
             <>
-              <ListChecks className="text-muted-foreground size-4 shrink-0" />
+              <PlanIcon className="text-muted-foreground size-4 shrink-0" />
               <span className="truncate text-sm font-medium">{plan.title}</span>
               {plan.cwd && <span className="text-muted-foreground truncate text-sm">{basename(plan.cwd)}</span>}
               <div className="no-drag ml-auto">
                 <IconButton label="Close plan" onClick={() => setPlan(null)}>
-                  <X />
+                  <CrossIcon />
                 </IconButton>
               </div>
             </>
           ) : board ? (
             <>
-              <PenTool className="text-muted-foreground size-4 shrink-0" />
+              <WhiteboardIcon className="text-muted-foreground size-4 shrink-0" />
               <span className="text-sm font-medium">Whiteboard</span>
               <div className="no-drag ml-auto">
                 <IconButton label="Close board" onClick={() => setBoard(null)}>
-                  <X />
+                  <CrossIcon />
                 </IconButton>
               </div>
             </>
@@ -569,7 +570,7 @@ export default function App() {
               <NotionBadge state={page?.state} />
               <div className="no-drag ml-auto flex shrink-0 items-center gap-1">
                 <Button variant={reviewMode ? "secondary" : "outline"} size="sm" onClick={toggleReview}>
-                  <MessageSquare />
+                  <ReviewDocIcon />
                   {reviewMode ? "Reviewing" : "Review"}
                   {!reviewMode && review && review.comments && review.comments.length > 0 && (
                     <Badge variant="secondary" className="ml-0.5 h-4 px-1.5">
@@ -593,7 +594,7 @@ export default function App() {
                   </Tabs>
                 )}
                 {(showNotion || showShare) && (
-                  <Separator orientation="vertical" className="mx-1 hidden data-[orientation=vertical]:h-4 @4xl/header:block" />
+                  <Separator orientation="vertical" className="mx-1 hidden self-center! data-[orientation=vertical]:h-4 @4xl/header:block" />
                 )}
                 {showNotion && (
                   <Button
@@ -602,7 +603,7 @@ export default function App() {
                     className="hidden @4xl/header:inline-flex"
                     onClick={() => setNotionOpen(true)}
                   >
-                    <Send />
+                    <PublishIcon />
                     {page ? "Push" : "Publish"}
                   </Button>
                 )}
@@ -617,7 +618,7 @@ export default function App() {
                     else setHistoryOpen((o) => !o);
                   }}
                 >
-                  <History />
+                  <HistoryIcon />
                 </IconButton>
                 <MoreMenu
                   rel={doc.rel}
@@ -676,7 +677,7 @@ export default function App() {
           <Empty className="flex-1">
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <PenTool />
+                <WhiteboardIcon />
               </EmptyMedia>
               <EmptyTitle>No board open</EmptyTitle>
               <EmptyDescription>
@@ -685,7 +686,7 @@ export default function App() {
             </EmptyHeader>
             <EmptyContent>
               <Button size="sm" onClick={newBoard}>
-                <PenTool />
+                <WhiteboardIcon />
                 New whiteboard
               </Button>
             </EmptyContent>
@@ -694,7 +695,7 @@ export default function App() {
           <Empty className="flex-1">
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <FileText />
+                <DocIcon />
               </EmptyMedia>
               <EmptyTitle>No doc open</EmptyTitle>
               <EmptyDescription>
@@ -704,11 +705,11 @@ export default function App() {
             <EmptyContent>
               <div className="flex gap-2">
                 <Button size="sm" onClick={() => setScreen({ kind: "setup" })}>
-                  <Wrench />
+                  <SetupIcon />
                   Setup
                 </Button>
                 <Button size="sm" variant="outline" onClick={() => setScreen({ kind: "help", target: { topic: "app" } })}>
-                  <CircleHelp />
+                  <HelpIcon />
                   How Dogumentor works
                 </Button>
               </div>
@@ -769,7 +770,7 @@ export default function App() {
                       </Button>
                     ) : (
                       <IconButton label="Close version" onClick={() => setView("preview")}>
-                        <X />
+                        <CrossIcon />
                       </IconButton>
                     )}
                   </div>
@@ -852,12 +853,12 @@ function NotionBadge({ state }: { state?: string }) {
   if (!state) return null;
   return state === "synced" ? (
     <Badge variant="secondary" className="shrink-0">
-      <CircleCheck className="text-success" />
+      <SyncedIcon className="text-success" />
       Synced
     </Badge>
   ) : (
     <Badge variant="secondary" className="shrink-0">
-      <CircleDot className="text-warning" />
+      <OutOfSyncIcon className="text-warning" />
       Changed since push
     </Badge>
   );
@@ -916,7 +917,7 @@ function MoreMenu({
         <TooltipTrigger asChild>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon-sm" aria-label="More">
-              <Ellipsis />
+              <MoreIcon />
             </Button>
           </DropdownMenuTrigger>
         </TooltipTrigger>
@@ -926,18 +927,18 @@ function MoreMenu({
         {hasPage && (
           <>
             <DropdownMenuItem onSelect={onPreview}>
-              <FileText />
+              <PreviewIcon />
               Preview
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={onNotionDiff}>
-              <GitCompare />
+              <NotionDiffIcon />
               Notion diff
             </DropdownMenuItem>
           </>
         )}
         {showNotion && (
           <DropdownMenuItem onSelect={onPublish}>
-            <Send />
+            <PublishIcon />
             {hasPage ? "Push to Notion…" : "Publish to Notion…"}
           </DropdownMenuItem>
         )}
@@ -945,43 +946,43 @@ function MoreMenu({
           (shared ? (
             <>
               <DropdownMenuItem onSelect={() => share.current?.copy()}>
-                <Copy />
+                <CopyIcon />
                 Copy share link
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => share.current?.share()}>
-                <RefreshCw />
+                <RefreshIcon />
                 Update shared link…
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => share.current?.unshare()}>
-                <Link2Off />
+                <StopSharingIcon />
                 Stop sharing…
               </DropdownMenuItem>
             </>
           ) : (
             <DropdownMenuItem onSelect={() => share.current?.share()}>
-              <Link2 />
+              <ShareLinkIcon />
               Share by link…
             </DropdownMenuItem>
           ))}
         {!showNotion && !showShare && (
           <DropdownMenuItem onSelect={() => openHelp("notion", "connecting-notion")}>
-            <Send />
+            <PublishIcon />
             Set up publishing…
           </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
         {notionUrl && (
           <DropdownMenuItem onSelect={() => run(() => Browser.OpenURL(notionUrl))}>
-            <ExternalLink />
+            <OpenExternalIcon />
             Open in Notion
           </DropdownMenuItem>
         )}
         <DropdownMenuItem onSelect={() => run(() => DocsService.OpenInEditor(rel))}>
-          <SquarePen />
+          <OpenInEditorIcon />
           Open in editor
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => run(() => DocsService.Reveal(rel))}>
-          <FolderSearch />
+          <FolderOpenIcon />
           Reveal in Finder
         </DropdownMenuItem>
       </DropdownMenuContent>
@@ -992,7 +993,7 @@ function MoreMenu({
 function Spinner() {
   return (
     <div className="text-muted-foreground flex flex-1 items-center justify-center">
-      <Loader2 className="animate-spin" />
+      <LoadingIcon className="animate-spin" />
     </div>
   );
 }

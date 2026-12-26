@@ -26,6 +26,23 @@ function excalidrawFonts(): Plugin {
   };
 }
 
+const licensed = /^(@fontsource|@phosphor-icons)/;
+
+function licenses(): Plugin {
+  return {
+    name: "licenses",
+    apply: "build",
+    generateBundle() {
+      const { dependencies } = JSON.parse(fs.readFileSync("package.json", "utf8")) as { dependencies: Record<string, string> };
+      const source = Object.keys(dependencies)
+        .filter((name) => licensed.test(name))
+        .map((name) => `${name}\n\n${fs.readFileSync(`node_modules/${name}/LICENSE`, "utf8").trim()}\n`)
+        .join("\n----------------------------------------\n\n");
+      this.emitFile({ type: "asset", fileName: "licenses.txt", source });
+    },
+  };
+}
+
 export default defineConfig({
   server: {
     host: "127.0.0.1",
@@ -37,5 +54,5 @@ export default defineConfig({
   },
   build: { chunkSizeWarningLimit: 4000 },
   worker: { format: "es" },
-  plugins: [react(), tailwindcss(), wails("./bindings"), excalidrawFonts()],
+  plugins: [licenses(), react(), tailwindcss(), wails("./bindings"), excalidrawFonts()],
 });
