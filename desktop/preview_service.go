@@ -494,6 +494,9 @@ func (s *CodeReviewService) RequestSetupFile(root, path, problem, target string)
 		}
 		return "Asked the agent in Orca to write the setup file.", nil
 	}
+	if tid, ok := strings.CutPrefix(target, review.TargetTerm); ok {
+		return s.reviews.sendToTerminal(tid, text, func(error) {})
+	}
 	if sid, ok := strings.CutPrefix(target, review.TargetSession); ok {
 		if !review.SessionOpen(sid) {
 			return "", errors.New("that session isn't running; copy the request and paste it into an agent instead")

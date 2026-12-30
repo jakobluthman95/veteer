@@ -4,7 +4,9 @@
 #   debug.sh eval '<javascript>'   run JavaScript in the app's page; `dgm` has helpers
 #                                  (dgm.q, dgm.qa, dgm.click, dgm.byText, dgm.waitFor, dgm.text, dgm.sleep)
 #   debug.sh logs [since]          the page's console and errors (JSON), after sequence number `since`
-#   debug.sh shot [file.png]       a screenshot of the app window (needs Screen Recording permission)
+#   debug.sh shot [file.png]       a picture of the app's page; the app stays where it is
+#
+# Start a copy with DGM_BACKGROUND=1 to test without it ever taking focus or showing a window.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 sock="${XDG_CONFIG_HOME:-$HOME/.config}/dogumentor/desktop-$(printf '%s' "$(dgm --dir)" | shasum -a 256 | cut -c1-8).sock"
@@ -19,16 +21,7 @@ logs)
 	echo ;;
 shot)
 	out="${2:-/tmp/dogumentor.png}"
-	bin="${TMPDIR:-/tmp}/dgm-winid"
-	[ -x "$bin" ] || swiftc -O "$here/winid.swift" -o "$bin"
-	id=$("$bin" Dogumentor | head -1)
-	[ -n "$id" ] || { echo "Dogumentor isn't open" >&2; exit 1; }
-	# macOS doesn't draw hidden windows, so bring the app forward for a moment.
-	prev=$(osascript -e 'tell application "System Events" to get name of first application process whose frontmost is true' 2>/dev/null || true)
-	osascript -e 'tell application "Dogumentor" to activate' >/dev/null 2>&1 || true
-	sleep "${SHOT_WAIT:-0.8}"
-	screencapture -x -o -l "$id" "$out" 2>/dev/null || { sleep 1; screencapture -x -o -l "$id" "$out"; }
-	[ -n "$prev" ] && [ "$prev" != "Dogumentor" ] && osascript -e "tell application \"$prev\" to activate" >/dev/null 2>&1 || true
+	curl -fsS --unix-socket "$sock" http://dogumentor/debug/shot -o "$out"
 	echo "$out" ;;
 *)
 	sed -n '2,8p' "$0"; exit 2 ;;

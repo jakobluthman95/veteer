@@ -15,4 +15,8 @@ Start with `dgm doctor` (or **Setup** in the desktop app). It's read-only and po
 | `Markdown errors blocked parsing` | The doc isn't valid Notion-flavored Markdown. Nothing was saved. See [notion-markdown.md](https://github.com/jakobluthman95/dogumentor/blob/main/skills/dogumentor/notion-markdown.md). |
 | A review never reaches the agent | Agents fetch reviews when they check. Ask the agent to check its Dogumentor reviews, or pick a target under **Send to** that delivers. See [Agents](agents.md). |
 | The agent says the Dogumentor app didn't start | Install the app into Applications, or set `DGM_DESKTOP_APP`. |
+| Tickets: Atlassian doesn't let you approve Dogumentor | Your organization may have to allow it. Ask your Atlassian admin to allow Dogumentor for the Atlassian MCP server. |
+| Tickets: a ticket shows no pull request, or the wrong one | Press the pencil next to the branch on the ticket's page and pick the right one. Without access to the repo on GitHub, only what Jira knows is shown. |
+| Tickets: a change is refused | Your Jira account needs permission for it in that project. If Atlassian doesn't let you allow changes at all, ask your Atlassian admin. |
+| Tickets: `… has changes that aren't committed` | Commit or stash them, or pick **New worktree**. |
 | Anything else | Run `dgm doctor`. |

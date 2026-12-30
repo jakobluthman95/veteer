@@ -148,13 +148,22 @@ func OrcaDeliver(ctx context.Context, handle string, r *Review) error {
 	if !strings.HasPrefix(handle, "term_") {
 		return fmt.Errorf("invalid Orca terminal handle %q", handle)
 	}
-	what := "a plan"
-	if r.Kind == Doc {
-		what = r.Rel
-	}
 	if r.Kind == Finding {
 		return OrcaSend(ctx, handle, fmt.Sprintf("Please fix a code review finding I sent from Dogumentor. Run `dgm review show %s` "+
 			"(or call the Dogumentor pending_reviews tool) to read it.", r.ID))
+	}
+	if r.Kind == Page {
+		return OrcaSend(ctx, handle, fmt.Sprintf("I left comments on a web page in Dogumentor's browser. Run `dgm review show %s` "+
+			"(or call the Dogumentor pending_reviews tool) to read them.", r.ID))
+	}
+	what := "a plan"
+	switch r.Kind {
+	case Doc:
+		what = r.Rel
+	case Code:
+		what = "code changes"
+	case Board:
+		what = "a whiteboard"
 	}
 	text := fmt.Sprintf("I left review comments on %s in Dogumentor. Run `dgm review show %s` (or call the Dogumentor "+
 		"pending_reviews tool) to read them, then address each comment.", what, r.ID)

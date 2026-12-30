@@ -399,3 +399,97 @@
 :root[data-palette] .doc-prose .chroma .gd {
   color: var(--danger);
 }
+
+.project-tint {
+  --project: var(--project-light, var(--link));
+}
+
+.dark .project-tint {
+  --project: var(--project-dark, var(--link));
+}
+
+.ticket-pill.project-tint {
+  color: color-mix(in oklab, var(--project) 80%, var(--foreground));
+  background-color: color-mix(in oklab, var(--project) 14%, transparent);
+}
+
+.terminal-glow {
+  position: relative;
+  --glow: var(--project, var(--link));
+}
+
+.terminal-glow::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-lg);
+  box-shadow:
+    0 0 0 1px var(--glow),
+    0 0 16px color-mix(in oklab, var(--glow) 45%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+.terminal-glow[data-glow="working"]::before {
+  animation: terminal-breathe 3.6s ease-in-out infinite;
+}
+
+.terminal-glow[data-glow="waiting"] {
+  --glow: var(--warning);
+}
+
+.terminal-glow[data-glow="waiting"]::before {
+  opacity: 1;
+}
+
+.terminal-glow[data-glow="done"] {
+  --glow: var(--success);
+}
+
+.terminal-glow[data-glow="done"]::before {
+  animation: terminal-done 1.8s ease-out;
+}
+
+@keyframes terminal-breathe {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+@keyframes terminal-done {
+  0% {
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .terminal-glow::before {
+    transition: none;
+  }
+
+  .terminal-glow[data-glow="working"]::before,
+  .terminal-glow[data-glow="done"]::before {
+    animation: none;
+    opacity: 0.7;
+  }
+}
+
+[draggable="true"] {
+  -webkit-user-drag: element;
+}
+
+/* A dark board is drawn in its own colours, so that images keep theirs (see scripts/excalidraw-images.ts). */
+.excalidraw.theme--dark canvas.excalidraw__canvas:not(.interactive) {
+  filter: none;
+}

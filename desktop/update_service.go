@@ -71,8 +71,9 @@ func (r *ghRelease) asset(name string) string {
 }
 
 type UpdateService struct {
-	api    string
-	client *http.Client
+	api       string
+	client    *http.Client
+	terminals *TerminalService
 
 	mu      sync.Mutex
 	state   UpdateState
@@ -81,8 +82,8 @@ type UpdateService struct {
 	sum     string
 }
 
-func newUpdateService() *UpdateService {
-	s := &UpdateService{api: updateRepoAPI, client: &http.Client{Timeout: 5 * time.Minute}}
+func newUpdateService(terminals *TerminalService) *UpdateService {
+	s := &UpdateService{terminals: terminals, api: updateRepoAPI, client: &http.Client{Timeout: 5 * time.Minute}}
 	if b := bundledCLI(); b != "" {
 		s.state.Current = strings.TrimPrefix(cliVersion(b), "v")
 	}
@@ -320,6 +321,9 @@ func (s *UpdateService) Install() (string, error) {
 	s.step("restart")
 	go func() {
 		time.Sleep(1200 * time.Millisecond)
+		if s.terminals != nil {
+			s.terminals.quitting.Store(true)
+		}
 		if app := application.Get(); app != nil {
 			app.Quit()
 		}

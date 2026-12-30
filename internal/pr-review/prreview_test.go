@@ -303,3 +303,25 @@ func TestGuideOverride(t *testing.T) {
 		}
 	}
 }
+
+func TestAFinishedReviewIsUnreadUntilOpened(t *testing.T) {
+	j, root := newTestJob(t)
+	if len(Unread()) != 0 {
+		t.Fatal("unread before the verdict")
+	}
+	if _, err := SubmitVerdict(j.ID, "", goodVerdict(goodFinding()), time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if got := Unread(); len(got) != 1 || got[0].ID != j.ID {
+		t.Fatalf("got %+v", got)
+	}
+	if read, err := MarkRead(t.TempDir()); err != nil || read {
+		t.Fatal("another project's review was read:", err)
+	}
+	if read, err := MarkRead(root); err != nil || !read || len(Unread()) != 0 {
+		t.Fatal("still unread:", err)
+	}
+	if read, _ := MarkRead(root); read {
+		t.Error("read twice")
+	}
+}

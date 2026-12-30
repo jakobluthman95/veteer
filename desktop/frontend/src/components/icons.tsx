@@ -29,6 +29,11 @@ export const SidebarIcon = tinted(P.SidebarSimpleIcon);
 export const HideListIcon = plain(P.CaretLineLeftIcon);
 export const ShowListIcon = plain(P.CaretLineRightIcon);
 
+export const TicketsIcon = tinted(P.TicketIcon);
+export const BranchIcon = plain(P.GitBranchIcon);
+export const SignInIcon = plain(P.SignInIcon);
+export const SignOutIcon = plain(P.SignOutIcon);
+
 export const DocIcon = tinted(P.FileTextIcon);
 export const CodeFileIcon = tinted(P.FileCodeIcon);
 export const SetupFileIcon = tinted(P.FileIniIcon);
@@ -39,6 +44,13 @@ export const ProjectIcon = tinted(P.FoldersIcon);
 export const PackageIcon = tinted(P.PackageIcon);
 export const SnapshotIcon = tinted(P.BookmarkSimpleIcon);
 export const TerminalIcon = tinted(P.TerminalWindowIcon);
+export const OverviewIcon = tinted(P.SquaresFourIcon);
+export const MiniTerminalIcon = tinted(P.PictureInPictureIcon);
+export const ChangesPanelIcon = tinted(P.SidebarIcon);
+export const PromptsIcon = tinted(P.LightningIcon);
+export const TurnsIcon = plain(P.ListDashesIcon);
+export const GripIcon = plain(P.DotsSixIcon);
+export const FollowIcon = plain(P.CrosshairSimpleIcon);
 
 export const PullRequestIcon = plain(P.GitPullRequestIcon);
 export const DraftPullRequestIcon = plain(P.CircleDashedIcon);
@@ -132,3 +144,28 @@ export const AppearanceIcon = tinted(P.PaletteIcon);
 export const LightIcon = tinted(P.SunIcon);
 export const DarkIcon = tinted(P.MoonIcon);
 export const SystemIcon = tinted(P.MonitorIcon);
+
+export const ServerIcon = tinted(P.HardDrivesIcon);
+export const StartIcon = tinted(P.PlayIcon);
+
+export const BugIcon = tinted(P.BugBeetleIcon);
+export const StoryIcon = tinted(P.BookmarkIcon);
+export const EpicIcon = tinted(P.MountainsIcon);
+export const TaskIcon = tinted(P.CheckSquareOffsetIcon);
+export const SubtaskIcon = plain(P.TreeStructureIcon);
+export const TagIcon = tinted(P.TagIcon);
+export const DueIcon = tinted(P.CalendarBlankIcon);
+export const PriorityUrgentIcon = plain(P.CaretDoubleUpIcon);
+export const PriorityHighIcon = plain(P.ArrowFatUpIcon);
+export const PriorityMediumIcon = plain(P.EqualsIcon);
+export const PriorityLowIcon = plain(P.CaretDoubleDownIcon);
+
+export const MergedIcon = plain(P.GitMergeIcon);
+export const AssignIcon = plain(P.UserPlusIcon);
+export const JiraBoardIcon = tinted(P.KanbanIcon);
+export const BacklogIcon = plain(P.StackIcon);
+export const PointsIcon = plain(P.HashIcon);
+export const BrowserIcon = tinted(P.GlobeIcon);
+export const BackIcon = plain(P.ArrowLeftIcon);
+export const PickElementIcon = plain(P.CursorIcon);
+export const PickAreaIcon = plain(P.SelectionIcon);

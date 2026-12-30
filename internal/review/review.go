@@ -29,6 +29,8 @@ const (
 	Board Kind = "board"
 	// Finding: a finding from an agent review the user wants an agent to fix.
 	Finding Kind = "finding"
+	// Page: comments on a running web page, from the app's browser.
+	Page Kind = "page"
 )
 
 type Decision string
@@ -70,6 +72,9 @@ type Comment struct {
 	// comments pulled in from a pull request, with URL linking to them.
 	Author string `json:"author,omitempty"`
 	URL    string `json:"url,omitempty"`
+
+	// Place is where on a web page the comment is.
+	Place *Place `json:"place,omitempty"`
 
 	Attachments []Attachment `json:"attachments,omitempty"`
 }
@@ -260,9 +265,10 @@ func InboxText(reviews []*Review) string {
 
 // Target prefixes say how a review started in the app reaches its agent.
 const (
-	TargetSession = "session:" // an agent session, through its hooks
-	TargetAgent   = "agent:"   // a running Dogumentor MCP server
-	TargetOrca    = "orca:"    // an agent in Orca, delivered at once
+	TargetSession = "session:"  // an agent session, through its hooks
+	TargetAgent   = "agent:"    // a running Dogumentor MCP server
+	TargetOrca    = "orca:"     // an agent in Orca, delivered at once
+	TargetTerm    = "terminal:" // an agent in one of Dogumentor's terminals
 )
 
 // LinkPlan makes a plan the next round of the plan it revises: the newest
@@ -323,6 +329,8 @@ func Feedback(r *Review) string {
 	var b strings.Builder
 	subject := "the plan"
 	switch r.Kind {
+	case Page:
+		return pageFeedback(r)
 	case Board:
 		fmt.Fprintf(&b, "The user sent you the whiteboard %s from Dogumentor. Look at it with read_board (or dgm board show %s) before you answer.\n", r.Rel, r.Rel)
 		if note := strings.TrimSpace(r.Note); note != "" {

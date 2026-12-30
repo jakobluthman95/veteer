@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { GitHubCliCard } from "@/components/github-cli-card";
 import { AppearanceChoices } from "@/components/appearance-choices";
 import { AgentsCard } from "@/components/agents-card";
+import { confirmStop } from "@/components/terminal-guard";
 import { CliCard } from "@/components/cli-card";
 
 const steps = ["Docs folder", "Appearance", "Command-line tool", "Agents", "Publishing", "Done"];
@@ -132,6 +133,7 @@ function FolderStep() {
   }, []);
 
   async function change(path: string) {
+    if (!(await confirmStop("Restart Dogumentor with this docs folder?", "Restart"))) return;
     setBusy(true);
     try {
       await SetupService.SetDocsFolder(path);

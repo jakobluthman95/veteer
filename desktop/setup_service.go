@@ -19,8 +19,9 @@ import (
 // dgm doctor, installing dgm, connecting agents as dgm connect does) and the
 // Help view.
 type SetupService struct {
-	dir   string
-	plans *plans[*connect.Plan]
+	dir       string
+	plans     *plans[*connect.Plan]
+	terminals *TerminalService
 }
 
 // HelpPage is one guide, rendered.

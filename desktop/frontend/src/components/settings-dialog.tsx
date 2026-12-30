@@ -9,6 +9,7 @@ import {
   LoadingIcon,
   PullRequestIcon,
   RefreshIcon,
+  TerminalIcon,
   UpdateAppIcon,
 } from "@/components/icons";
 import { Browser } from "@wailsio/runtime";
@@ -18,6 +19,7 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { AppearanceChoices } from "@/components/appearance-choices";
 import { BranchSettings } from "@/components/settings-view";
+import { TerminalSettings } from "@/components/terminal-settings";
 import { ReviewRequestSettings } from "@/components/review-request-settings";
 import { CodeReviewService, errorMessage, SetupService, type Locations } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -43,13 +45,14 @@ import { Badge } from "@/components/ui/badge";
 import { stepLabel, UpdateSteps } from "@/components/update-progress";
 
 export type SettingsSection = Section;
-type Section = "code" | "requests" | "a11y" | "appearance" | "general" | "updates";
+type Section = "code" | "requests" | "a11y" | "appearance" | "terminal" | "general" | "updates";
 
 const sections: { id: Section; label: string; icon: typeof CodeReviewIcon }[] = [
   { id: "code", label: "Code review", icon: CodeReviewIcon },
   { id: "requests", label: "Review requests", icon: PullRequestIcon },
   { id: "a11y", label: "Accessibility", icon: AccessibilityIcon },
   { id: "appearance", label: "Appearance", icon: AppearanceIcon },
+  { id: "terminal", label: "Terminal", icon: TerminalIcon },
   { id: "general", label: "General", icon: GeneralIcon },
   { id: "updates", label: "Updates", icon: RefreshIcon },
 ];
@@ -100,6 +103,7 @@ export function SettingsDialog({
           {section === "requests" && <ReviewRequestSettings />}
           {section === "a11y" && <AccessibilitySettings />}
           {section === "appearance" && <AppearanceSettings />}
+          {section === "terminal" && <TerminalSettings />}
           {section === "general" && <GeneralSettings onRunSetup={onRunSetup} />}
           {section === "updates" && <UpdateSettings />}
         </div>

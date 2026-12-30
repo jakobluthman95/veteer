@@ -70,6 +70,7 @@ dgm skill print                    # print it, e.g. to paste into AGENTS.md
 | `open_in_app` | Show a doc or a whiteboard in the app, for when the agent has something for you to look at |
 | `new_doc`, `update_doc` | Start a doc from its template, and update docs created through Dogumentor |
 | `new_board`, `read_board`, `update_board`, `export_board` | Make, look at, change and export whiteboards; each returns a picture of the board so the agent can check its drawing |
+| `browser_open`, `browser_look`, `browser_act` | Open a page in the app's browser, read it, and click, type and scroll in it |
 
 - **Writing docs through the tools** means the agent doesn't need access to the docs folder.
 - `update_doc` and `update_board` refuse docs and boards that weren't created through Dogumentor, since they may be someone else's. `dgm docs own <file>` lets agents update one of yours.
@@ -77,7 +78,18 @@ dgm skill print                    # print it, e.g. to paste into AGENTS.md
 
 `dgm mcp install --client <agent>` sets up only the tools, and `dgm mcp config` prints the config to add by hand.
 
-Agents without MCP can do the same from a shell: `dgm review <doc>`, `dgm review plan <file>`, `dgm review code`, `dgm review inbox`, `dgm board …`, `dgm new` and `dgm find`.
+Agents without MCP can do the same from a shell: `dgm review <doc>`, `dgm review plan <file>`, `dgm review code`, `dgm review inbox`, `dgm board …`, `dgm browser …`, `dgm new` and `dgm find`.
+
+### The browser
+
+Agents can use the app's **Browser** (⌘7), for example to try a change in a project's dev server. Ask for it by name, such as "check the cart in Dogumentor's browser".
+
+- **What the agent gets:** the page as text, with a number for each part it can click or type in, the errors in the console, and a picture. Passwords in fields stay hidden.
+- **Watch:** the app says when an agent starts, and **Watch** takes you there. A ring shows where it clicks. You share one page, so you can click and type in it too.
+- **Stop** keeps all agents out of the browser until you choose **Let agents use it**.
+- **Other sites:** agents can open addresses on this computer (`localhost` and the like). For any other site the app asks you first. **Allow** covers that site until you quit the app. Links and redirects to sites you haven't allowed are blocked while an agent uses the page.
+- **No server there?** When nothing answers at an address, the agent hears which servers do run. It starts a dev server in its own shell, or you [start one in the app](app.md#browser).
+- The browser needs Chrome, Edge, Brave or Chromium on your computer. It has its own profile, apart from the one you browse with.
 
 ### Reviews that arrive right away
 
@@ -89,6 +101,13 @@ A review you send to a running **Claude Code** or **Codex** session arrives at o
 - Other agents that wake up when a background command finishes can keep `dgm review watch` running: it exits when a review arrives, which wakes the agent.
 
 If Codex imported its hooks from another agent, **Setup** shows that Codex needs an update. **Update** (or `dgm connect codex`) replaces Dogumentor's copied hooks with the right ones and leaves other tools' hooks alone.
+
+### Following an agent in the terminal
+
+**Follow**, in **Changes** beside the app's terminal, shows the file an agent is at (see [The desktop app](app.md#terminal)). How much it can show depends on the agent:
+
+- **Claude Code** and **OMP** tell Dogumentor what they read, edit, run and search for, when you start them from **+** in the sidebar. Dogumentor adds hooks for that one launch, so your own settings stay as they are. Restart an agent that was already running when you updated Dogumentor. Steps taken by subagents aren't shown one by one, as several can run at once.
+- **Other agents** don't tell their steps. Dogumentor opens the project file that changed last while they work.
 
 ### Orca
 

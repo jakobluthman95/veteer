@@ -12,4 +12,10 @@ import (
 var (
 	debugRoutes   func(mux *http.ServeMux)
 	debugServices []application.Service
+
+	// inBackground keeps a test copy out of the way: it's never in front, and
+	// its window is outside the screen. DGM_BACKGROUND=1 turns it on.
+	inBackground    bool
+	debugShowBehind func(w *application.WebviewWindow)
+	debugSnapshot   func(w *application.WebviewWindow) ([]byte, error)
 )

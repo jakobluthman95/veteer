@@ -2,9 +2,11 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -28,6 +30,11 @@ const (
 	// EventPROpen asks the UI to show a review request (its key), after
 	// the user clicked its notification.
 	EventPROpen = "prs:open"
+	// EventAgentReviewsChanged says that a review was finished or opened.
+	EventAgentReviewsChanged = "agent-reviews:changed"
+	// EventAgentReviewOpen asks the UI to show the agent review of a repo
+	// (its root), after the user clicked its notification.
+	EventAgentReviewOpen = "agent-reviews:open"
 )
 
 // PRService finds the pull requests the user is asked to review, through
@@ -438,6 +445,10 @@ func (s *PRService) StartAgentReview(root, base, note, target string, onlyChange
 			return out, nil
 		}
 		out.Delivery = "Sent to the agent in Orca."
+	} else if tid, ok := strings.CutPrefix(target, review.TargetTerm); ok {
+		if note, err := s.reviews.sendToTerminal(tid, text, func(error) {}); err == nil {
+			out.Delivery = note
+		}
 	} else if sid, ok := strings.CutPrefix(target, review.TargetSession); ok {
 		if err := review.SessionSend(context.Background(), sid, text); err == nil {
 			out.Delivery = "Sent to the session; it starts right away (if it asks you to allow the message, allow it there)."
@@ -625,7 +636,82 @@ func (s *PRService) CancelAgentReview(id string) error {
 }
 
 // DeleteAgentReview removes an agent review.
-func (s *PRService) DeleteAgentReview(id string) error { return prreview.DeleteJob(id) }
+func (s *PRService) DeleteAgentReview(id string) error {
+	err := prreview.DeleteJob(id)
+	emitAgentReviews()
+	return err
+}
+
+func emitAgentReviews() {
+	if app := application.Get(); app != nil {
+		app.Event.Emit(EventAgentReviewsChanged, "")
+	}
+}
+
+// UnreadReviews are the listed projects and imported pull requests, by root,
+// with a finished agent review the user hasn't opened yet.
+func (s *PRService) UnreadReviews() []string {
+	listed := map[string]bool{}
+	for _, p := range listedRepos() {
+		listed[filepath.Clean(p)] = true
+	}
+	for _, imp := range prreview.Imports() {
+		listed[filepath.Clean(imp.Worktree)] = true
+	}
+	out := []string{}
+	for _, j := range prreview.Unread() {
+		if root := filepath.Clean(j.Root); listed[root] {
+			out = append(out, root)
+			listed[root] = false
+		}
+	}
+	return out
+}
+
+// ReadReviews records that the user has opened the agent review of root.
+func (s *PRService) ReadReviews(root string) error {
+	read, err := prreview.MarkRead(root)
+	if read {
+		emitAgentReviews()
+	}
+	return err
+}
+
+// handleFinished takes the news that an agent review has its verdict: it
+// shows in Code review, so the agent's terminal stays quiet about it.
+func (s *PRService) handleFinished(w http.ResponseWriter, req *http.Request) {
+	var f review.Finished
+	if err := json.NewDecoder(req.Body).Decode(&f); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	j, err := prreview.LoadJob(f.ID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusNotFound)
+		return
+	}
+	if s.reviews.terminals != nil {
+		s.reviews.terminals.sessions.Quiet(f.PID)
+	}
+	emitAgentReviews()
+	if s.reviews.win != nil && !s.reviews.win.IsFocused() {
+		go s.notifyFinished(j)
+	}
+	writeJSON(w, struct{}{})
+}
+
+// notifyFinished follows the same setting as the agents in the terminals.
+func (s *PRService) notifyFinished(j *prreview.Job) {
+	if st, err := settings.Load(); err != nil || st.Terminal.Quiet {
+		return
+	}
+	agent := j.Agent
+	if agent == "" {
+		agent = "The agent"
+	}
+	s.send(notifications.NotificationOptions{ID: "dgm-" + j.ID, ThreadID: "agent-reviews",
+		Title: agent + " finished a code review", Body: joinLabel(j.Title, filepath.Base(j.Root)), Data: map[string]any{"review": j.Root}})
+}
 
 // ApplySuggestion writes a finding's suggested change into the worktree.
 func (s *PRService) ApplySuggestion(id, findingID string) (*prreview.Applied, error) {
@@ -668,8 +754,18 @@ func (s *PRService) notifierReady() *notifications.NotificationService {
 				return
 			}
 			key, _ := res.Response.UserInfo["key"].(string)
+			id, _ := res.Response.UserInfo["terminal"].(string)
+			root, _ := res.Response.UserInfo["review"].(string)
 			s.reviews.focus()
 			if app := application.Get(); app != nil {
+				if id != "" {
+					app.Event.Emit(EventTerminalOpen, id)
+					return
+				}
+				if root != "" {
+					app.Event.Emit(EventAgentReviewOpen, root)
+					return
+				}
 				app.Event.Emit(EventPROpen, key)
 			}
 		})
@@ -687,6 +783,25 @@ func (s *PRService) askToNotify() {
 		if _, err := n.RequestNotificationAuthorization(); err != nil {
 			log.Printf("dgm: notification permission: %v", err)
 		}
+	}
+}
+
+// notifyTerminal tells about an agent in a terminal. A newer notification
+// about the same terminal replaces it.
+func (s *PRService) notifyTerminal(id, title, body string) {
+	s.send(notifications.NotificationOptions{ID: "dgm-terminal-" + id, ThreadID: "terminals", Title: title, Body: body, Data: map[string]any{"terminal": id}})
+}
+
+func (s *PRService) send(opt notifications.NotificationOptions) {
+	n := s.notifierReady()
+	if n == nil {
+		return
+	}
+	if ok, _ := n.CheckNotificationAuthorization(); !ok {
+		return
+	}
+	if err := n.SendNotification(opt); err != nil {
+		log.Printf("dgm: notification: %v", err)
 	}
 }
 

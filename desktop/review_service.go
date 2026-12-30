@@ -24,6 +24,7 @@ import (
 	"github.com/jakobluthman95/dogumentor/internal/docs"
 	prreview "github.com/jakobluthman95/dogumentor/internal/pr-review"
 	"github.com/jakobluthman95/dogumentor/internal/review"
+	"github.com/jakobluthman95/dogumentor/internal/terminal"
 )
 
 const EventReviewChanged = "review:changed"
@@ -41,6 +42,10 @@ type ReviewService struct {
 	agents   map[string]*liveAgent
 	srv      *http.Server
 	boards   *BoardService
+	pages    *BrowserService
+
+	terminals *TerminalService
+	prs       *PRService
 }
 
 type liveAgent struct {
@@ -58,6 +63,13 @@ type Target struct {
 	Detail   string `json:"detail"`
 	Running  bool   `json:"running"`
 	Delivery string `json:"delivery"`
+	// Terminal is the terminal in the app the agent runs in, if it does.
+	Terminal string `json:"terminal"`
+	// Dir is that terminal's folder.
+	Dir string `json:"dir"`
+
+	session string
+	unused  bool // nothing was sent in its session yet
 }
 
 // SubmitResult is a decided review plus a note on how it travels.
@@ -101,6 +113,15 @@ func (s *ReviewService) ServiceStartup(ctx context.Context, _ application.Servic
 	if s.boards != nil {
 		mux.HandleFunc("POST /boards", s.boards.handleBoard)
 	}
+	if s.pages != nil {
+		mux.HandleFunc("POST /browser", s.pages.handleAgent)
+	}
+	if s.terminals != nil {
+		mux.HandleFunc("POST /terminals", s.terminals.handleReport)
+	}
+	if s.prs != nil {
+		mux.HandleFunc("POST /agent-reviews/finished", s.prs.handleFinished)
+	}
 	if debugRoutes != nil {
 		debugRoutes(mux)
 	}
@@ -122,12 +143,17 @@ func (s *ReviewService) ServiceShutdown() error {
 }
 
 // closeAbandoned dismisses agents' reviews left open by an earlier run:
-// nobody is waiting for them any more.
+// nobody is waiting for them any more. Reviews still queued for a terminal
+// that closed with the app go to any agent.
 func (s *ReviewService) closeAbandoned() {
 	all, _ := review.List(s.dir)
 	for _, r := range all {
 		if r.Origin == review.FromAgent && r.Decision == review.Open {
 			s.dismiss(r)
+		}
+		if strings.HasPrefix(r.Target, review.TargetTerm) && r.Sent.IsZero() {
+			r.Target = ""
+			_ = review.Save(s.dir, r)
 		}
 	}
 }
@@ -301,7 +327,7 @@ func writeJSON(w http.ResponseWriter, v any) {
 }
 
 func (s *ReviewService) focus() {
-	if application.Get() == nil {
+	if application.Get() == nil || inBackground {
 		return
 	}
 	application.InvokeAsync(func() {
@@ -638,6 +664,9 @@ func (s *ReviewService) Submit(id string, decision review.Decision, mode, target
 	if sid, ok := strings.CutPrefix(r.Target, review.TargetSession); ok && r.Origin == review.FromApp && r.Sent.IsZero() {
 		res.Note = deliverToSession(s.dir, sid, r)
 	}
+	if tid, ok := strings.CutPrefix(r.Target, review.TargetTerm); ok && r.Origin == review.FromApp {
+		res.Note = s.deliverToTerminal(tid, r)
+	}
 	if r.Kind == review.Plan && decision == review.Approved && r.Cwd != "" {
 		if note := snapshotForPlan(r.Cwd); note != "" {
 			res.Note = note
@@ -645,6 +674,64 @@ func (s *ReviewService) Submit(id string, decision review.Decision, mode, target
 	}
 	s.signal(id)
 	return res, nil
+}
+
+// deliverToTerminal queues the review for the agent in a terminal. If the
+// agent ends before it got the review, any agent can pick it up.
+func (s *ReviewService) deliverToTerminal(id string, r *review.Review) string {
+	settled := s.settle(r.ID)
+	note, err := s.sendToTerminal(id, review.InboxText([]*review.Review{r}), settled)
+	if err != nil {
+		settled(err)
+		return "The terminal couldn't take it (" + err.Error() + "), so any agent can pick it up instead."
+	}
+	return note
+}
+
+// settle remembers whether a review reached the agent in a terminal.
+func (s *ReviewService) settle(id string) func(error) {
+	return func(err error) {
+		cur, loadErr := review.Load(s.dir, id)
+		if loadErr != nil {
+			return
+		}
+		if err != nil {
+			cur.Target = ""
+		} else {
+			cur.Sent = time.Now()
+		}
+		_ = review.Save(s.dir, cur)
+		s.changed(id)
+	}
+}
+
+// submitToNew starts an agent in dir and gives it a review started in the app.
+func (s *ReviewService) submitToNew(id, agent, dir string) (*SubmitResult, string, error) {
+	r, err := s.open(id)
+	if err != nil {
+		return nil, "", err
+	}
+	if s.terminals == nil {
+		return nil, "", terminal.ErrGone
+	}
+	// Decided, but for nobody yet: any agent could take it before the new one.
+	r.Decision, r.Decided, r.Target = review.Changes, time.Now(), review.TargetTerm+"starting"
+	if err := review.Save(s.dir, r); err != nil {
+		return nil, "", err
+	}
+	info, note, err := s.terminals.startWith(dir, agent, review.InboxText([]*review.Review{r}), s.settle(id))
+	if err != nil {
+		return nil, info.ID, err
+	}
+	s.changed(id)
+	return &SubmitResult{Review: r, Note: note}, info.ID, nil
+}
+
+func (s *ReviewService) sendToTerminal(id, text string, done func(error)) (string, error) {
+	if s.terminals == nil {
+		return "", terminal.ErrGone
+	}
+	return s.terminals.send(id, text, done)
 }
 
 // deliverToSession posts the review into the running session, which then
@@ -697,6 +784,10 @@ func (s *ReviewService) Discard(id string) error {
 // arrives there.
 func (s *ReviewService) Targets() []Target {
 	out := []Target{{ID: "", Label: "Any agent", Delivery: "when an agent next checks for reviews"}}
+	var here []Target
+	if s.terminals != nil {
+		here = s.terminals.targets(s.dir)
+	}
 	for _, o := range review.OrcaAgentsCached() {
 		out = append(out, Target{
 			ID:       review.TargetOrca + o.Handle,
@@ -719,6 +810,9 @@ func (s *ReviewService) Targets() []Target {
 	s.mu.Unlock()
 	var fresh, running, earlier []Target
 	for _, ss := range review.RecentSessions(s.dir, 72*time.Hour) {
+		if slices.ContainsFunc(here, func(t Target) bool { return t.session == ss.ID }) {
+			continue
+		}
 		title, used := review.SessionTitle(ss)
 		live := review.SessionOpen(ss.ID)
 		if !used && !live {
@@ -748,7 +842,7 @@ func (s *ReviewService) Targets() []Target {
 		}
 		earlier = append(earlier, t)
 	}
-	return slices.Concat(out[:1], fresh, out[1:], running, earlier)
+	return slices.Concat(out[:1], here, fresh, out[1:], running, earlier)
 }
 
 // LikelyAuthors lists the targets that work in root's repo, so they may
@@ -769,6 +863,13 @@ func (s *ReviewService) LikelyAuthors(root string) []string {
 	for _, o := range review.OrcaAgentsCached() {
 		if filepath.IsAbs(o.Workspace) && wrote(o.Workspace) || !imported && name != "" && filepath.Base(o.Repo) == name {
 			out = append(out, review.TargetOrca+o.Handle)
+		}
+	}
+	if s.terminals != nil {
+		for _, t := range s.terminals.targets(s.dir) {
+			if strings.HasPrefix(t.ID, review.TargetTerm) && !t.unused && wrote(t.Dir) {
+				out = append(out, t.ID)
+			}
 		}
 	}
 	for _, ss := range review.RecentSessions(s.dir, 72*time.Hour) {

@@ -47,6 +47,11 @@ cd desktop/frontend && pnpm test
 | `internal/notion/` | `dgm notion`: sync state, diffs, API or `ntn` backends, databases, image uploads |
 | `internal/ghcli/` | Running the GitHub CLI with its own login (tokens left out), and checking it's installed and logged in |
 | `internal/pr-review/` (package `prreview`) | Review requests: finding them with gh, importing a PR into a worktree, static checks, agent reviews (steps, verdict, applying suggestions) |
+| `internal/jira/` | Jira for the app's Tickets page: signing in to Atlassian, the login in the keychain, reading tickets and boards through Atlassian's MCP server, and the few changes a user can make |
+| `internal/tickets/` | Sending tickets to agents: the worktree or branch, the request files, what was sent, and how far the work is |
+| `internal/browser/` | The app's browser: running Chrome in the background, pictures of the page, input, picking elements, reading a page as text |
+| `internal/browse/` | `dgm browser`, and the requests agents send to the app's browser |
+| `internal/devserver/` | Finding the scripts that start a project's dev server, and the servers that run on this computer |
 | `internal/share/` | `dgm share`: gists via the GitHub API or `gh` |
 | `internal/skill/`, `skills/dogumentor/` | The bundled agent skill and `dgm skill` |
 | `internal/setup/` | `dgm init`, `dgm doctor`, `dgm new`, settings loading, moving an old mdv setup, the first-run docs folder and its `welcome.md` |

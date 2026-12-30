@@ -9,6 +9,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/jakobluthman95/dogumentor/internal/pr-review"
+	"github.com/jakobluthman95/dogumentor/internal/review"
 )
 
 type ProgressIn struct {
@@ -194,6 +195,7 @@ func (s *Server) submitVerdict(_ context.Context, _ *mcp.CallToolRequest, in Ver
 	if err != nil {
 		return nil, VerdictOut{}, err
 	}
+	_ = review.TellFinished(s.dir, j.ID)
 	note := fmt.Sprintf("Saved %s. The verdict is in the Dogumentor app. Tell the user your recommendation in a sentence or two; don't post anything on GitHub.", j.ID)
 	return nil, VerdictOut{Saved: true, Findings: len(j.Verdict.Findings), Note: joinNotes(note, s.note())}, nil
 }

@@ -53,6 +53,7 @@ import {
 } from "@/lib/api";
 import { diffThemes, diffThemeType } from "@/lib/diff-theme";
 import { relativeTime } from "@/lib/format";
+import { dragProps } from "@/lib/terminal-context";
 import { cn } from "@/lib/utils";
 
 const copyTarget = "copy";
@@ -144,6 +145,17 @@ export function AgentReviewPanel({
     return () => clearInterval(t);
   }, [live, load]);
 
+  const loaded = standing !== null;
+  useEffect(() => {
+    if (!loaded || live) return;
+    const read = () => {
+      if (document.hasFocus()) PRService.ReadReviews(session.root).catch((err) => toast.error(errorMessage(err)));
+    };
+    read();
+    window.addEventListener("focus", read);
+    return () => window.removeEventListener("focus", read);
+  }, [loaded, live, job?.id, session.root]);
+
   const waitingForFix = standing?.state === "findings" && !!job && reviewFindings(job).some((f) => f.asked && !f.resolution);
   useEffect(() => {
     if (!waitingForFix) return;
@@ -214,7 +226,7 @@ function StartForm({
   onStarted: () => void;
   onCancel?: () => void;
 }) {
-  const reachable = targets.filter((t) => t.id.startsWith("session:") || t.id.startsWith("orca:"));
+  const reachable = targets.filter((t) => ["session:", "orca:", "terminal:"].some((kind) => t.id.startsWith(kind)));
   const [picked, setPicked] = useState<string | null>(null);
   const [authors, setAuthors] = useState<string[]>([]);
   const ids = reachable.map((t) => t.id).join("|");
@@ -886,7 +898,7 @@ function FindingCard({
   return (
     <article data-slot="card" id={findingAnchor(job.id, f.id)} tabIndex={-1} className={cn("focus-visible:ring-ring scroll-mt-3 outline-none focus-visible:ring-2 grid grid-cols-[minmax(0,1fr)] gap-2 rounded-lg border p-3", r && "bg-muted/30")}>
       <header className="grid grid-cols-[minmax(0,1fr)] gap-1">
-        <div className="flex items-start gap-2">
+        <div className="flex cursor-grab items-start gap-2" title="Drag it to a terminal to give it to an agent" {...dragProps({ kind: "finding", text: findingText(f) })}>
           <span className={cn("font-medium", r && "text-muted-foreground")}>
             <InlineCode text={f.title} />
           </span>
@@ -1026,6 +1038,11 @@ function FindingCard({
     </article>
   );
 }
+
+const findingText = (f: Finding) =>
+  [`Review finding (${f.severity}) in ${where(f.file, f.startLine, f.endLine)}: ${f.title}`, f.problem, f.why && `Why: ${f.why}`, f.fix && `Fix: ${f.fix}`]
+    .filter(Boolean)
+    .join("\n");
 
 function suggestionDiff(original: string, replacement: string) {
   const minus = original.split("\n").map((l) => "-" + l);

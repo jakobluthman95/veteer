@@ -79,7 +79,7 @@ func Run(dir string, args []string) error {
 		fs := flag.NewFlagSet("review hook", flag.ContinueOnError)
 		agent := fs.String("agent", "claude-code", "the agent calling the hook")
 		if len(args) < 2 {
-			return errors.New("usage: dgm review hook <plan|prompt|session> [--agent <id>]")
+			return errors.New("usage: dgm review hook <plan|prompt|session|status> [--agent <id>]")
 		}
 		if err := fs.Parse(args[2:]); err != nil {
 			return err

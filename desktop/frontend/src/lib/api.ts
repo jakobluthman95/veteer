@@ -1,5 +1,6 @@
 export {
   BoardService,
+  BrowserService,
   DocsService,
   HistoryService,
   NotionService,
@@ -8,9 +9,14 @@ export {
   ReviewService,
   SetupService,
   ShareService,
+  TerminalService,
+  TicketService,
   UpdateService,
 } from "../../bindings/github.com/jakobluthman95/dogumentor/desktop";
 export type {
+  AgentUse,
+  PageServer,
+  ServerFolder,
   BoardFile,
   BoardList,
   DiffView,
@@ -38,6 +44,19 @@ export type {
   RepoReviewInstructions,
   RequestView,
   Requests as ReviewRequests,
+  TerminalOptions,
+  TerminalLink,
+  TerminalChanges,
+  TerminalPlace,
+  LinkedDoc,
+  ChangedFile,
+  FollowedFile,
+  Tickets,
+  TicketPlaces,
+  TicketSent,
+  TicketTraces,
+  TicketView as TicketDetails,
+  FollowedBoard,
 } from "../../bindings/github.com/jakobluthman95/dogumentor/desktop";
 export type {
   Applied,
@@ -59,9 +78,13 @@ export type {
   Verdict,
   YourInstructions,
 } from "../../bindings/github.com/jakobluthman95/dogumentor/internal/pr-review";
-export type { PRWatch, PRWatchRepo } from "../../bindings/github.com/jakobluthman95/dogumentor/internal/settings";
+export type { PRWatch, PRWatchRepo, Snippet } from "../../bindings/github.com/jakobluthman95/dogumentor/internal/settings";
+export type { Info as TerminalInfo, Look as TerminalLook } from "../../bindings/github.com/jakobluthman95/dogumentor/internal/terminal";
 export type { Status as GitHubStatus } from "../../bindings/github.com/jakobluthman95/dogumentor/internal/ghcli";
 export { State as GitHubState } from "../../bindings/github.com/jakobluthman95/dogumentor/internal/ghcli";
+export type { Ticket, Board as JiraBoard, Move as TicketMove } from "../../bindings/github.com/jakobluthman95/dogumentor/internal/jira";
+export type { Sent as TicketRequest, Progress as TicketProgress } from "../../bindings/github.com/jakobluthman95/dogumentor/internal/tickets";
+export { Place as TicketPlace, Task as TicketTask } from "../../bindings/github.com/jakobluthman95/dogumentor/internal/tickets";
 export type { Info as BoardInfo, Link as BoardLink } from "../../bindings/github.com/jakobluthman95/dogumentor/internal/board";
 export type { PageStatus } from "../../bindings/github.com/jakobluthman95/dogumentor/internal/notion";
 export type { Attachment, Comment, Review } from "../../bindings/github.com/jakobluthman95/dogumentor/internal/review";
@@ -88,3 +111,6 @@ export function errorMessage(err: unknown): string {
   if (typeof err === "object" && err && "message" in err) return String((err as { message: unknown }).message);
   return String(err);
 }
+
+export type { Element as PageElement, Spot as PageSpot } from "../../bindings/github.com/jakobluthman95/dogumentor/internal/browser";
+export type { Command as ServerCommand } from "../../bindings/github.com/jakobluthman95/dogumentor/internal/devserver";

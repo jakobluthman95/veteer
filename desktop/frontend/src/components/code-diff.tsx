@@ -47,6 +47,12 @@ type Props = {
   reviewId?: string;
   resolveReview?: () => Promise<string | null>;
   onHeight?: (h: number) => void;
+  /** What saving a comment is called; "Add comment" by default. */
+  action?: string;
+  /** Hears when a comment is being written, so the code can stay as it is meanwhile. */
+  onDrafting?: (drafting: boolean) => void;
+  /** Lines of the new version to point out, while no comment is active. */
+  spot?: { start: number; end: number };
 };
 
 const sideOf = (s: string | undefined): Side => (s === "deletions" ? "old" : "new");
@@ -64,6 +70,9 @@ export function CodeDiff(props: Props) {
   propsRef.current = props;
 
   useEffect(() => setDraft(null), [props.original, props.modified]);
+
+  const drafting = draft !== null;
+  useEffect(() => propsRef.current.onDrafting?.(drafting), [drafting]);
 
   useEffect(() => {
     const el = wrapRef.current;
@@ -105,7 +114,9 @@ export function CodeDiff(props: Props) {
     ? [draft.startLine, draft.endLine, draft.side]
     : active
       ? [active.startLine!, active.endLine || active.startLine!, active.side === "old" ? "old" : "new"]
-      : null;
+      : props.spot
+        ? [props.spot.start, props.spot.end, "new"]
+        : null;
   const rangeKey = range ? range.join(":") : "";
   const selected = useMemo<SelectedLineRange | null>(
     () => (range ? { start: range[0] as number, end: range[1] as number, side: libSide(range[2] as Side) } : null),
@@ -170,6 +181,7 @@ export function CodeDiff(props: Props) {
         {item.kind === "draft" && draft && (
           <DraftZone
             lines={draft.startLine === draft.endLine ? `line ${draft.endLine}` : `lines ${draft.startLine}–${draft.endLine}`}
+            action={props.action}
             reviewId={props.reviewId}
             resolveReview={props.resolveReview}
             onCancel={() => setDraft(null)}
@@ -296,12 +308,14 @@ function ThreadZone({ thread, editable, onInclude }: { thread: Thread; editable:
 
 function DraftZone({
   lines,
+  action = "Add comment",
   reviewId,
   resolveReview,
   onCancel,
   onSave,
 }: {
   lines: string;
+  action?: string;
   reviewId?: string;
   resolveReview?: () => Promise<string | null>;
   onCancel: () => void;
@@ -318,7 +332,7 @@ function DraftZone({
         reviewId={reviewId}
         resolveReview={resolveReview}
         value={body}
-        placeholder="What should change? Paste images here too."
+        placeholder={resolveReview || reviewId ? "What should change? Paste images here too." : "What should change?"}
         onChange={setBody}
         images={images}
         onImages={setImages}
@@ -330,7 +344,7 @@ function DraftZone({
           Cancel
         </Button>
         <Button size="sm" disabled={!body.trim()} onClick={save}>
-          Add comment
+          {action}
         </Button>
       </div>
     </div>

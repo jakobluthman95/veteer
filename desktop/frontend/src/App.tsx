@@ -23,6 +23,7 @@ import {
   ShareLinkIcon,
   StopSharingIcon,
   SyncedIcon,
+  TerminalIcon,
   WhiteboardIcon,
 } from "@/components/icons";
 import { SidebarInset, SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
@@ -53,12 +54,26 @@ import { SetupView } from "@/components/setup-view";
 import { CodeReviewView } from "@/components/code-review-view";
 import { SettingsDialog, type SettingsSection } from "@/components/settings-dialog";
 import { ReviewRequests } from "@/components/review-requests";
+import { useUnreadReviews } from "@/lib/use-unread-reviews";
 import { useReviewRequests } from "@/lib/use-review-requests";
 import { UpdateButton } from "@/components/update-button";
 import { FirstRun } from "@/components/first-run";
 import { BoardList } from "@/components/board-list";
 import { handleBoardRequest, warmUpWhenIdle } from "@/lib/excalidraw";
 import type { Section } from "@/components/activity-rail";
+import { adoptTerminal, followAgents, showTerminal, useTerminals } from "@/lib/terminals";
+import { TerminalGuard } from "@/components/terminal-guard";
+import { TerminalList } from "@/components/terminal-list";
+import { TerminalHeader, TerminalView } from "@/components/terminal-view";
+import { BrowserHeader, BrowserView } from "@/components/browser-view";
+import { followBrowserAgents } from "@/lib/browser";
+import { followServers } from "@/lib/dev-servers";
+import { TicketFilters } from "@/components/ticket-filters";
+import { TicketsHeader, TicketsView } from "@/components/tickets-view";
+import { TerminalLinkLayer } from "@/components/terminal-link-layer";
+import { MiniTerminal } from "@/components/mini-terminal";
+import { give } from "@/lib/terminal-context";
+import { miniOpen, overviewOpen, projectList } from "@/lib/terminal-panels";
 import { useAddRepo } from "@/components/repo-picker";
 import { onOpenHelp, openHelp, type HelpTarget } from "@/lib/help";
 import {
@@ -93,6 +108,15 @@ const WhiteboardView = lazy(() => import("@/components/whiteboard-view"));
 
 type View = "preview" | "notion" | "version";
 
+function savedSection(): Section {
+  try {
+    const v = localStorage.getItem("dgm.section");
+    return v === "reviews" || v === "code" || v === "boards" || v === "terminal" || v === "tickets" || v === "browser" ? v : "docs";
+  } catch {
+    return "docs";
+  }
+}
+
 export default function App() {
   const [files, setFiles] = useState<DocFile[]>([]);
   const [statuses, setStatuses] = useState<Statuses>({ notion: {}, share: {}, errors: [] });
@@ -111,19 +135,18 @@ export default function App() {
   const [screen, setScreen] = useState<
     | { kind: "help"; target: HelpTarget }
     | { kind: "setup" }
-    | { kind: "code"; root: string }
+    | { kind: "code"; root: string; showReview?: number }
+    | { kind: "terminal" }
+    | { kind: "tickets" }
+    | { kind: "browser" }
     | null
-  >(null);
+  >(() => {
+    const saved = savedSection();
+    return saved === "terminal" || saved === "tickets" || saved === "browser" ? { kind: saved } : null;
+  });
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [firstRun, setFirstRun] = useState(false);
-  const [section, setSectionState] = useState<Section>(() => {
-    try {
-      const v = localStorage.getItem("dgm.section");
-      return v === "reviews" || v === "code" || v === "boards" ? v : "docs";
-    } catch {
-      return "docs";
-    }
-  });
+  const [section, setSectionState] = useState<Section>(savedSection);
   const setSection = useCallback((next: Section) => {
     setSectionState(next);
     try {
@@ -132,15 +155,64 @@ export default function App() {
       return;
     }
   }, []);
+  const goTo = useCallback(
+    (next: Section) => {
+      setSection(next);
+      setScreen((s) => (next === "terminal" || next === "tickets" || next === "browser" ? { kind: next } : s?.kind === "code" ? s : null));
+    },
+    [setSection],
+  );
+  const mini = miniOpen.use();
+  const { tabs: terminalTabs, active: activeTerminal } = useTerminals();
+  const inTerminal = screen?.kind === "terminal";
+  const before = useRef<Section>("docs");
+  if (section !== "terminal") before.current = section;
+  const popOut = () => {
+    miniOpen.set(true);
+    goTo(before.current);
+  };
+  const toggleMini = useRef(() => {});
+  toggleMini.current = () => (inTerminal ? popOut() : miniOpen.set(!miniOpen.get()));
+  const openLinkedDoc = useCallback(
+    (rel: string) => {
+      setSection("docs");
+      setPlan(null);
+      setBoard(null);
+      setScreen(null);
+      setSelected(rel);
+    },
+    [setSection],
+  );
+  const openLinkedBoard = useCallback(
+    (ref: string) => {
+      setSection("boards");
+      openBoardRef.current(ref);
+    },
+    [setSection],
+  );
+  const openBoardRef = useRef<(ref: string) => void>(() => {});
+  const openProject = (root: string) => {
+    setPlan(null);
+    setSelected(null);
+    setBoard(null);
+    setSection("code");
+    openCode(root);
+  };
   const [sideTab, setSideTab] = useState<"comments" | "history">("comments");
   const [publishing, setPublishing] = useState({ notion: false, github: false });
   const shareRef = useRef<ShareHandle>(null);
   const [repos, setRepos] = useState<RepoStatus[]>([]);
   const [settingsSection, setSettingsSection] = useState<SettingsSection | undefined>(undefined);
   const { data: requests } = useReviewRequests();
+  const unreadReviews = useUnreadReviews();
+  const openCode = (root: string) =>
+    setScreen({ kind: "code", root, showReview: unreadReviews.includes(root) ? Date.now() : undefined });
   const [suggestedRepos, setSuggestedRepos] = useState<string[]>([]);
   const loadRepos = useCallback(() => {
-    CodeReviewService.Repos().then((r) => setRepos(r ?? []));
+    CodeReviewService.Repos().then((r) => {
+      setRepos(r ?? []);
+      projectList.set((r ?? []).map((x) => x.path));
+    });
     CodeReviewService.Suggested().then((r) => setSuggestedRepos(r ?? []));
   }, []);
   const addRepo = useAddRepo(loadRepos);
@@ -160,6 +232,7 @@ export default function App() {
     setPlan(null);
     setScreen(null);
   }, []);
+  openBoardRef.current = openBoard;
   const newBoard = useCallback(async () => {
     try {
       const f = await BoardService.New();
@@ -261,9 +334,11 @@ export default function App() {
         } else if (r.kind === Kind.Plan) {
           setPlan(r);
           setSelected(null);
+          setScreen(null);
           setSection("reviews");
         } else if (r.rel) {
           setPlan(null);
+          setScreen(null);
           setSelected(r.rel);
           setSection("reviews");
         }
@@ -284,6 +359,37 @@ export default function App() {
           setSelected(ref);
         }
       }),
+      followAgents(),
+      followBrowserAgents(
+        () => savedSection() === "browser",
+        () => {
+          setSettingsOpen(false);
+          goTo("browser");
+        },
+      ),
+      followServers(
+        () => savedSection() === "browser",
+        () => {
+          setSettingsOpen(false);
+          goTo("browser");
+        },
+        (id) => void showTerminal(id).then(() => miniOpen.set(true)),
+      ),
+      Events.On("terminal:open", (ev) => {
+        setSettingsOpen(false);
+        overviewOpen.set(false);
+        goTo("terminal");
+        void showTerminal(ev.data as string);
+      }),
+      Events.On("tickets:started", (ev) => void adoptTerminal(ev.data as string)),
+      Events.On("agent-reviews:open", (ev) => {
+        setSettingsOpen(false);
+        setPlan(null);
+        setSelected(null);
+        setBoard(null);
+        setSection("code");
+        setScreen({ kind: "code", root: ev.data as string, showReview: Date.now() });
+      }),
       Events.On("docs:changed", (ev) => {
         const rel = ev.data as string;
         if (rel === selectedRef.current) {
@@ -297,19 +403,26 @@ export default function App() {
       offHelp();
       offWarm();
     };
-  }, [loadFiles, loadStatuses, loadDoc, loadVersions, loadReviews, loadBoards, openBoard, setSection]);
+  }, [loadFiles, loadStatuses, loadDoc, loadVersions, loadReviews, loadBoards, openBoard, setSection, goTo]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!e.metaKey || e.altKey || e.ctrlKey || e.shiftKey) return;
-      const next = ({ "1": "docs", "2": "reviews", "3": "code", "4": "boards" } as const)[e.key as "1" | "2" | "3" | "4"];
+      if (e.key === "j") {
+        e.preventDefault();
+        toggleMini.current();
+        return;
+      }
+      const next = ({ "1": "docs", "2": "reviews", "3": "code", "4": "boards", "5": "terminal", "6": "tickets", "7": "browser" } as const)[
+        e.key as "1" | "2" | "3" | "4" | "5" | "6" | "7"
+      ];
       if (!next) return;
       e.preventDefault();
-      setSection(next);
+      goTo(next);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [setSection]);
+  }, [goTo]);
 
   useEffect(() => {
     setView("preview");
@@ -455,7 +568,7 @@ export default function App() {
         recent={plans}
         activePlan={plan?.id ?? null}
         onSelectPlan={openPlan}
-        page={settingsOpen ? "settings" : screen?.kind === "code" ? null : (screen?.kind ?? null)}
+        page={settingsOpen ? "settings" : screen?.kind === "help" || screen?.kind === "setup" ? screen.kind : null}
         setupProblems={setupProblems}
         onOpenPage={(kind) =>
           kind === "settings"
@@ -463,9 +576,10 @@ export default function App() {
             : setScreen(kind === "help" ? { kind, target: { topic: "app" } } : { kind })
         }
         section={section}
-        onSection={(next) => {
-          setSection(next);
-          if (screen && screen.kind !== "code") setScreen(null);
+        onSection={goTo}
+        onDragToTerminal={() => {
+          overviewOpen.set(false);
+          setScreen({ kind: "terminal" });
         }}
         repos={repos}
         suggestedRepos={suggestedRepos}
@@ -473,21 +587,34 @@ export default function App() {
         onSelectRepo={(root) => {
           setPlan(null);
           setSelected(null);
-          setScreen({ kind: "code", root });
+          openCode(root);
         }}
         onAddRepo={addRepo.start}
         onAddSuggested={(p) => addRepo.add([p])}
         boards={<BoardList list={boards} selected={board} onSelect={openBoard} onNew={newBoard} />}
+        terminals={
+          <TerminalList
+            repos={repos}
+            shown={screen?.kind === "terminal"}
+            onShow={() => {
+              overviewOpen.set(false);
+              setScreen({ kind: "terminal" });
+            }}
+          />
+        }
+        tickets={<TicketFilters onShow={() => setScreen({ kind: "tickets" })} />}
+        unreadReviews={unreadReviews}
         requestCount={(requests?.requests ?? []).filter((r) => !r.imported).length}
         reviewRequests={
           <ReviewRequests
+            unreadReviews={unreadReviews}
             activeRoot={screen?.kind === "code" ? screen.root : null}
             onOpen={(root) => {
               setPlan(null);
               setSelected(null);
               setBoard(null);
               setSection("code");
-              setScreen({ kind: "code", root });
+              openCode(root);
             }}
             onOpenSettings={() => {
               setSettingsSection("requests");
@@ -497,6 +624,9 @@ export default function App() {
         }
       />
       {addRepo.dialog}
+      <TerminalGuard />
+      <TerminalLinkLayer full={inTerminal} onOpenDoc={openLinkedDoc} onOpenBoard={openLinkedBoard} onOpenCode={openProject} />
+      {mini && !inTerminal && <MiniTerminal onExpand={() => goTo("terminal")} />}
       <SettingsDialog
         open={settingsOpen}
         initialSection={settingsSection}
@@ -526,7 +656,19 @@ export default function App() {
           <WindowControlsSpace />
           <SidebarTrigger className="no-drag" />
           <Separator orientation="vertical" className="mr-1 self-center! data-[orientation=vertical]:h-4" />
-          {screen ? (
+          {screen?.kind === "terminal" ? (
+            <TerminalHeader
+              onMini={popOut}
+              onOpenSettings={() => {
+                setSettingsSection("terminal");
+                setSettingsOpen(true);
+              }}
+            />
+          ) : screen?.kind === "tickets" ? (
+            <TicketsHeader />
+          ) : screen?.kind === "browser" ? (
+            <BrowserHeader />
+          ) : screen ? (
             <>
               <span className="text-sm font-medium">
                 {screen.kind === "help"
@@ -536,7 +678,7 @@ export default function App() {
                     : "Code review"}
               </span>
               <div className="no-drag ml-auto">
-                <IconButton label="Close" onClick={() => setScreen(null)}>
+                <IconButton label="Close" onClick={() => setScreen(section === "tickets" || section === "browser" ? { kind: section } : null)}>
                   <CrossIcon />
                 </IconButton>
               </div>
@@ -637,6 +779,11 @@ export default function App() {
                   }}
                   onPublish={() => setNotionOpen(true)}
                   share={shareRef}
+                  onGive={async () => {
+                    const tab = terminalTabs.find((t) => t.key === activeTerminal);
+                    if (tab && (await give(tab, { kind: "doc", ref: doc.rel }))) miniOpen.set(true);
+                    else if (!tab) toast.info("Open a terminal first, with ⌘J or in the Terminal section");
+                  }}
                 />
               </div>
             </>
@@ -646,10 +793,41 @@ export default function App() {
           <UpdateButton />
         </header>
 
-        {screen?.kind === "help" ? (
+        {screen?.kind === "terminal" ? (
+          <TerminalView onOpenCode={openProject} onOpenDoc={openLinkedDoc} />
+        ) : screen?.kind === "browser" ? (
+          <BrowserView
+            repos={repos}
+            onAddRepo={addRepo.start}
+            onOpenTerminal={(id) => {
+              overviewOpen.set(false);
+              goTo("terminal");
+              void showTerminal(id);
+            }}
+            onPeek={(id) => void showTerminal(id).then(() => miniOpen.set(true))}
+          />
+        ) : screen?.kind === "tickets" ? (
+          <TicketsView
+            repos={repos}
+            onAddRepo={addRepo.start}
+            onOpenDoc={openLinkedDoc}
+            onOpenCode={openProject}
+            onOpenTerminal={(id) => {
+              overviewOpen.set(false);
+              goTo("terminal");
+              void showTerminal(id);
+            }}
+            onPeek={(id) => void showTerminal(id).then(() => miniOpen.set(true))}
+          />
+        ) : screen?.kind === "help" ? (
           <HelpView target={screen.target} onNavigate={(target) => setScreen({ kind: "help", target })} />
         ) : screen?.kind === "code" ? (
-          <CodeReviewView key={screen.root} root={screen.root} />
+          <CodeReviewView
+            key={screen.root}
+            root={screen.root}
+            unread={unreadReviews.includes(screen.root)}
+            showReview={screen.showReview}
+          />
         ) : screen?.kind === "setup" ? (
           <SetupView
             onChecks={(c) => setSetupProblems(c.filter((x) => x.state === CheckState.CheckProblem).length)}
@@ -898,6 +1076,7 @@ function MoreMenu({
   onNotionDiff,
   onPublish,
   share,
+  onGive,
 }: {
   rel: string;
   notionUrl?: string;
@@ -909,6 +1088,7 @@ function MoreMenu({
   onNotionDiff: () => void;
   onPublish: () => void;
   share: React.RefObject<ShareHandle | null>;
+  onGive: () => void;
 }) {
   const run = (fn: () => Promise<unknown>) => fn().catch((err) => toast.error(errorMessage(err)));
   return (
@@ -924,6 +1104,10 @@ function MoreMenu({
         <TooltipContent>More</TooltipContent>
       </Tooltip>
       <DropdownMenuContent align="end">
+        <DropdownMenuItem onSelect={onGive}>
+          <TerminalIcon />
+          Add to the terminal
+        </DropdownMenuItem>
         {hasPage && (
           <>
             <DropdownMenuItem onSelect={onPreview}>

@@ -88,6 +88,8 @@ type Job struct {
 	// Checks are the questions for a person, this review's and earlier ones.
 	Checks   []Check   `json:"checks,omitempty"`
 	Approval *Approval `json:"approval,omitempty"`
+	// Unread: the verdict is in, but the user hasn't opened the review yet.
+	Unread bool `json:"unread,omitempty"`
 }
 
 // Instruction is one review instruction file and the paths it applies to
@@ -302,6 +304,33 @@ func Jobs(root string) []*Job {
 	return out
 }
 
+// Unread lists the finished reviews the user hasn't opened yet, newest first.
+func Unread() []*Job {
+	var out []*Job
+	for _, j := range Jobs("") {
+		if j.Unread {
+			out = append(out, j)
+		}
+	}
+	return out
+}
+
+// MarkRead records that the user has opened the reviews of root. It reports
+// whether any of them was unread.
+func MarkRead(root string) (bool, error) {
+	read := false
+	for _, j := range Jobs(root) {
+		if !j.Unread {
+			continue
+		}
+		if _, err := UpdateJob(j.ID, func(j *Job) error { j.Unread = false; return nil }); err != nil {
+			return read, err
+		}
+		read = true
+	}
+	return read, nil
+}
+
 // UpdateJob changes an agent review under a file lock, so the agent and
 // the app can both write it.
 func UpdateJob(id string, fn func(*Job) error) (*Job, error) {
@@ -452,7 +481,7 @@ func SubmitVerdict(id, agent string, v Verdict, now time.Time) (*Job, error) {
 		}
 		v.Submitted = now
 		j.Verdict = &v
-		j.Status, j.Finished = Done, now
+		j.Status, j.Finished, j.Unread = Done, now, true
 		j.finish(now)
 		if j.Started.IsZero() {
 			j.Started = now

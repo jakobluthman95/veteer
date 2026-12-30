@@ -2,7 +2,7 @@
 
 A macOS app over the same docs folder, settings, Notion and share state as the terminal. Everything it does can also be done with `dgm` commands. To install it, see [Setup](setup.md#the-desktop-app-optional).
 
-The left edge has a thin **rail** with the app's three parts: **Docs**, **Plan review** and **Code review** (⌘1, ⌘2, ⌘3). Plan review holds the plans and docs your agents send you, split into **Open** (waiting for you, or being revised) and **Approved**, with dismissed ones folded away at the bottom. Each plan or doc is one row: rounds of the same plan are grouped under it (press › to list them), and the row opens the approved round, or the latest one while it's still open. Code review holds your projects (git repos or plain folders) and their changes. The sidebar next to it shows the part you picked. A badge on the rail counts what's waiting for you, and when an agent sends you a plan, a doc or code to review, the app switches to the right part by itself. Setup, Settings and Help sit at the bottom of the rail.
+The left edge has a thin **rail** with the app's parts: **Docs**, **Plan review**, **Code review**, **Whiteboards**, **Terminal**, **Tickets** and **Browser** (⌘1 to ⌘7). Plan review holds the plans and docs your agents send you, split into **Open** (waiting for you, or being revised) and **Approved**, with dismissed ones folded away at the bottom. Each plan or doc is one row: rounds of the same plan are grouped under it (press › to list them), and the row opens the approved round, or the latest one while it's still open. Code review holds your projects (git repos or plain folders) and their changes. The sidebar next to it shows the part you picked. A badge on the rail counts what's waiting for you, and when an agent sends you a plan, a doc or code to review, the app switches to the right part by itself. Setup, Settings and Help sit at the bottom of the rail.
 
 ## Appearance
 
@@ -151,6 +151,7 @@ Not checked automatically: focus order and what a screen reader announces. Check
    - **The findings.** Each has a severity (critical to low), the lines it's about highlighted, why it matters, when it goes wrong and how to fix it. Findings outside the changed lines are marked.
    - **Coverage:** how many files were reviewed, and any skipped with why.
    - **The agent's call** on each of Dogumentor's own checks.
+   A finished review you haven't opened yet counts on **Code review** in the rail and has a dot on its project or pull request. Click that to open the review. If Dogumentor isn't in front, you also get a desktop notification, unless you turned off notifications in **Settings → Terminal**. An agent in one of Dogumentor's terminals isn't marked as done there when all it did was finish a review.
 7. **Apply change** on a suggested fix writes it into the worktree and shows the file with the change highlighted. Pick **Looks right**, or **Undo**. An applied fix resolves its finding. Findings without a ready-made change say why, and have **Ask an agent to fix…** instead: it sends the finding to a session you pick, with a note if you like. When the agent is done, choose **Review the changes**.
 8. **Resolve** a finding when you're done with it. The arrow next to it has **Resolve with comment** and **Resolve as not needed**. A critical or high finding needs a comment, unless you applied its suggested fix. After a comment, Dogumentor asks whether to add your explanation to the repo's review instructions, so agents don't report the same thing again. You choose what the rule covers (only this problem, or for example all accessibility problems) and where (the file, its folder, the app or the whole repo), and see exactly where the text goes before anything is saved. If the repo has no instructions yet, Dogumentor offers to create them on top of its review guide. **Edit rule** changes a rule you added. **Reopen** brings a finding back; its rule stays until you remove it, and resolving with a new comment updates it.
 9. **For a person to check** lists what the agent couldn't confirm itself. Tick each one when you've checked it. Unticked checks stay in later reviews of the branch, also when the agent recommends approval.
@@ -199,6 +200,90 @@ Nothing is written to the repo or to GitHub: the review only reads. Your choices
 - **Send to agent** gives the board to an agent session with a note, such as "tidy this up" or "turn this into a plan". It arrives the same way reviews do.
 - **Agents** can make boards, from Mermaid or from shapes, and look at and change them (see [Agents](agents.md#the-mcp-server)). If you have the board open, their changes show up as they make them and merge with yours; an agent's change is only turned back when you changed the same shapes since it last looked. They can only change boards made through Dogumentor, and can open a board (or a doc) in the app when they have something for you to look at.
 - Everything stays on your computer: the editor and its fonts are part of the app, and Excalidraw's sharing and collaboration links are off.
+
+## Terminal
+
+**Terminal** in the rail (⌘5) runs your own shell inside the app. Start an agent in it and Dogumentor follows along: the list shows whether each agent is working, waiting for you or done.
+
+- **All agents** (⌘E) shows a card for each agent, with its project, how long the turn has taken and its last lines. Answer a question or send a message from the card.
+- **Changes** beside the terminal lists the project's changed files while the agent works. Open one to see its diff, and comment on a line to send the comment straight to that agent. If the agent is busy, the comment waits until it's done.
+- **Follow** in **Changes** moves along with the agent: it opens the file the agent reads or edits, scrolls to the lines, and says what the agent is doing, such as running a command. Scroll, click in the code or open a file yourself and it pauses; **Resume** goes back to the agent. It's off until you turn it on.
+   - Reads and commands show for [agents that report their steps](agents.md#following-an-agent-in-the-terminal). For other agents, and for subagents, it follows the files that change.
+   - Files outside the project and `.env` files are never opened. A `.env` file's name can still show as what the agent is reading.
+- **Links:** point at a file, ticket, pull request or doc in the output to see what it is, and ⌘-click to open it. A changed file opens its diff in **Changes**; other files open in your editor, and so does any file with ⇧⌘-click.
+- **Mini terminal** (⌘J) keeps a small terminal in view while you read or review. Drag it by its handle, or move it with the arrow keys.
+- **Drag** a doc, a whiteboard or a finding from an agent review onto a terminal to give it to the agent. Hold it over **Terminal** in the rail to get there. A doc's **More** menu has **Add to the terminal**, which does the same. Docs and whiteboards wait in a row under the terminal, and their paths are added to your next prompt when you press Enter. A finding, or anything you drop on a plain shell, is typed in for you to send.
+- **Paste** (⌘V) a file copied in Finder, or a picture such as a screenshot, and it joins the same row. A file dropped from Finder does too. A pasted picture is saved on your computer for a week, so the agent can read it.
+- **Saved prompts** puts a prompt you use often in the terminal, with `{project}`, `{branch}` and `{ticket}` filled in. **Edit prompts…** changes the list.
+- **Your prompts:** each prompt you send gets a mark in the scrollbar. Jump between them with ⌘↑ and ⌘↓, or pick one from the list button.
+- **Save output:** select some output and choose **Save the selected output as a doc**. It becomes a new doc, or goes at the end of one about the same ticket if that doc was made through Dogumentor. Check it for passwords and keys first.
+- **Colors:** each project has its own color, on its terminals in the list and around the terminal. The glow pulses while the agent works, turns yellow when it needs you and green when it's done. With reduced motion on, it stays still. Turn it off in **Settings → Terminal**, where you also pick the look, font size and shell.
+
+## Tickets
+
+**Tickets** in the rail (⌘6) shows your open Jira tickets and the boards you follow, sends tickets to an agent, and shows how far the work is. It needs Jira Cloud.
+
+1. Press **Sign in with Atlassian** and approve Dogumentor in your browser. Your agents need no Jira access of their own. Dogumentor only asks to read, and the login is kept in your system's keychain.
+2. Open a ticket to read it, with its comments, related tickets, and the docs, branches and terminals about it on your computer. Or tick several in the list.
+3. Pick what the agent should do:
+   - **Investigate:** finds out what the ticket is about in the code, and changes nothing. It can write the findings as a doc.
+   - **Plan:** writes a plan and sends it to **Plan review**.
+   - **Work on it:** makes the change. It doesn't commit or push unless you ask.
+4. Pick the project and the agent: a new one in the terminal, or one that's already open. **Copy the request** gives you the text for any other agent.
+
+When the agent works on a ticket, you also pick where:
+
+| Where | What happens |
+|---|---|
+| **New worktree** | A new branch in a folder of its own. Your checkout stays as it is, but packages have to be installed again. |
+| **New branch** | The project's own folder switches to a new branch. For repos that don't work well with worktrees. Commit or stash your changes first. |
+| **Current branch** | The agent works in the project as it is now. |
+
+**What happens** in the dialog says what your choices lead to before you send. An agent in one of Dogumentor's terminals then opens in the mini terminal, so you can follow it and answer. In the list, the ticket shows whether that agent is working, waiting for you or done; click that to see its terminal again.
+
+With several tickets, each can get its own new agent, or one agent gets them all. Agents that work at the same time get a worktree each. Remove a worktree from the ticket's page when you're done with it; its branch stays.
+
+The agent gets a copy of the tickets as they were when you sent them.
+
+### Boards
+
+Press **Follow a board…** in the sidebar and pick your team's board. You can follow up to 8. Each one adds:
+
+- **Sprint:** everyone's tickets in the sprint that's going on, finished ones too. Filter them by assignee, or pick **Unassigned**. For a Kanban board this shows what's on the board, and there's no separate backlog.
+- **Backlog:** the open tickets that aren't in the sprint, in the same order as in Jira, so what's moved to the top there is at the top here too. Search it, filter it by assignee, status, type, priority, label or epic, or sort it another way. Finished tickets are left out, and so are those whose pull request is merged; **Show merged** brings the merged ones back. A ticket number finds that ticket even if it isn't in the backlog.
+
+### Progress
+
+A ticket shows the furthest step of its work: **Started**, **Has changes**, **Reviewed**, **PR open**, **Changes requested**, **PR approved** or **Merged into** a branch. Press a pull request to open it on GitHub. The ticket's page lists every step.
+
+Dogumentor remembers which branch a ticket was sent to, and finds the pull request of that branch itself. If the agent worked on the main branch, it looks for a pull request with the ticket number in its title or branch name. For tickets you haven't sent, it looks for a branch on your computer with the ticket number in its name, and then at the pull requests Jira knows about. If it follows the wrong branch, press the pencil next to the branch and pick another one.
+
+Progress never changes the ticket's status in Jira.
+
+### Changing tickets
+
+You can change some things without opening Jira:
+
+- **Assign me**, on tickets that nobody has
+- the status
+- labels
+- story points and completed story points, when one of your boards uses them
+
+The first time, Dogumentor asks you to sign in to Atlassian again and allow changes. Atlassian's permission covers changes to Jira in general, but Dogumentor only makes the ones above, and only when you press something that says so. Agents don't get this access. To go back to reading only, sign out of Jira and sign in again.
+
+When Jira asks for the completed story points along with a status, Dogumentor asks for them too. A status that needs something else, such as a resolution, has to be set in Jira.
+
+## Browser
+
+**Browser** in the rail (⌘7) shows your projects as they run. You can comment on what you see and send the comments to an agent. It needs Chrome, Edge, Brave or Chromium on your computer, and has its own profile, apart from the one you browse with.
+
+- **Open a page:** type an address or just a port, such as `3000`, or pick a server under **Running now**. That list has the servers that run in your projects and other folders, also those started outside Dogumentor. Servers in Docker aren't listed; type their port.
+- **Start a dev server:** pick a project, and a branch if it has worktrees. **Script** lists the scripts in its `package.json` files that look like dev servers. You can change the command, or type any other. It runs in a new terminal, and the page opens when the server answers. Dogumentor remembers the last command for each project.
+- **Servers** beside the address shows the same list while a page is open. The terminal button shows a server's output. **Stop** ends a server you started here and closes its terminal. Quitting Dogumentor stops it too, after asking.
+- **Comment:** press **Pick element** and click a part of the page, or **Select area** and drag over it. Write what should change, then **Send to an agent**. It gets each comment with a picture, the address and what's known about the element, such as its component and file.
+- **Right-click** a page for its menu, with **Open in your usual browser**.
+
+Agents can use the page too, see [The browser](agents.md#the-browser).
 
 ## Settings
 

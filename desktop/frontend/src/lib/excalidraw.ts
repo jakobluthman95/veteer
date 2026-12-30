@@ -1,8 +1,11 @@
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import { BoardService } from "@/lib/api";
 import { applyOps, fitLabels, type El, type Op } from "@/lib/board-ops";
+import { addCanvasFilters, changeColour, colourChange } from "@/lib/canvas-filter";
 
 type Excalidraw = typeof import("@excalidraw/excalidraw");
+
+addCanvasFilters();
 
 declare global {
   interface Window {
@@ -78,19 +81,40 @@ export type ImageOptions = { dark?: boolean; transparent?: boolean; scale?: numb
 
 export async function exportPNG(scene: Scene, o: ImageOptions = {}): Promise<Blob> {
   const ex = await loadExcalidraw();
+  const scale = o.scale ?? 1;
   return ex.exportToBlob({
     elements: scene.elements.filter((e) => !e.isDeleted) as never,
     appState: {
       ...(scene.appState as object),
       exportBackground: !o.transparent,
       exportWithDarkMode: !!o.dark,
-      exportScale: o.scale ?? 1,
+      exportScale: scale,
     } as never,
     files: scene.files as never,
     mimeType: "image/png",
     exportPadding: 16,
-    ...(o.max ? { maxWidthOrHeight: o.max } : {}),
+    ...(o.max ? { maxWidthOrHeight: o.max } : { getDimensions: (width: number, height: number) => ({ width: width * scale, height: height * scale, scale }) }),
   });
+}
+
+/**
+ * Writes the dark colours into the drawing, in place of a filter over all of it:
+ * images keep their colours, and it's dark in programs without filters too.
+ */
+function darkenAllButImages(svg: SVGSVGElement) {
+  const change = colourChange(svg.getAttribute("filter") ?? "");
+  const colours = document.createElement("canvas").getContext("2d");
+  if (!change || !colours) return;
+  svg.removeAttribute("filter");
+  for (const part of svg.querySelectorAll("[fill], [stroke]")) {
+    if (part.closest("defs, mask, clipPath, symbol")) continue;
+    for (const name of ["fill", "stroke"]) {
+      const colour = part.getAttribute(name);
+      if (!colour || colour === "none" || colour === "transparent" || colour.startsWith("url(")) continue;
+      colours.fillStyle = colour;
+      part.setAttribute(name, changeColour(String(colours.fillStyle), change));
+    }
+  }
 }
 
 export async function exportSVG(scene: Scene, o: ImageOptions = {}): Promise<string> {
@@ -101,6 +125,7 @@ export async function exportSVG(scene: Scene, o: ImageOptions = {}): Promise<str
     files: scene.files as never,
     exportPadding: 16,
   });
+  if (o.dark) darkenAllButImages(svg);
   return new XMLSerializer().serializeToString(svg);
 }
 

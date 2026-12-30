@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/sidebar";
 import { BoardService, type BoardInfo, type BoardList as List } from "@/lib/api";
 import { relativeTime } from "@/lib/format";
+import { dragProps } from "@/lib/terminal-context";
 
 type Props = {
   list: List;
@@ -97,7 +98,7 @@ const BoardItem = memo(function BoardItem({
     };
   }, [board.ref, board.modified]);
   return (
-    <SidebarMenuItem>
+    <SidebarMenuItem {...dragProps({ kind: "board", ref: board.ref })}>
       <SidebarMenuButton isActive={active} onClick={() => onSelect(board.ref)} title={board.draft ? board.name : board.ref} className="h-auto py-1.5">
         {thumb ? (
           <img src={thumb} alt="" className="bg-background size-8 shrink-0 rounded border object-contain" />

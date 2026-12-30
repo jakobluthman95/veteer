@@ -251,6 +251,9 @@ func (s *SetupService) SetDocsFolder(path string) error {
 	if err := setup.SetDocsDirSetting(value); err != nil {
 		return err
 	}
+	if s.terminals != nil {
+		s.terminals.quitting.Store(true)
+	}
 	return relaunch()
 }
 

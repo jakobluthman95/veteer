@@ -38,7 +38,11 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { Decision, type DocFile, type RepoStatus, type Review, type Statuses } from "@/lib/api";
 import { buildTree, type TreeNode } from "@/lib/tree";
 import { relativeTime } from "@/lib/format";
+import { agentStatus, terminalName } from "@/lib/terminal-look";
+import { dragProps } from "@/lib/terminal-context";
+import { useTerminals } from "@/lib/terminals";
 import { ActivityRail, sections, type Section } from "@/components/activity-rail";
+import { FinishedReviewDot } from "@/components/finished-review-dot";
 import { groupReviews, type ReviewGroup } from "@/lib/review-groups";
 
 type Props = {
@@ -61,9 +65,13 @@ type Props = {
   onAddSuggested: (path: string) => void;
   section: Section;
   onSection: (s: Section) => void;
+  onDragToTerminal: () => void;
   boards?: React.ReactNode;
+  terminals?: React.ReactNode;
+  tickets?: React.ReactNode;
   reviewRequests?: React.ReactNode;
   requestCount?: number;
+  unreadReviews: string[];
 };
 
 export function FileTree({
@@ -86,9 +94,13 @@ export function FileTree({
   onAddSuggested,
   section,
   onSection,
+  onDragToTerminal,
   boards,
+  terminals,
+  tickets,
   reviewRequests,
   requestCount = 0,
+  unreadReviews,
 }: Props) {
   const [filter, setFilter] = useState("");
   const visible = useMemo(() => {
@@ -110,6 +122,8 @@ export function FileTree({
   const dismissedGroups = groups.filter((g) => g.state === "dismissed").slice(0, 20);
   const groupProps = { waitingIds, selected, activePlan, onSelect, onSelectPlan };
   const waitingCode = repos.filter((r) => r.waiting).length;
+  const open = useTerminals();
+  const waitingAgents = open.tabs.filter((t) => agentStatus(t).attention && !(section === "terminal" && page === null && t.key === open.active));
   const current = sections.find((s) => s.id === section)!;
 
   return (
@@ -118,12 +132,15 @@ export function FileTree({
         <ActivityRail
           section={section}
           onSection={onSection}
-          badges={{ reviews: waitingReviews, code: waitingCode + requestCount }}
+          onDragToTerminal={onDragToTerminal}
+          badges={{ reviews: waitingReviews, code: waitingCode + requestCount + unreadReviews.length, terminal: waitingAgents.length }}
           badgeNotes={{
             code: [
               requestCount > 0 && `${requestCount} ${requestCount === 1 ? "review request" : "review requests"} not opened yet`,
               waitingCode > 0 && `${waitingCode} ${waitingCode === 1 ? "project" : "projects"} where an agent is waiting for you`,
+              unreadReviews.length > 0 && `${unreadReviews.length} finished ${unreadReviews.length === 1 ? "agent review" : "agent reviews"} not opened yet`,
             ].filter((x) => x !== false),
+            terminal: waitingAgents.map((t) => `${terminalName(t, "")}: ${agentStatus(t).text}`),
           }}
           page={page}
           setupProblems={setupProblems}
@@ -146,6 +163,8 @@ export function FileTree({
       </SidebarHeader>
       <SidebarContent>
         {section === "boards" && boards}
+        {section === "terminal" && terminals}
+        {section === "tickets" && tickets}
         {section === "reviews" && groups.length === 0 && (
           <p className="text-muted-foreground px-4 py-2 text-xs">
             Nothing to review. Plans and docs your agents send show up here, and so do reviews you start.
@@ -194,6 +213,7 @@ export function FileTree({
                     <span className="truncate">{r.name}</span>
                     <span className="text-muted-foreground ml-auto flex shrink-0 items-center gap-1.5 text-xs">
                       {r.error ? r.error : r.changed > 0 ? r.changed : null}
+                      {unreadReviews.includes(r.path) && <FinishedReviewDot />}
                       {r.waiting && <WaitingDot />}
                     </span>
                   </SidebarMenuButton>
@@ -282,7 +302,7 @@ type ItemProps = {
 function TreeItem({ node, statuses, selected, onSelect, forceOpen }: ItemProps) {
   if (!node.children) {
     return (
-      <SidebarMenuItem>
+      <SidebarMenuItem {...dragProps({ kind: "doc", ref: node.path })}>
         <SidebarMenuButton
           isActive={selected === node.path}
           onClick={() => onSelect(node.path)}

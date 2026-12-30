@@ -94,7 +94,7 @@ function Sample() {
   );
 }
 
-function Choices({
+export function Choices({
   label,
   value,
   onChange,
@@ -117,7 +117,7 @@ function Choices({
   );
 }
 
-function Choice({
+export function Choice({
   value,
   name,
   about,

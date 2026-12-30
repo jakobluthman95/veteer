@@ -4,6 +4,7 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import wails from "@wailsio/runtime/plugins/vite";
+import { excalidrawImages } from "./scripts/excalidraw-images.ts";
 
 function excalidrawFonts(): Plugin {
   const fonts = fs.realpathSync(path.resolve(import.meta.dirname, "node_modules/@excalidraw/excalidraw/dist/prod/fonts"));
@@ -26,7 +27,7 @@ function excalidrawFonts(): Plugin {
   };
 }
 
-const licensed = /^(@fontsource|@phosphor-icons)/;
+const licensed = /^(@fontsource|@phosphor-icons|@xterm)/;
 
 function licenses(): Plugin {
   return {
@@ -50,9 +51,12 @@ export default defineConfig({
     strictPort: true,
   },
   resolve: {
-    alias: { "@": path.resolve(import.meta.dirname, "./src") },
+    alias: [
+      { find: "@", replacement: path.resolve(import.meta.dirname, "./src") },
+      { find: /^@excalidraw\/excalidraw$/, replacement: path.resolve(import.meta.dirname, "node_modules/@excalidraw/excalidraw/dist/prod/index.js") },
+    ],
   },
   build: { chunkSizeWarningLimit: 4000 },
   worker: { format: "es" },
-  plugins: [licenses(), react(), tailwindcss(), wails("./bindings"), excalidrawFonts()],
+  plugins: [licenses(), react(), tailwindcss(), wails("./bindings"), excalidrawFonts(), excalidrawImages()],
 });

@@ -6,6 +6,7 @@ import (
 	"embed"
 	"log"
 	"net/http"
+	"os"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
@@ -29,10 +30,20 @@ func init() {
 	application.RegisterEvent[string](EventBoardRequest)
 	application.RegisterEvent[string](EventPRsChanged)
 	application.RegisterEvent[string](EventPROpen)
+	application.RegisterEvent[string](EventAgentReviewsChanged)
+	application.RegisterEvent[string](EventAgentReviewOpen)
 	application.RegisterEvent[string](EventPreviewInstall)
+	application.RegisterEvent[string](EventTerminalQuit)
+	application.RegisterEvent[string](EventTerminalChanged)
+	application.RegisterEvent[string](EventTerminalOpen)
+	application.RegisterEvent[string](EventTicketsChanged)
+	application.RegisterEvent[string](EventTicketStarted)
+	application.RegisterEvent[string](EventBrowserAgent)
+	application.RegisterEvent[string](EventBrowserServer)
 }
 
 func main() {
+	terminals := newTerminalService(os.Environ())
 	useLoginShellPath()
 	for _, note := range setup.MigrateConfig() {
 		log.Println("dgm:", note)
@@ -54,11 +65,23 @@ func main() {
 	reviews := newReviewService(dir)
 	boards := newBoardService(dir, reviews)
 	reviews.boards = boards
+	reviews.terminals = terminals
+	terminals.dir = dir
+	pages := newBrowserService(reviews)
+	reviews.pages = pages
+	prs := newPRService(reviews)
+	reviews.prs = prs
+	terminals.notify, terminals.askToNotify = prs.notifyTerminal, prs.askToNotify
+	terminals.focused = func() bool { return reviews.win != nil && reviews.win.IsFocused() }
 
 	mux := http.NewServeMux()
 	mux.Handle(render.AssetPrefix, docAssets(dir))
 	mux.Handle("/", application.AssetFileServerFS(assets))
 
+	policy := application.ActivationPolicyRegular
+	if inBackground {
+		policy = application.ActivationPolicyProhibited
+	}
 	app := application.New(application.Options{
 		Name:        "Dogumentor",
 		Description: "Markdown docs viewer with Notion sync",
@@ -70,13 +93,18 @@ func main() {
 			application.NewService(reviews),
 			application.NewService(boards),
 			application.NewService(&CodeReviewService{dir: dir, reviews: reviews}),
-			application.NewService(newPRService(reviews)),
-			application.NewService(&SetupService{dir: dir, plans: newPlans[*connect.Plan]()}),
+			application.NewService(prs),
+			application.NewService(&SetupService{dir: dir, terminals: terminals, plans: newPlans[*connect.Plan]()}),
 			application.NewService(&watcher{dir: dir}),
-			application.NewService(newUpdateService()),
+			application.NewService(newUpdateService(terminals)),
+			application.NewService(terminals),
+			application.NewService(newTicketService(terminals, reviews.focus)),
+			application.NewService(pages),
 		}, debugServices...),
-		Assets: application.AssetOptions{Handler: mux},
+		ShouldQuit: terminals.mayQuit,
+		Assets:     application.AssetOptions{Handler: mux, Middleware: ownPagesOnly},
 		Mac: application.MacOptions{
+			ActivationPolicy: policy,
 			ApplicationShouldTerminateAfterLastWindowClosed: true,
 		},
 	})
@@ -87,6 +115,7 @@ func main() {
 		Height:    820,
 		MinWidth:  720,
 		MinHeight: 480,
+		Hidden:    inBackground,
 		Mac: application.MacWindow{
 			InvisibleTitleBarHeight: 40,
 			TitleBar:                application.MacTitleBarHiddenInset,
@@ -94,8 +123,18 @@ func main() {
 		URL: "/",
 	})
 
+	app.HandleStream("terminal", terminals.serve)
+	reviews.win.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
+		if !terminals.mayQuit() {
+			e.Cancel()
+		}
+	})
+
 	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
 		keepRunningWhenHidden(reviews.win)
+		if inBackground && debugShowBehind != nil {
+			debugShowBehind(reviews.win)
+		}
 	})
 
 	if err := app.Run(); err != nil {

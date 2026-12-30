@@ -40,6 +40,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/u
 import { CodeDiff, type NewCodeComment } from "@/components/code-diff";
 import { agentLabel, ReviewPanel } from "@/components/review-panel";
 import { PreviewButton } from "@/components/preview-button";
+import { FinishedReviewDot } from "@/components/finished-review-dot";
 import { AgentReviewPanel } from "@/components/agent-review-panel";
 import { A11yIndicator, clearCodeChecks, CodeA11yList, useCodeA11y } from "@/components/code-a11y";
 import { clearJobs } from "@/lib/a11y-jobs";
@@ -63,6 +64,7 @@ import {
 import { reanchor } from "@/lib/code-anchor";
 import { codeTree } from "@/lib/code-tree";
 import type { TreeNode } from "@/lib/tree";
+import { useTargets } from "@/lib/use-targets";
 import { useReview } from "@/lib/use-review";
 import { cn } from "@/lib/utils";
 import { WorkerPoolContextProvider } from "@pierre/diffs/react";
@@ -78,27 +80,31 @@ const statusLetter: Record<string, [string, string]> = {
 
 const sectionId = (path: string) => "file-" + encodeURIComponent(path);
 
-export function CodeReviewView({ root }: { root: string }) {
+/** showReview opens the agent review: a new number does it again. */
+export function CodeReviewView({ root, unread, showReview }: { root: string; unread: boolean; showReview?: number }) {
   return (
     <WorkerPoolContextProvider poolOptions={diffPool} highlighterOptions={diffHighlighter}>
-      <ReviewBody root={root} />
+      <ReviewBody root={root} unread={unread} showReview={showReview} />
     </WorkerPoolContextProvider>
   );
 }
 
-function ReviewBody({ root }: { root: string }) {
+function ReviewBody({ root, unread, showReview }: { root: string; unread: boolean; showReview?: number }) {
   const [session, setSession] = useState<CodeSession | null>(null);
   const [error, setError] = useState("");
   const [review, setReview] = useState<Review | null>(null);
   const [pr, setPR] = useState<PRInfo | null>(null);
   const [prError, setPRError] = useState("");
   const [showThreads, setShowThreads] = useState(true);
-  const [targets, setTargets] = useState<Target[]>([]);
+  const targets = useTargets(root);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [viewed, setViewed] = useState<Set<string>>(new Set());
   const [treeOpen, setTreeOpen] = useState(true);
   const [drawer, setDrawer] = useState(false);
   const [agentOpen, setAgentOpen] = useState(false);
+  useEffect(() => {
+    if (showReview) setAgentOpen(true);
+  }, [showReview]);
   const [current, setCurrent] = useState<string | null>(null);
   const jumping = useRef<(() => void) | null>(null);
   useEffect(() => () => jumping.current?.(), []);
@@ -141,7 +147,6 @@ function ReviewBody({ root }: { root: string }) {
     CodeReviewService.PullRequest(root)
       .then((p) => setPR(p ?? null))
       .catch((err) => setPRError(errorMessage(err)));
-    ReviewService.Targets().then((t) => setTargets(t ?? []));
   }, [root, load]);
 
   useEffect(() => {
@@ -436,6 +441,7 @@ function ReviewBody({ root }: { root: string }) {
             <Button variant={agentOpen ? "secondary" : "ghost"} size="sm" onClick={() => setAgentOpen((o) => !o)}>
               <AgentIcon />
               Agent review
+              {unread && !agentOpen && <FinishedReviewDot />}
             </Button>
           )}
           {!session.folder && pr?.feedback && (pr.feedback.threads?.length ?? 0) > 0 && (

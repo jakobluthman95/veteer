@@ -29,6 +29,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { FinishedReviewDot } from "@/components/finished-review-dot";
 import { errorMessage, GitHubState, PRService, type Imported, type RequestView } from "@/lib/api";
 import { prOpenEvent, useReviewRequests } from "@/lib/use-review-requests";
 import { relativeTime } from "@/lib/format";
@@ -40,10 +41,12 @@ const keyOf = (repo: string, n: number) => `${repo.toLowerCase()}#${n}`;
 
 export function ReviewRequests({
   activeRoot,
+  unreadReviews,
   onOpen,
   onOpenSettings,
 }: {
   activeRoot: string | null;
+  unreadReviews: string[];
   onOpen: (root: string) => void;
   onOpenSettings: () => void;
 }) {
@@ -187,6 +190,7 @@ export function ReviewRequests({
                       {unopened(item) && <span className="bg-primary size-2 shrink-0 rounded-full" />}
                       <span className={cn("truncate", unopened(item) && "font-semibold")}>{item.title}</span>
                       {unopened(item) && <span className="sr-only">, not opened yet</span>}
+                      {item.imported && unreadReviews.includes(item.imported.worktree) && <FinishedReviewDot />}
                     </span>
                     <span className="text-muted-foreground truncate text-xs">
                       {item.repo.split("/")[1]}#{item.number} · {item.author} → {item.base}

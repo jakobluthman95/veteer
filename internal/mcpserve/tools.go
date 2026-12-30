@@ -136,6 +136,7 @@ func (s *Server) register(srv *mcp.Server) {
 	}, learn(s, s.openInApp))
 	s.registerDocTools(srv)
 	s.registerBoardTools(srv)
+	s.registerBrowserTools(srv)
 	s.registerPRTools(srv)
 }
 

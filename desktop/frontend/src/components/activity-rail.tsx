@@ -1,18 +1,22 @@
 import type { ComponentType } from "react";
 import {
+  BrowserIcon,
   CodeReviewIcon,
   DocsIcon,
   HelpIcon,
   PlanIcon,
   SettingsIcon,
   SetupIcon,
+  TerminalIcon,
+  TicketsIcon,
   WhiteboardIcon,
 } from "@/components/icons";
 import { preloadExcalidraw } from "@/lib/excalidraw";
+import { draggedItem } from "@/lib/terminal-context";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
-export type Section = "docs" | "reviews" | "code" | "boards";
+export type Section = "docs" | "reviews" | "code" | "boards" | "terminal" | "tickets" | "browser";
 
 export const sections: {
   id: Section;
@@ -25,11 +29,16 @@ export const sections: {
   { id: "reviews", label: "Plan review", hint: "Plans and docs from your agents", icon: PlanIcon, key: "⌘2" },
   { id: "code", label: "Code review", hint: "Changes in your projects", icon: CodeReviewIcon, key: "⌘3" },
   { id: "boards", label: "Whiteboards", hint: "Drawings for you and your agents", icon: WhiteboardIcon, key: "⌘4" },
+  { id: "terminal", label: "Terminal", icon: TerminalIcon, key: "⌘5" },
+  { id: "tickets", label: "Tickets", hint: "Your tickets and boards in Jira", icon: TicketsIcon, key: "⌘6" },
+  { id: "browser", label: "Browser", hint: "Look at your projects as they run", icon: BrowserIcon, key: "⌘7" },
 ];
 
 type Props = {
   section: Section;
   onSection: (s: Section) => void;
+  /** Shows the terminal, with the sidebar as it is, for something dragged to it. */
+  onDragToTerminal: () => void;
   badges: Partial<Record<Section, number>>;
   badgeNotes?: Partial<Record<Section, string[]>>;
   page: "help" | "setup" | "settings" | null;
@@ -37,7 +46,7 @@ type Props = {
   onOpenPage: (page: "help" | "setup" | "settings") => void;
 };
 
-export function ActivityRail({ section, onSection, badges, badgeNotes, page, setupProblems, onOpenPage }: Props) {
+export function ActivityRail({ section, onSection, onDragToTerminal, badges, badgeNotes, page, setupProblems, onOpenPage }: Props) {
   return (
     <nav
       aria-label="Sections"
@@ -52,6 +61,7 @@ export function ActivityRail({ section, onSection, badges, badgeNotes, page, set
           notes={badgeNotes?.[s.id]}
           onClick={() => onSection(s.id)}
           onHover={s.id === "boards" ? preloadExcalidraw : undefined}
+          onDragEnter={s.id === "terminal" ? () => draggedItem.get() && onDragToTerminal() : undefined}
         >
           <s.icon className="size-5" />
         </RailButton>
@@ -79,6 +89,7 @@ function RailButton({
   dot,
   onClick,
   onHover,
+  onDragEnter,
   children,
 }: {
   label: string;
@@ -88,6 +99,7 @@ function RailButton({
   dot?: boolean;
   onClick: () => void;
   onHover?: () => void;
+  onDragEnter?: () => void;
   children: React.ReactNode;
 }) {
   return (
@@ -98,6 +110,7 @@ function RailButton({
           onClick={onClick}
           onPointerEnter={onHover}
           onFocus={onHover}
+          onDragEnter={onDragEnter}
           aria-label={[label, ...(notes ?? [])].join(", ")}
           aria-current={active ? "page" : undefined}
           className={cn(

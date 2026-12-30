@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"strconv"
 	"sync"
 	"time"
@@ -21,6 +22,7 @@ import (
 const EventDebugEval = "debug:eval"
 
 func init() {
+	inBackground = os.Getenv("DGM_BACKGROUND") != ""
 	application.RegisterEvent[DebugEval](EventDebugEval)
 	b := &DebugService{waiting: map[string]chan DebugResult{}}
 	debugServices = append(debugServices, application.NewService(b))
@@ -79,6 +81,28 @@ func (b *DebugService) Log(level, text string) {
 func (b *DebugService) routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /debug/eval", b.handleEval)
 	mux.HandleFunc("GET /debug/logs", b.handleLogs)
+	mux.HandleFunc("GET /debug/shot", b.handleShot)
+}
+
+// handleShot gives a picture of the page, wherever its window is.
+func (b *DebugService) handleShot(w http.ResponseWriter, _ *http.Request) {
+	app := application.Get()
+	if app == nil || debugSnapshot == nil {
+		http.Error(w, "no pictures here", http.StatusServiceUnavailable)
+		return
+	}
+	win, ok := firstWindow(app)
+	if !ok {
+		http.Error(w, "no window", http.StatusServiceUnavailable)
+		return
+	}
+	png, err := debugSnapshot(win)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "image/png")
+	_, _ = w.Write(png)
 }
 
 func (b *DebugService) handleEval(w http.ResponseWriter, req *http.Request) {
@@ -128,4 +152,13 @@ func (b *DebugService) handleLogs(w http.ResponseWriter, req *http.Request) {
 	b.mu.Unlock()
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(out)
+}
+
+func firstWindow(app *application.App) (*application.WebviewWindow, bool) {
+	for _, w := range app.Window.GetAll() {
+		if win, ok := w.(*application.WebviewWindow); ok {
+			return win, true
+		}
+	}
+	return nil, false
 }

@@ -62,11 +62,13 @@ type Props = {
 export function ReviewPanel(props: Props) {
   const { review, comments, note, missing, activeId, targets, previous, busy } = props;
   const [mode, setMode] = useState("default");
-  const [target, setTarget] = useState(anyAgent);
+  const [picked, setPicked] = useState<string | null>(null);
   const open = review.decision === Decision.Open;
   const waiting = open && review.origin === Origin.FromAgent;
   const isPlan = review.kind === Kind.Plan;
   const hasFeedback = comments.length > 0 || note.trim() !== "";
+  const here = review.repo ? targets.find((t) => t.terminal && (t.dir === review.repo || t.dir.startsWith(review.repo + "/"))) : undefined;
+  const target = picked && targets.some((t) => (t.id || anyAgent) === picked) ? picked : (here?.id ?? anyAgent);
   const chosen = targets.find((t) => (t.id || anyAgent) === target);
 
   function edit(id: string, body: string, attachments: Attachment[]) {
@@ -212,7 +214,7 @@ export function ReviewPanel(props: Props) {
         {open && review.origin === Origin.FromApp && (
           <div className="grid gap-1.5">
             <Label className="text-muted-foreground text-xs font-normal">Send to</Label>
-            <Select value={target} onValueChange={setTarget}>
+            <Select value={target} onValueChange={setPicked}>
               <SelectTrigger className="w-full">
                 <SelectValue>{chosen && <TargetName target={chosen} />}</SelectValue>
               </SelectTrigger>
