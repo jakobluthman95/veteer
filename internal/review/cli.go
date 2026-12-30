@@ -10,39 +10,39 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/agents"
-	"github.com/jakobluthman95/dogumentor/internal/codereview"
-	"github.com/jakobluthman95/dogumentor/internal/docs"
+	"github.com/jakobluthman95/veteer/internal/agents"
+	"github.com/jakobluthman95/veteer/internal/codereview"
+	"github.com/jakobluthman95/veteer/internal/docs"
 )
 
 const usage = `Usage:
-  dgm review <doc>               open a doc for review in the desktop app and wait;
+  vtr review <doc>               open a doc for review in the desktop app and wait;
                                  prints the feedback
-  dgm review plan <file|->       open a plan (Markdown) for review and wait; prints
+  vtr review plan <file|->       open a plan (Markdown) for review and wait; prints
                                  the decision and feedback
-  dgm review code [--repo <dir>] [--base <ref>]
+  vtr review code [--repo <dir>] [--base <ref>]
                                  open the changes in a repo (against its base branch)
                                  for code review and wait; prints the feedback. A folder
                                  that isn't a git repo is compared with its snapshot
-  dgm review code --snapshot [--repo <dir>]
+  vtr review code --snapshot [--repo <dir>]
                                  save a plain folder's files as that snapshot
-  dgm review inbox               print reviews sent from the app and mark them delivered
-  dgm review watch [--session <id>]
+  vtr review inbox               print reviews sent from the app and mark them delivered
+  vtr review watch [--session <id>]
                                  wait until a review is sent to this session (or to any
                                  agent), print it and exit; run it in the background to
                                  be woken when one arrives
-  dgm review show <id>           print one review's feedback (read-only)
-  dgm review status              show whether the app runs and how many reviews wait
+  vtr review show <id>           print one review's feedback (read-only)
+  vtr review status              show whether the app runs and how many reviews wait
 
-Agents with Dogumentor's hooks (dgm connect <agent> sets them up):
-  dgm review plans <app|editor> [--agent <id>] [--session <id>]
+Agents with Veteer's hooks (vtr connect <agent> sets them up):
+  vtr review plans <app|editor> [--agent <id>] [--session <id>]
                                  where plans show: for this session when the agent
                                  tells commands its session, else for the agent
-  dgm review hook <plan|prompt|session> [--agent <id>]
+  vtr review hook <plan|prompt|session> [--agent <id>]
                                  hook entry points (read the agent's hook JSON on stdin;
                                  without --agent, hooks set up before agents were named)
 
-Agents with MCP use dgm mcp instead (see dgm mcp --help).`
+Agents with MCP use vtr mcp instead (see vtr mcp --help).`
 
 func Run(dir string, args []string) error {
 	if len(args) == 0 || args[0] == "-h" || args[0] == "--help" {
@@ -65,21 +65,21 @@ func Run(dir string, args []string) error {
 		return watchCmd(dir, *session, 2*time.Second, os.Stdout)
 	case "show":
 		if len(args) != 2 {
-			return errors.New("usage: dgm review show <id>")
+			return errors.New("usage: vtr review show <id>")
 		}
 		return showCmd(dir, args[1])
 	case "code":
 		return codeCmd(dir, args[1:])
 	case "plan":
 		if len(args) != 2 {
-			return errors.New("usage: dgm review plan <file|->")
+			return errors.New("usage: vtr review plan <file|->")
 		}
 		return planCmd(dir, args[1])
 	case "hook":
 		fs := flag.NewFlagSet("review hook", flag.ContinueOnError)
 		agent := fs.String("agent", "claude-code", "the agent calling the hook")
 		if len(args) < 2 {
-			return errors.New("usage: dgm review hook <plan|prompt|session> [--agent <id>]")
+			return errors.New("usage: vtr review hook <plan|prompt|session|status> [--agent <id>]")
 		}
 		if err := fs.Parse(args[2:]); err != nil {
 			return err
@@ -87,7 +87,7 @@ func Run(dir string, args []string) error {
 		return RunHook(dir, *agent, args[1], os.Stdin, os.Stdout, time.Now())
 	}
 	if len(args) != 1 {
-		return errors.New("usage: dgm review <doc>")
+		return errors.New("usage: vtr review <doc>")
 	}
 	return docCmd(dir, args[0])
 }
@@ -107,7 +107,7 @@ func plansCmd(dir string, args []string) error {
 		where = fs.Arg(0)
 	}
 	if where != PlansInApp && where != PlansInEditor {
-		return errors.New("usage: dgm review plans <app|editor> [--agent <id>] [--session <id>]")
+		return errors.New("usage: vtr review plans <app|editor> [--agent <id>] [--session <id>]")
 	}
 	id := *session
 	if id == "" && *agent == "" {
@@ -120,15 +120,15 @@ func plansCmd(dir string, args []string) error {
 		}
 		if !HasHook(*agent, HookPlan) {
 			return fmt.Errorf("%s has no plan hook, so its plans can't open in the app by themselves; "+
-				"the agent sends them with review_plan (MCP) or dgm review plan instead", agentsLabel(*agent))
+				"the agent sends them with review_plan (MCP) or vtr review plan instead", agentsLabel(*agent))
 		}
 		if err := SetAgentPlans(dir, *agent, where); err != nil {
 			return err
 		}
 		if where == PlansInApp {
-			fmt.Printf("Plans from %s open in the Dogumentor app.\n", agentsLabel(*agent))
+			fmt.Printf("Plans from %s open in the Veteer app.\n", agentsLabel(*agent))
 			if err := EnsureApp(dir); err != nil {
-				fmt.Fprintln(os.Stderr, "dgm:", err, "- plans will show in the agent until it runs.")
+				fmt.Fprintln(os.Stderr, "vtr:", err, "- plans will show in the agent until it runs.")
 			}
 		} else {
 			fmt.Printf("Plans from %s show in the agent.\n", agentsLabel(*agent))
@@ -146,9 +146,9 @@ func plansCmd(dir string, args []string) error {
 		return err
 	}
 	if where == PlansInApp {
-		fmt.Println("Plans in this session open in the Dogumentor app.")
+		fmt.Println("Plans in this session open in the Veteer app.")
 		if err := EnsureApp(dir); err != nil {
-			fmt.Fprintln(os.Stderr, "dgm:", err, "- plans will show in the editor until it runs.")
+			fmt.Fprintln(os.Stderr, "vtr:", err, "- plans will show in the editor until it runs.")
 		}
 	} else {
 		fmt.Println("Plans in this session show in the editor.")
@@ -226,7 +226,7 @@ func docCmd(dir, arg string) error {
 		Client:  shellClient(),
 		Cwd:     cwd,
 	}
-	fmt.Fprintf(os.Stderr, "Waiting for the user's review of %s in the Dogumentor desktop app…\n", r.Rel)
+	fmt.Fprintf(os.Stderr, "Waiting for the user's review of %s in the Veteer desktop app…\n", r.Rel)
 	out, err := Request(dir, r)
 	if err != nil {
 		return err
@@ -260,7 +260,7 @@ func planCmd(dir, arg string) error {
 		Round:   1,
 	}
 	LinkPlan(dir, r, time.Now())
-	fmt.Fprintln(os.Stderr, "Waiting for the user's review of the plan in the Dogumentor desktop app…")
+	fmt.Fprintln(os.Stderr, "Waiting for the user's review of the plan in the Veteer desktop app…")
 	out, err := Request(dir, r)
 	if err != nil {
 		return err
@@ -324,7 +324,7 @@ func codeCmd(dir string, args []string) error {
 	r.Session = shellSession()
 	r.Client = shellClient()
 	LinkRound(dir, r)
-	fmt.Fprintf(os.Stderr, "Waiting for the user's code review of %s (against %s) in the Dogumentor app…\n", r.Title, r.Base)
+	fmt.Fprintf(os.Stderr, "Waiting for the user's code review of %s (against %s) in the Veteer app…\n", r.Title, r.Base)
 	out, err := Request(dir, r)
 	if err != nil {
 		return err

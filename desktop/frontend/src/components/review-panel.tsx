@@ -1,5 +1,16 @@
 import { useState } from "react";
-import { Check, ChevronRight, Copy, History, Loader2, MessageSquare, Pencil, Send, Trash2, X } from "lucide-react";
+import {
+  CheckIcon,
+  ChevronRightIcon,
+  CommentIcon,
+  CopyIcon,
+  CrossIcon,
+  DeleteIcon,
+  EditIcon,
+  HistoryIcon,
+  LoadingIcon,
+  SendIcon,
+} from "@/components/icons";
 import { TargetName, TargetOptions } from "@/components/target-options";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -51,11 +62,13 @@ type Props = {
 export function ReviewPanel(props: Props) {
   const { review, comments, note, missing, activeId, targets, previous, busy } = props;
   const [mode, setMode] = useState("default");
-  const [target, setTarget] = useState(anyAgent);
+  const [picked, setPicked] = useState<string | null>(null);
   const open = review.decision === Decision.Open;
   const waiting = open && review.origin === Origin.FromAgent;
   const isPlan = review.kind === Kind.Plan;
   const hasFeedback = comments.length > 0 || note.trim() !== "";
+  const here = review.repo ? targets.find((t) => t.terminal && (t.dir === review.repo || t.dir.startsWith(review.repo + "/"))) : undefined;
+  const target = picked && targets.some((t) => (t.id || anyAgent) === picked) ? picked : (here?.id ?? anyAgent);
   const chosen = targets.find((t) => (t.id || anyAgent) === target);
 
   function edit(id: string, body: string, attachments: Attachment[]) {
@@ -84,12 +97,12 @@ export function ReviewPanel(props: Props) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-12 shrink-0 items-center gap-2 border-b px-4 text-sm font-medium">
-        <MessageSquare className="size-4" />
+        <CommentIcon className="size-4" />
         {isPlan ? "Plan review" : "Review"}
         <StatusBadge review={review} />
         {!isPlan && (
           <Button variant="ghost" size="icon-sm" className="ml-auto" onClick={props.onClose} aria-label={props.closeLabel ?? "Leave review mode"} title={props.closeLabel ?? "Leave review mode"}>
-            <X />
+            <CrossIcon />
           </Button>
         )}
       </div>
@@ -105,7 +118,7 @@ export function ReviewPanel(props: Props) {
           <Empty className="py-10">
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <MessageSquare />
+                <CommentIcon />
               </EmptyMedia>
               <EmptyTitle>No comments yet</EmptyTitle>
               <EmptyDescription>
@@ -122,7 +135,7 @@ export function ReviewPanel(props: Props) {
             <span className="font-medium">Comments ({comments.length})</span>
             {open && (
               <Button variant="ghost" size="sm" className="text-muted-foreground ml-auto h-7 text-xs" onClick={() => setConfirmAll(true)}>
-                <Trash2 />
+                <DeleteIcon />
                 Remove all
               </Button>
             )}
@@ -201,7 +214,7 @@ export function ReviewPanel(props: Props) {
         {open && review.origin === Origin.FromApp && (
           <div className="grid gap-1.5">
             <Label className="text-muted-foreground text-xs font-normal">Send to</Label>
-            <Select value={target} onValueChange={setTarget}>
+            <Select value={target} onValueChange={setPicked}>
               <SelectTrigger className="w-full">
                 <SelectValue>{chosen && <TargetName target={chosen} />}</SelectValue>
               </SelectTrigger>
@@ -218,11 +231,11 @@ export function ReviewPanel(props: Props) {
             {review.origin === Origin.FromApp ? (
               <>
                 <Button variant="ghost" size="sm" className="mr-auto" onClick={props.onDiscard} disabled={busy}>
-                  <Trash2 />
+                  <DeleteIcon />
                   Discard
                 </Button>
                 <Button variant="outline" size="sm" onClick={props.onCopy} disabled={!hasFeedback}>
-                  <Copy />
+                  <CopyIcon />
                   Copy
                 </Button>
                 <Button
@@ -230,7 +243,7 @@ export function ReviewPanel(props: Props) {
                   disabled={!hasFeedback || busy}
                   onClick={() => props.onSubmit(Decision.Changes, "", target === anyAgent ? "" : target)}
                 >
-                  {busy ? <Loader2 className="animate-spin" /> : <Send />}
+                  {busy ? <LoadingIcon className="animate-spin" /> : <SendIcon />}
                   Request changes
                 </Button>
               </>
@@ -251,7 +264,7 @@ export function ReviewPanel(props: Props) {
                   disabled={busy}
                   onClick={() => props.onSubmit(Decision.Approved, isPlan ? mode : "", "")}
                 >
-                  <Check />
+                  <CheckIcon />
                   {isPlan ? "Approve" : "Looks good"}
                 </Button>
                 <Button
@@ -260,7 +273,7 @@ export function ReviewPanel(props: Props) {
                   disabled={!hasFeedback || busy}
                   onClick={() => props.onSubmit(Decision.Changes, "", "")}
                 >
-                  {busy ? <Loader2 className="animate-spin" /> : <Send />}
+                  {busy ? <LoadingIcon className="animate-spin" /> : <SendIcon />}
                   Request changes
                 </Button>
               </>
@@ -277,8 +290,8 @@ function PreviousComments({ previous, onFocusQuote }: { previous: PreviousRound;
   return (
     <Collapsible className="group/prev border-t px-3 py-2">
       <CollapsibleTrigger className="text-muted-foreground hover:text-foreground flex w-full items-center gap-2 py-1 text-xs font-medium">
-        <ChevronRight className="size-3.5 transition-transform group-data-[state=open]/prev:rotate-90" />
-        <History className="size-3.5" />
+        <ChevronRightIcon className="size-3.5 transition-transform group-data-[state=open]/prev:rotate-90" />
+        <HistoryIcon className="size-3.5" />
         Your comments on round {previous.round}
         <span className="ml-auto font-normal">
           {changed}/{previous.comments.length} passages changed
@@ -289,6 +302,7 @@ function PreviousComments({ previous, onFocusQuote }: { previous: PreviousRound;
           {previous.comments.map(({ comment, found }) => (
             <li key={comment.id} className="min-w-0">
               <button
+                data-slot="card"
                 type="button"
                 disabled={!found}
                 onClick={() => onFocusQuote?.(comment.quote)}
@@ -343,6 +357,8 @@ function CommentCard({
 
   return (
     <li
+      data-slot="card"
+      data-active={active}
       className={cn(
         "grid min-w-0 grid-cols-1 gap-2 rounded-lg border p-3 text-sm transition-colors",
         active ? "border-highlight bg-highlight/10" : "hover:bg-accent/50",
@@ -421,10 +437,10 @@ function CommentCard({
           {editable && (
             <>
               <Button variant="ghost" size="icon-xs" onClick={() => setEditing(true)} aria-label="Edit comment">
-                <Pencil />
+                <EditIcon />
               </Button>
               <Button variant="ghost" size="icon-xs" onClick={onRemove} aria-label="Delete comment">
-                <Trash2 />
+                <DeleteIcon />
               </Button>
             </>
           )}

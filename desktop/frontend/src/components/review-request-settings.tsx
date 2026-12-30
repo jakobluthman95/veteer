@@ -1,6 +1,13 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { BellRing, FilePen, Loader2, Plus, RotateCcw, Trash2 } from "lucide-react";
+import {
+  AddIcon,
+  DeleteIcon,
+  EditGuideIcon,
+  LoadingIcon,
+  NotificationIcon,
+  ResetIcon,
+} from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -47,7 +54,7 @@ export function ReviewRequestSettings() {
         })),
       });
       setDirty(false);
-      toast.success("Saved. Dogumentor checks for review requests now.");
+      toast.success("Saved. Veteer checks for review requests now.");
     } catch (err) {
       toast.error(errorMessage(err));
     } finally {
@@ -55,7 +62,7 @@ export function ReviewRequestSettings() {
     }
   }
 
-  if (!rows) return <Loader2 className="text-muted-foreground animate-spin" />;
+  if (!rows) return <LoadingIcon className="text-muted-foreground animate-spin" />;
   const listed = new Set(rows.map((r) => r.repo.toLowerCase()));
   const unused = suggestions.filter((s) => !listed.has(s.toLowerCase()));
 
@@ -64,7 +71,7 @@ export function ReviewRequestSettings() {
       <div className="grid gap-1">
         <h2 className="text-base font-semibold">Review requests</h2>
         <p className="text-muted-foreground">
-          Dogumentor checks GitHub for pull requests that ask you for a review, only in the repos below and only for
+          Veteer checks GitHub for pull requests that ask you for a review, only in the repos below and only for
           the branches they&apos;re to be merged into. New ones show under Code review and as a desktop notification.
         </p>
       </div>
@@ -92,18 +99,18 @@ export function ReviewRequestSettings() {
               onChange={(e) => edit(rows.map((x, j) => (j === i ? { ...x, bases: e.target.value } : x)))}
             />
             <Button variant="ghost" size="icon-sm" aria-label="Remove" onClick={() => edit(rows.filter((_, j) => j !== i))}>
-              <Trash2 />
+              <DeleteIcon />
             </Button>
           </div>
         ))}
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" onClick={() => edit([...rows, { repo: "", bases: "" }])}>
-            <Plus />
+            <AddIcon />
             Add a repo
           </Button>
           {unused.map((s) => (
             <Button key={s} variant="ghost" size="sm" className="text-muted-foreground" onClick={() => edit([...rows, { repo: s, bases: "" }])}>
-              <Plus />
+              <AddIcon />
               {s}
             </Button>
           ))}
@@ -145,14 +152,14 @@ export function ReviewRequestSettings() {
           size="sm"
           onClick={() => PRService.TestNotification().catch((err) => toast.error(errorMessage(err)))}
         >
-          <BellRing />
+          <NotificationIcon />
           Send a test
         </Button>
       </div>
 
       <div>
         <Button onClick={save} disabled={!dirty || saving}>
-          {saving && <Loader2 className="animate-spin" />}
+          {saving && <LoadingIcon className="animate-spin" />}
           Save
         </Button>
       </div>
@@ -180,9 +187,9 @@ function ReviewGuideSettings() {
             They get <b className="text-foreground">your own copy</b> at <code className="break-all">{guide.path}</code>.
           </>
         ) : (
-          "They get the guide that comes with Dogumentor."
+          "They get the guide that comes with Veteer."
         )}{" "}
-        The verdict&apos;s format is checked by Dogumentor, so keep the field names the same when you edit it.
+        The verdict&apos;s format is checked by Veteer, so keep the field names the same when you edit it.
       </p>
       <div className="flex gap-2">
         <Button
@@ -190,7 +197,7 @@ function ReviewGuideSettings() {
           size="sm"
           onClick={() => PRService.CustomizeGuide().then(load, (err) => toast.error(errorMessage(err)))}
         >
-          <FilePen />
+          <EditGuideIcon />
           {guide?.custom ? "Edit your guide" : "Customize the guide"}
         </Button>
         {guide?.custom && (
@@ -204,7 +211,7 @@ function ReviewGuideSettings() {
               }, (err) => toast.error(errorMessage(err)))
             }
           >
-            <RotateCcw />
+            <ResetIcon />
             Use the bundled guide
           </Button>
         )}

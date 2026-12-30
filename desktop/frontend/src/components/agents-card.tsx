@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { ChevronRight, Loader2, Plug, RefreshCw, ShieldAlert, Unplug } from "lucide-react";
+import {
+  ApprovalIcon,
+  ChevronRightIcon,
+  ConnectIcon,
+  DisconnectIcon,
+  LoadingIcon,
+  RefreshIcon,
+} from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -120,18 +127,18 @@ export function AgentsCard({ onChanged, compact = false }: { onChanged?: () => v
             onClick={() => preview(a.id, true)}
             aria-label={`Disconnect ${a.label}`}
           >
-            {busy === a.id ? <Loader2 className="animate-spin" /> : <Unplug />}
+            {busy === a.id ? <LoadingIcon className="animate-spin" /> : <DisconnectIcon />}
           </Button>
         ) : (
           <Button variant="outline" size="sm" disabled={busy !== null} onClick={() => preview(a.id)}>
-            {busy === a.id ? <Loader2 className="animate-spin" /> : a.connected ? <RefreshCw /> : <Plug />}
+            {busy === a.id ? <LoadingIcon className="animate-spin" /> : a.connected ? <RefreshIcon /> : <ConnectIcon />}
             {a.connected ? "Update" : "Connect"}
           </Button>
         )}
       </div>
       {a.approve && (
-        <div role="status" className="border-warning/40 bg-warning/10 flex w-full items-start gap-2 rounded-md border px-3 py-2">
-          <ShieldAlert className="text-warning mt-0.5 size-4 shrink-0" />
+        <div data-slot="notice" role="status" className="border-warning/40 bg-warning/10 flex w-full items-start gap-2 rounded-md border px-3 py-2">
+          <ApprovalIcon className="text-warning mt-0.5 size-4 shrink-0" />
           <div className="grid gap-0.5">
             <span className="font-medium">Approve the hooks in {a.label}</span>
             <span className="text-muted-foreground">
@@ -147,22 +154,22 @@ export function AgentsCard({ onChanged, compact = false }: { onChanged?: () => v
     <div className="grid gap-3">
       {error && <p className="text-destructive text-sm">{error}</p>}
       {!agents ? (
-        <Loader2 className="text-muted-foreground animate-spin" />
+        <LoadingIcon className="text-muted-foreground animate-spin" />
       ) : (
         <>
           {found.length > 0 ? (
-            <ul className="divide-y rounded-lg border">{found.map(row)}</ul>
+            <ul data-slot="card" className="divide-y rounded-lg border">{found.map(row)}</ul>
           ) : (
             !error && <p className="text-muted-foreground text-sm">No coding agents found on this Mac yet.</p>
           )}
           {others.length > 0 && (
             <Collapsible defaultOpen={!compact && found.length === 0}>
               <CollapsibleTrigger className="text-muted-foreground hover:text-foreground group flex items-center gap-1 text-xs font-medium">
-                <ChevronRight className="size-3.5 transition-transform group-data-[state=open]:rotate-90" />
+                <ChevronRightIcon className="size-3.5 transition-transform group-data-[state=open]:rotate-90" />
                 Other agents ({others.length})
               </CollapsibleTrigger>
               <CollapsibleContent>
-                <ul className="mt-2 divide-y rounded-lg border">{others.map(row)}</ul>
+                <ul data-slot="card" className="mt-2 divide-y rounded-lg border">{others.map(row)}</ul>
               </CollapsibleContent>
             </Collapsible>
           )}
@@ -177,9 +184,9 @@ export function AgentsCard({ onChanged, compact = false }: { onChanged?: () => v
             </AlertDialogTitle>
             <AlertDialogDescription>
               {plan?.id
-                ? "Dogumentor will make these changes, and keep a backup of every file it edits."
+                ? "Veteer will make these changes, and keep a backup of every file it edits."
                 : plan?.remove
-                  ? "There's nothing from Dogumentor to remove."
+                  ? "There's nothing from Veteer to remove."
                   : "Everything that can be set up from here already is."}
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -216,7 +223,7 @@ export function AgentsCard({ onChanged, compact = false }: { onChanged?: () => v
                     apply();
                   }}
                 >
-                  {busy === "apply" && <Loader2 className="animate-spin" />}
+                  {busy === "apply" && <LoadingIcon className="animate-spin" />}
                   {plan.remove ? "Disconnect" : "Connect"}
                 </AlertDialogAction>
               </>

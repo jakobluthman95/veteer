@@ -9,9 +9,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/jakobluthman95/dogumentor/internal/agents"
-	"github.com/jakobluthman95/dogumentor/internal/review"
-	"github.com/jakobluthman95/dogumentor/internal/term"
+	"github.com/jakobluthman95/veteer/internal/agents"
+	"github.com/jakobluthman95/veteer/internal/review"
+	"github.com/jakobluthman95/veteer/internal/term"
 )
 
 // Part states.
@@ -144,18 +144,18 @@ func partState(p *Plan, part string) string {
 func joinIDs() string { return strings.Join(agents.IDs(), ", ") }
 
 const usage = `Usage:
-  dgm connect                         list agents and how far each is connected (read-only)
-  dgm connect <agent> [--yes] [--force] [--take-plan-hook]
-                                      give an agent Dogumentor's skill, MCP server and hooks;
+  vtr connect                         list agents and how far each is connected (read-only)
+  vtr connect <agent> [--yes] [--force] [--take-plan-hook]
+                                      give an agent Veteer's skill, MCP server and hooks;
                                       shows every change first and backs up files it edits
-  dgm disconnect <agent> [--yes]      remove them again (the shared skill stays)
+  vtr disconnect <agent> [--yes]      remove them again (the shared skill stays)
 
   --force           replace a customised skill or a different MCP entry
-  --take-plan-hook  let Dogumentor handle plans when another tool's plan hook is there
+  --take-plan-hook  let Veteer handle plans when another tool's plan hook is there
 
 Agents: %s`
 
-// Run is dgm connect and dgm disconnect.
+// Run is vtr connect and vtr disconnect.
 func Run(docsDir, exe string, remove bool, args []string) error {
 	fs := flag.NewFlagSet("connect", flag.ContinueOnError)
 	yes := fs.Bool("yes", false, "don't ask before writing")
@@ -179,7 +179,7 @@ func Run(docsDir, exe string, remove bool, args []string) error {
 	o := Options{Home: home, Exe: exe, DocsDir: docsDir, Force: *force, TakePlan: *take}
 	if id == "" {
 		if remove {
-			return errors.New("usage: dgm disconnect <agent>")
+			return errors.New("usage: vtr disconnect <agent>")
 		}
 		printStatuses(Statuses(o))
 		return nil
@@ -218,7 +218,7 @@ func confirmAndApply(p *Plan, yes bool) error {
 	}
 	if !p.Changes() {
 		if p.Remove {
-			fmt.Println(p.Label, "has nothing from Dogumentor to remove.")
+			fmt.Println(p.Label, "has nothing from Veteer to remove.")
 		} else {
 			fmt.Println(p.Label, "is connected; nothing to change.")
 		}
@@ -253,7 +253,7 @@ func printStatuses(list []Status) {
 		}
 	}
 	fmt.Println("\n✓ set up  ✗ missing  ↻ needs an update  ! needs your approval in the agent  ◐ partly (another tool, or plans still show in the agent)  · by hand / tool results  – not available")
-	fmt.Println("Connect one with: dgm connect <agent>. Agents not found on this Mac are hidden; dgm connect <agent> works for them too.")
+	fmt.Println("Connect one with: vtr connect <agent>. Agents not found on this Mac are hidden; vtr connect <agent> works for them too.")
 }
 
 func firstLine(s string) string {

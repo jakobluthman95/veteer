@@ -42,7 +42,7 @@ func TestLinksBetweenGuidesResolve(t *testing.T) {
 
 func TestLinksAsTopics(t *testing.T) {
 	got := linksAsTopics("See [Notion](notion.md#databases) and [docs](https://x.y/a.md).")
-	if got != "See Notion (`dgm help notion`) and [docs](https://x.y/a.md)." {
+	if got != "See Notion (`vtr help notion`) and [docs](https://x.y/a.md)." {
 		t.Fatal(got)
 	}
 }

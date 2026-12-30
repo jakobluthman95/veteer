@@ -11,7 +11,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/jakobluthman95/dogumentor/internal/review"
+	"github.com/jakobluthman95/veteer/internal/review"
 )
 
 func connect(t *testing.T, dir string) (*mcp.ClientSession, *Server) {
@@ -74,7 +74,7 @@ func TestToolsAreListedWithInstructions(t *testing.T) {
 	for _, tool := range tools.Tools {
 		names = append(names, tool.Name)
 	}
-	want := "review_doc review_plan review_code wait_for_review pending_reviews find_docs read_doc"
+	want := "review_doc review_plan review_code wait_for_review pending_reviews find_docs read_doc browser_open browser_look browser_act"
 	for _, n := range strings.Fields(want) {
 		if !strings.Contains(" "+strings.Join(names, " ")+" ", " "+n+" ") {
 			t.Errorf("tool %s missing from %v", n, names)

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/gitx"
+	"github.com/jakobluthman95/veteer/internal/gitx"
 )
 
 // Where a branch stands with its agent review.
@@ -132,7 +132,7 @@ func (j *Job) ChangedSince(toReview []string) []string {
 	return out
 }
 
-// moveSnapshot keeps a file Dogumentor itself wrote (an applied suggestion,
+// moveSnapshot keeps a file Veteer itself wrote (an applied suggestion,
 // or its undo) part of the reviewed version, unless someone else changed the
 // file since the review.
 func (j *Job) moveSnapshot(file, before, after string) {
@@ -371,10 +371,10 @@ func historyMarkdown(j *Job) string {
 	}
 	group("Still open", "Check whether each of these is fixed now. If the problem is still there, report it again with the same title.",
 		func(p Past) bool { return p.Kind == "" && only[p.File] })
-	group("Open in files that haven't changed", "Dogumentor adds these to your verdict itself. Don't report them.",
+	group("Open in files that haven't changed", "Veteer adds these to your verdict itself. Don't report them.",
 		func(p Past) bool { return p.Kind == "" && !only[p.File] })
 	if len(j.Checks) > 0 {
-		b.WriteString("## Already waiting for a person to check\n\nDogumentor keeps showing these. Don't repeat them in the verdict's human checks.\n\n")
+		b.WriteString("## Already waiting for a person to check\n\nVeteer keeps showing these. Don't repeat them in the verdict's human checks.\n\n")
 		for _, c := range j.Checks {
 			b.WriteString("- " + oneLine(c.Text) + "\n")
 		}

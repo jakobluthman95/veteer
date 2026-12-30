@@ -1,5 +1,5 @@
 import { createApp, defineComponent, h, reactive } from "vue";
-import { samples, withTypes } from "virtual:dgm-adapter-common";
+import { samples, withTypes } from "virtual:vtr-adapter-common";
 
 export { withTypes };
 
@@ -60,7 +60,7 @@ export function propsState(schema, report, initial) {
 export async function mount(el, Comp, setup, report, hints) {
   const schema = withTypes(describe(Comp), hints, false);
   const { props, listeners, setProps } = propsState(schema, report, setup.props);
-  const Root = defineComponent({ name: "DogumentorPreview", setup: () => () => h(Comp, { ...listeners, ...props }) });
+  const Root = defineComponent({ name: "VeteerPreview", setup: () => () => h(Comp, { ...listeners, ...props }) });
   const app = createApp(Root);
   app.config.errorHandler = (e) => report("error", e);
   app.config.warnHandler = () => {};

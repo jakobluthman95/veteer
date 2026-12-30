@@ -9,9 +9,9 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
-	"github.com/jakobluthman95/dogumentor/internal/board"
-	"github.com/jakobluthman95/dogumentor/internal/docs"
-	"github.com/jakobluthman95/dogumentor/internal/review"
+	"github.com/jakobluthman95/veteer/internal/board"
+	"github.com/jakobluthman95/veteer/internal/docs"
+	"github.com/jakobluthman95/veteer/internal/review"
 )
 
 // EventOpen asks the frontend to show a doc or a board an agent opened.

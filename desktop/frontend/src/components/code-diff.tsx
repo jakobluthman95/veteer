@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MultiFileDiff, type DiffLineAnnotation, type FileDiffOptions, type SelectedLineRange } from "@pierre/diffs/react";
 import { useTheme } from "next-themes";
-import { ExternalLink, Trash2 } from "lucide-react";
+import { DeleteIcon, OpenExternalIcon } from "@/components/icons";
 import { Browser } from "@wailsio/runtime";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -47,13 +47,19 @@ type Props = {
   reviewId?: string;
   resolveReview?: () => Promise<string | null>;
   onHeight?: (h: number) => void;
+  /** What saving a comment is called; "Add comment" by default. */
+  action?: string;
+  /** Hears when a comment is being written, so the code can stay as it is meanwhile. */
+  onDrafting?: (drafting: boolean) => void;
+  /** Lines of the new version to point out, while no comment is active. */
+  spot?: { start: number; end: number };
 };
 
 const sideOf = (s: string | undefined): Side => (s === "deletions" ? "old" : "new");
 const libSide = (s: Side) => (s === "old" ? "deletions" : "additions");
 
 export function commentAnchorId(id: string) {
-  return "dgm-comment-" + id;
+  return "vtr-comment-" + id;
 }
 
 export function CodeDiff(props: Props) {
@@ -64,6 +70,9 @@ export function CodeDiff(props: Props) {
   propsRef.current = props;
 
   useEffect(() => setDraft(null), [props.original, props.modified]);
+
+  const drafting = draft !== null;
+  useEffect(() => propsRef.current.onDrafting?.(drafting), [drafting]);
 
   useEffect(() => {
     const el = wrapRef.current;
@@ -105,7 +114,9 @@ export function CodeDiff(props: Props) {
     ? [draft.startLine, draft.endLine, draft.side]
     : active
       ? [active.startLine!, active.endLine || active.startLine!, active.side === "old" ? "old" : "new"]
-      : null;
+      : props.spot
+        ? [props.spot.start, props.spot.end, "new"]
+        : null;
   const rangeKey = range ? range.join(":") : "";
   const selected = useMemo<SelectedLineRange | null>(
     () => (range ? { start: range[0] as number, end: range[1] as number, side: libSide(range[2] as Side) } : null),
@@ -170,6 +181,7 @@ export function CodeDiff(props: Props) {
         {item.kind === "draft" && draft && (
           <DraftZone
             lines={draft.startLine === draft.endLine ? `line ${draft.endLine}` : `lines ${draft.startLine}–${draft.endLine}`}
+            action={props.action}
             reviewId={props.reviewId}
             resolveReview={props.resolveReview}
             onCancel={() => setDraft(null)}
@@ -191,7 +203,7 @@ export function CodeDiff(props: Props) {
   }
 
   return (
-    <div ref={wrapRef} className="dgm-diff">
+    <div ref={wrapRef} className="vtr-diff">
       <MultiFileDiff<Meta, undefined>
         oldFile={oldFile}
         newFile={newFile}
@@ -222,6 +234,8 @@ function CommentZone({
   const fromGitHub = comment.author?.startsWith("github:");
   return (
     <div
+      data-slot="card"
+      data-active={active}
       className={cn(
         "bg-background max-w-3xl min-w-0 rounded-md border p-2.5 text-sm shadow-sm",
         active ? "border-highlight" : "",
@@ -242,7 +256,7 @@ function CommentZone({
             aria-label="Delete comment"
             title="Delete comment"
           >
-            <Trash2 />
+            <DeleteIcon />
           </Button>
         )}
       </div>
@@ -260,7 +274,7 @@ function CommentZone({
 
 function ThreadZone({ thread, editable, onInclude }: { thread: Thread; editable: boolean; onInclude: () => void }) {
   return (
-    <div className={cn("bg-background max-w-3xl min-w-0 rounded-md border border-dashed p-2.5 text-sm", thread.resolved && "opacity-70")}>
+    <div data-slot="card" className={cn("bg-background max-w-3xl min-w-0 rounded-md border border-dashed p-2.5 text-sm", thread.resolved && "opacity-70")}>
       <div className="text-muted-foreground mb-1.5 flex flex-wrap items-center gap-2 text-xs">
         <span className="font-medium">Pull request thread</span>
         {thread.resolved && <Badge variant="secondary">Resolved</Badge>}
@@ -280,7 +294,7 @@ function ThreadZone({ thread, editable, onInclude }: { thread: Thread; editable:
               {relativeTime(c.createdAt)}
               {c.url && (
                 <button type="button" className="hover:text-foreground" onClick={() => Browser.OpenURL(c.url)} aria-label="Open on GitHub">
-                  <ExternalLink className="size-3" />
+                  <OpenExternalIcon className="size-3" />
                 </button>
               )}
             </span>
@@ -294,12 +308,14 @@ function ThreadZone({ thread, editable, onInclude }: { thread: Thread; editable:
 
 function DraftZone({
   lines,
+  action = "Add comment",
   reviewId,
   resolveReview,
   onCancel,
   onSave,
 }: {
   lines: string;
+  action?: string;
   reviewId?: string;
   resolveReview?: () => Promise<string | null>;
   onCancel: () => void;
@@ -309,14 +325,14 @@ function DraftZone({
   const [images, setImages] = useState<Attachment[]>([]);
   const save = () => body.trim() && onSave(body.trim(), images);
   return (
-    <div className="bg-background grid max-w-3xl min-w-0 gap-2 rounded-md border p-2.5 shadow-sm">
+    <div data-slot="card" className="bg-background grid max-w-3xl min-w-0 gap-2 rounded-md border p-2.5 shadow-sm">
       <span className="text-muted-foreground text-xs">Comment on {lines}</span>
       <CommentEditor
         autoFocus
         reviewId={reviewId}
         resolveReview={resolveReview}
         value={body}
-        placeholder="What should change? Paste images here too."
+        placeholder={resolveReview || reviewId ? "What should change? Paste images here too." : "What should change?"}
         onChange={setBody}
         images={images}
         onImages={setImages}
@@ -328,7 +344,7 @@ function DraftZone({
           Cancel
         </Button>
         <Button size="sm" disabled={!body.trim()} onClick={save}>
-          Add comment
+          {action}
         </Button>
       </div>
     </div>

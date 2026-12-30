@@ -14,7 +14,7 @@ export function describePart(part: string, state: string): { tone: Tone; text: s
     case "instructions":
       return (
         {
-          ok: { tone: "ok", text: "The skill tells the agent how to use Dogumentor" },
+          ok: { tone: "ok", text: "The skill tells the agent how to use Veteer" },
           missing: { tone: "off", text: "The skill isn't installed yet" },
           update: { tone: "warn", text: "The skill is older or was changed; Connect shows the difference" },
           manual: { tone: "info", text: "Added by hand in the agent (Connect shows how)" },
@@ -23,9 +23,9 @@ export function describePart(part: string, state: string): { tone: Tone; text: s
     case "tools":
       return (
         {
-          ok: { tone: "ok", text: "Has Dogumentor's tools (reviews, finding and writing docs)" },
-          missing: { tone: "off", text: "Doesn't have Dogumentor's tools yet" },
-          update: { tone: "warn", text: "Has a different Dogumentor entry" },
+          ok: { tone: "ok", text: "Has Veteer's tools (reviews, finding and writing docs)" },
+          missing: { tone: "off", text: "Doesn't have Veteer's tools yet" },
+          update: { tone: "warn", text: "Has a different Veteer entry" },
           manual: { tone: "info", text: "Added by hand in the agent (Connect shows how)" },
         } as Record<string, { tone: Tone; text: string }>
       )[state] ?? { tone: "info", text: "Not available" };
@@ -35,7 +35,7 @@ export function describePart(part: string, state: string): { tone: Tone; text: s
           ok: { tone: "ok", text: "Plans open in this app by themselves" },
           pending: { tone: "warn", text: "Set up, but plans still show in the agent; Connect turns it on" },
           missing: { tone: "off", text: "Plans can open here by themselves once connected" },
-          other: { tone: "warn", text: "Another tool handles plans; Take over lets Dogumentor do it" },
+          other: { tone: "warn", text: "Another tool handles plans; Take over lets Veteer do it" },
           update: { tone: "warn", text: "Needs an update" },
           manual: { tone: "info", text: "Set up by hand" },
           none: { tone: "info", text: "The agent sends plans with review_plan; it has no hook to do it by itself" },
@@ -48,7 +48,7 @@ export function describePart(part: string, state: string): { tone: Tone; text: s
           missing: { tone: "off", text: "Reviews can arrive by themselves once connected" },
           update: { tone: "warn", text: "Needs an update" },
           approve: { tone: "warn", text: "Set up, but waiting for you to approve the hooks in the agent" },
-          notes: { tone: "info", text: "Reviews arrive when the agent next uses a Dogumentor tool" },
+          notes: { tone: "info", text: "Reviews arrive when the agent next uses a Veteer tool" },
         } as Record<string, { tone: Tone; text: string }>
       )[state] ?? { tone: "info", text: state };
   }

@@ -12,7 +12,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/gitx"
+	"github.com/jakobluthman95/veteer/internal/gitx"
 )
 
 var httpClient = &http.Client{Timeout: 60 * time.Second}

@@ -8,7 +8,7 @@ import (
 )
 
 // SetDocsDirSetting records the docs folder in the settings file
-// (DGM_DIR), changing only that line. An empty dir removes the setting, so
+// (VTR_DIR), changing only that line. An empty dir removes the setting, so
 // the default (~/dev/md) applies.
 func SetDocsDirSetting(dir string) error {
 	path := ConfigEnvFile()
@@ -21,15 +21,15 @@ func SetDocsDirSetting(dir string) error {
 	}
 	line := ""
 	if dir != "" {
-		line = "DGM_DIR=" + quoteEnv(dir)
+		line = "VTR_DIR=" + quoteEnv(dir)
 	}
 	lines := strings.Split(string(old), "\n")
 	done := false
 	for i, l := range lines {
-		t := strings.TrimSpace(l)
-		if strings.HasPrefix(t, "DGM_DIR=") || (!done && strings.HasPrefix(t, "# DGM_DIR=")) {
+		t := dogumentorEnvKey.ReplaceAllString(strings.TrimSpace(l), "${1}VTR_")
+		if strings.HasPrefix(t, "VTR_DIR=") || (!done && strings.HasPrefix(t, "# VTR_DIR=")) {
 			if done || line == "" {
-				if strings.HasPrefix(t, "DGM_DIR=") {
+				if strings.HasPrefix(t, "VTR_DIR=") {
 					lines[i] = "# " + t
 				}
 				continue

@@ -1,7 +1,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Browser, Events } from "@wailsio/runtime";
 import { toast } from "sonner";
-import { Bot, Camera, ChevronRight, ChevronUp, ChevronsDownUp, ChevronsUpDown, ExternalLink, FileCode2, Folder, GitPullRequest, History, Loader2, MessageSquare, PanelLeftClose, PanelLeftOpen, RefreshCw } from "lucide-react";
+import {
+  AgentIcon,
+  ChevronRightIcon,
+  ChevronUpIcon,
+  CodeFileIcon,
+  CollapseAllIcon,
+  CommentIcon,
+  ExpandAllIcon,
+  FolderIcon,
+  HideListIcon,
+  HistoryIcon,
+  LoadingIcon,
+  OpenExternalIcon,
+  PullRequestIcon,
+  RefreshIcon,
+  ShowListIcon,
+  SnapshotIcon,
+} from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -23,6 +40,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/u
 import { CodeDiff, type NewCodeComment } from "@/components/code-diff";
 import { agentLabel, ReviewPanel } from "@/components/review-panel";
 import { PreviewButton } from "@/components/preview-button";
+import { FinishedReviewDot } from "@/components/finished-review-dot";
 import { AgentReviewPanel } from "@/components/agent-review-panel";
 import { A11yIndicator, clearCodeChecks, CodeA11yList, useCodeA11y } from "@/components/code-a11y";
 import { clearJobs } from "@/lib/a11y-jobs";
@@ -46,6 +64,7 @@ import {
 import { reanchor } from "@/lib/code-anchor";
 import { codeTree } from "@/lib/code-tree";
 import type { TreeNode } from "@/lib/tree";
+import { useTargets } from "@/lib/use-targets";
 import { useReview } from "@/lib/use-review";
 import { cn } from "@/lib/utils";
 import { WorkerPoolContextProvider } from "@pierre/diffs/react";
@@ -61,27 +80,31 @@ const statusLetter: Record<string, [string, string]> = {
 
 const sectionId = (path: string) => "file-" + encodeURIComponent(path);
 
-export function CodeReviewView({ root }: { root: string }) {
+/** showReview opens the agent review: a new number does it again. */
+export function CodeReviewView({ root, unread, showReview }: { root: string; unread: boolean; showReview?: number }) {
   return (
     <WorkerPoolContextProvider poolOptions={diffPool} highlighterOptions={diffHighlighter}>
-      <ReviewBody root={root} />
+      <ReviewBody root={root} unread={unread} showReview={showReview} />
     </WorkerPoolContextProvider>
   );
 }
 
-function ReviewBody({ root }: { root: string }) {
+function ReviewBody({ root, unread, showReview }: { root: string; unread: boolean; showReview?: number }) {
   const [session, setSession] = useState<CodeSession | null>(null);
   const [error, setError] = useState("");
   const [review, setReview] = useState<Review | null>(null);
   const [pr, setPR] = useState<PRInfo | null>(null);
   const [prError, setPRError] = useState("");
   const [showThreads, setShowThreads] = useState(true);
-  const [targets, setTargets] = useState<Target[]>([]);
+  const targets = useTargets(root);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [viewed, setViewed] = useState<Set<string>>(new Set());
   const [treeOpen, setTreeOpen] = useState(true);
   const [drawer, setDrawer] = useState(false);
   const [agentOpen, setAgentOpen] = useState(false);
+  useEffect(() => {
+    if (showReview) setAgentOpen(true);
+  }, [showReview]);
   const [current, setCurrent] = useState<string | null>(null);
   const jumping = useRef<(() => void) | null>(null);
   useEffect(() => () => jumping.current?.(), []);
@@ -124,7 +147,6 @@ function ReviewBody({ root }: { root: string }) {
     CodeReviewService.PullRequest(root)
       .then((p) => setPR(p ?? null))
       .catch((err) => setPRError(errorMessage(err)));
-    ReviewService.Targets().then((t) => setTargets(t ?? []));
   }, [root, load]);
 
   useEffect(() => {
@@ -339,7 +361,7 @@ function ReviewBody({ root }: { root: string }) {
   if (!session) {
     return (
       <div className="text-muted-foreground flex flex-1 items-center justify-center">
-        <Loader2 className="animate-spin" />
+        <LoadingIcon className="animate-spin" />
       </div>
     );
   }
@@ -356,7 +378,7 @@ function ReviewBody({ root }: { root: string }) {
         <Tooltip>
           <TooltipTrigger asChild>
             <Button variant="ghost" size="icon-sm" onClick={() => setTreeOpen((o) => !o)} aria-label="Toggle the file tree">
-              {treeOpen ? <PanelLeftClose /> : <PanelLeftOpen />}
+              {treeOpen ? <HideListIcon /> : <ShowListIcon />}
             </Button>
           </TooltipTrigger>
           <TooltipContent>{treeOpen ? "Hide files" : "Show files"}</TooltipContent>
@@ -365,7 +387,7 @@ function ReviewBody({ root }: { root: string }) {
         {session.folder ? (
           <>
             <Badge variant="outline">
-              <Folder />
+              <FolderIcon />
               Not a git repo
             </Badge>
             <span className="text-muted-foreground text-xs">
@@ -374,7 +396,7 @@ function ReviewBody({ root }: { root: string }) {
                 : "no snapshot yet, so every file shows as new"}
             </span>
             <Button variant="outline" size="sm" className="h-7" onClick={() => setConfirmSnapshot(true)}>
-              <Camera />
+              <SnapshotIcon />
               {session.snapshot ? "New snapshot" : "Start tracking"}
             </Button>
           </>
@@ -398,8 +420,8 @@ function ReviewBody({ root }: { root: string }) {
         )}
         {session.folder ? null : pr?.pr ? (
           <Badge variant="secondary" className="cursor-pointer" onClick={() => Browser.OpenURL(pr.pr!.url)}>
-            <GitPullRequest />#{pr.pr.number}
-            <ExternalLink />
+            <PullRequestIcon />#{pr.pr.number}
+            <OpenExternalIcon />
           </Badge>
         ) : prError ? (
           <Tooltip>
@@ -417,13 +439,14 @@ function ReviewBody({ root }: { root: string }) {
           </span>
           {!session.folder && (
             <Button variant={agentOpen ? "secondary" : "ghost"} size="sm" onClick={() => setAgentOpen((o) => !o)}>
-              <Bot />
+              <AgentIcon />
               Agent review
+              {unread && !agentOpen && <FinishedReviewDot />}
             </Button>
           )}
           {!session.folder && pr?.feedback && (pr.feedback.threads?.length ?? 0) > 0 && (
             <Button variant={showThreads ? "secondary" : "ghost"} size="sm" onClick={() => setShowThreads((s) => !s)}>
-              <MessageSquare />
+              <CommentIcon />
               PR comments
             </Button>
           )}
@@ -435,7 +458,7 @@ function ReviewBody({ root }: { root: string }) {
                 onClick={() => setCollapsed(allCollapsed ? new Set() : new Set(files.map((f) => f.path)))}
                 aria-label={allCollapsed ? "Expand all" : "Collapse all"}
               >
-                {allCollapsed ? <ChevronsUpDown /> : <ChevronsDownUp />}
+                {allCollapsed ? <ExpandAllIcon /> : <CollapseAllIcon />}
               </Button>
             </TooltipTrigger>
             <TooltipContent>{allCollapsed ? "Expand all" : "Collapse all"}</TooltipContent>
@@ -446,7 +469,7 @@ function ReviewBody({ root }: { root: string }) {
             onClick={() => load(session.base.reason === "chosen" ? session.base.ref : "")}
             aria-label="Refresh"
           >
-            <RefreshCw />
+            <RefreshIcon />
           </Button>
         </div>
       </div>
@@ -555,9 +578,9 @@ function ReviewBody({ root }: { root: string }) {
         ) : null}
         {comments.length > 0 && (
           <Button variant="ghost" size="sm" onClick={() => setDrawer(true)} title="Show all comments">
-            <MessageSquare />
+            <CommentIcon />
             {comments.length} {comments.length === 1 ? "comment" : "comments"}
-            <ChevronUp className="opacity-60" />
+            <ChevronUpIcon className="opacity-60" />
           </Button>
         )}
         {(agentWaiting || comments.length > 0) && (
@@ -606,7 +629,7 @@ function ReviewBody({ root }: { root: string }) {
           <AlertDialogHeader>
             <AlertDialogTitle>{session.snapshot ? "Take a new snapshot?" : "Start tracking this folder?"}</AlertDialogTitle>
             <AlertDialogDescription>
-              Dogumentor saves a copy of the folder&apos;s files as they are now. From then on, this review shows only
+              Veteer saves a copy of the folder&apos;s files as they are now. From then on, this review shows only
               what changes after this moment.
               {session.snapshot && " The current changes stop showing, because they become part of the new baseline."}
             </AlertDialogDescription>
@@ -643,13 +666,14 @@ function TreeRow({
     return (
       <>
         <button
+          data-slot="list-item"
           type="button"
           style={{ paddingLeft: 8 + depth * 12 }}
           className="hover:bg-accent flex w-full items-center gap-1.5 py-1 pr-2 text-left"
           onClick={() => setOpen((o) => !o)}
         >
-          <ChevronRight className={cn("size-3 shrink-0 transition-transform", open && "rotate-90")} />
-          <Folder className="text-muted-foreground size-3.5 shrink-0" />
+          <ChevronRightIcon className={cn("size-3 shrink-0 transition-transform", open && "rotate-90")} />
+          <FolderIcon className="text-muted-foreground size-3.5 shrink-0" />
           <span className="truncate" title={node.path}>
             {node.name}
           </span>
@@ -675,6 +699,8 @@ function TreeRow({
   const n = counts.get(node.path) ?? 0;
   return (
     <button
+      data-slot="list-item"
+      data-active={current === node.path}
       type="button"
       style={{ paddingLeft: 8 + depth * 12 + 16 }}
       className={cn(
@@ -685,12 +711,12 @@ function TreeRow({
       title={node.path}
       onClick={() => onPick(node.path)}
     >
-      <FileCode2 className="text-muted-foreground size-3.5 shrink-0" />
+      <CodeFileIcon className="text-muted-foreground size-3.5 shrink-0" />
       <span className="truncate">{node.name}</span>
       <span className="ml-auto flex shrink-0 items-center gap-1.5">
         {n > 0 && (
           <span className="text-muted-foreground flex items-center gap-0.5">
-            <MessageSquare className="size-3" />
+            <CommentIcon className="size-3" />
             {n}
           </span>
         )}
@@ -782,7 +808,7 @@ function FileSection(props: {
           className="flex min-w-0 items-center gap-2 text-left"
           title={file.oldPath ? `${file.oldPath} → ${file.path}` : file.path}
         >
-          <ChevronRight className={cn("size-3.5 shrink-0 transition-transform", !props.collapsed && "rotate-90")} />
+          <ChevronRightIcon className={cn("size-3.5 shrink-0 transition-transform", !props.collapsed && "rotate-90")} />
           <span className={cn("font-mono font-bold", color)}>{letter}</span>
           <span className="truncate font-mono">
             <span className="text-muted-foreground">{slash >= 0 ? file.path.slice(0, slash + 1) : ""}</span>
@@ -797,13 +823,13 @@ function FileSection(props: {
         )}
         {props.commentCount > 0 && (
           <span className="text-muted-foreground flex shrink-0 items-center gap-0.5">
-            <MessageSquare className="size-3" />
+            <CommentIcon className="size-3" />
             {props.commentCount}
           </span>
         )}
         {previous !== null && previous !== versions?.new && (
           <Button variant={since ? "secondary" : "outline"} size="sm" className="h-6 text-xs" onClick={() => setSince((s) => !s)}>
-            <History />
+            <HistoryIcon />
             {since ? "Showing changes since your review" : "Changed since your review"}
           </Button>
         )}
@@ -851,7 +877,7 @@ function FileSection(props: {
               className="text-muted-foreground flex items-center justify-center"
               style={{ height: diffHeight ?? Math.min(600, 60 + (file.additions + file.deletions) * 19) }}
             >
-              {near && <Loader2 className="animate-spin" />}
+              {near && <LoadingIcon className="animate-spin" />}
             </div>
           ) : versions.error ? (
             <p className="text-muted-foreground px-4 py-3 text-sm">{versions.error}</p>

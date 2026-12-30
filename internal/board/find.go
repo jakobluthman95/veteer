@@ -8,10 +8,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/docs"
+	"github.com/jakobluthman95/veteer/internal/docs"
 )
 
-// Query narrows a board search the way dgm find narrows docs. Boards have no
+// Query narrows a board search the way vtr find narrows docs. Boards have no
 // agent index, so repo and app come from the folder ({repo}/{app}/…) and the
 // ticket from the file name.
 type Query struct {

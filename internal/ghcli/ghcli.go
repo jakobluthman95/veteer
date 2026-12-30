@@ -1,7 +1,7 @@
 // Package ghcli runs the GitHub CLI with its own login. Review requests, PR
 // import and agent PR reviews work only through gh: tokens in the
 // environment (GITHUB_TOKEN, GH_TOKEN) are left out of its environment, so
-// a token meant for dgm share never stands in for the user's gh login.
+// a token meant for vtr share never stands in for the user's gh login.
 package ghcli
 
 import (

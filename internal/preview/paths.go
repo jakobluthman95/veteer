@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/jakobluthman95/dogumentor/internal/setup"
+	"github.com/jakobluthman95/veteer/internal/setup"
 )
 
 // Hash is a short hash of content, to tell whether it changed.

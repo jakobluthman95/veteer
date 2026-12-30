@@ -1,13 +1,13 @@
 {
   "fill": {
-    "solid": "srgb:0.00000,0.35294,0.92941,1.00000"
+    "solid": "srgb:0.08235,0.28235,0.66275,1.00000"
   },
   "groups": [
     {
       "layers": [
         {
-          "image-name": "dogumentor.svg",
-          "name": "dogumentor",
+          "image-name": "veteer.svg",
+          "name": "veteer",
           "position": {
             "scale": 1.0,
             "translation-in-points": [
@@ -24,6 +24,30 @@
       "specular": true,
       "translucency": {
         "enabled": true,
+        "value": 0.5
+      }
+    },
+    {
+      "layers": [
+        {
+          "image-name": "background.svg",
+          "name": "background",
+          "position": {
+            "scale": 1.0,
+            "translation-in-points": [
+              0.0,
+              0.0
+            ]
+          }
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0
+      },
+      "specular": false,
+      "translucency": {
+        "enabled": false,
         "value": 0.5
       }
     }

@@ -2,6 +2,7 @@ package preview
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"embed"
@@ -20,7 +21,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/setup"
+	"github.com/jakobluthman95/veteer/internal/setup"
 )
 
 //go:embed host
@@ -31,7 +32,9 @@ const StartTimeout = 2 * time.Minute
 
 // HostSpec says which app and version a host serves.
 type HostSpec struct {
-	Repo    string
+	Repo string
+	// Owner is the repo under review, when Repo is its old version.
+	Owner   string
 	App     App
 	Version string // old or new
 	// Overlay maps absolute paths to their content in this version, for
@@ -40,8 +43,16 @@ type HostSpec struct {
 	// OverlayKey changes when the overlay does, so the host restarts.
 	OverlayKey string
 	Setup      string
-	AppName    string
-	GlobalCSS  string
+	// SetupHome is the checkout that the setup file was written for. Its
+	// absolute imports from there are read from Repo instead.
+	SetupHome string
+	AppName   string
+	GlobalCSS string
+	// Kit is what a React Native app is built with.
+	Kit *Kit
+	// Env are the variables the user filled in for the preview. They reach
+	// the host through its input, so they're never on disk.
+	Env map[string]string
 }
 
 // Running is a started host.
@@ -50,6 +61,29 @@ type Running struct {
 	Timings map[string]int `json:"timings"`
 	Routes  []string       `json:"routes"`
 	Node    string         `json:"node"`
+	// Missing are the names of variables the app's config reads, but that
+	// aren't set.
+	Missing []string `json:"missing"`
+}
+
+// StartError is why a host couldn't start, with the names of the variables
+// that weren't set.
+type StartError struct {
+	Message string
+	Missing []string
+}
+
+func (e *StartError) Error() string { return e.Message }
+
+func texts(v any) []string {
+	var out []string
+	list, _ := v.([]any)
+	for _, x := range list {
+		if s, ok := x.(string); ok {
+			out = append(out, s)
+		}
+	}
+	return out
 }
 
 type proc struct {
@@ -75,7 +109,20 @@ func NewHosts() *Hosts { return &Hosts{procs: map[string]*proc{}} }
 func slot(spec HostSpec) string { return spec.App.Dir + "\x00" + spec.Version }
 
 func specKey(spec HostSpec) string {
-	return slot(spec) + "\x00" + spec.OverlayKey + "\x00" + spec.Setup
+	kit := ""
+	if spec.Kit != nil {
+		b, _ := json.Marshal(spec.Kit)
+		kit = Hash(string(b))
+	}
+	return slot(spec) + "\x00" + spec.OverlayKey + "\x00" + spec.Setup + "\x00" + kit + "\x00" + envKey(spec.Env)
+}
+
+func envKey(env map[string]string) string {
+	if len(env) == 0 {
+		return ""
+	}
+	b, _ := json.Marshal(env)
+	return Hash(string(b))
 }
 
 // Ensure starts the host for spec, or reuses the running one, and waits
@@ -88,7 +135,7 @@ func (h *Hosts) Ensure(ctx context.Context, spec HostSpec) (Running, error) {
 		p = nil
 	}
 	if p == nil {
-		p = &proc{key: specKey(spec), repo: spec.Repo, ready: make(chan struct{}), log: &tail{}}
+		p = &proc{key: specKey(spec), repo: cmp.Or(spec.Owner, spec.Repo), ready: make(chan struct{}), log: &tail{}}
 		h.procs[slot(spec)] = p
 		go h.start(p, spec)
 	}
@@ -164,7 +211,11 @@ func (h *Hosts) start(p *proc, spec HostSpec) {
 		fail(err)
 		return
 	}
-	node, version, err := FindNode(spec.App.Dir, spec.Repo)
+	find := FindNode
+	if spec.Kit != nil {
+		find = FindKitNode
+	}
+	node, version, err := find(spec.App.Dir, spec.Repo)
 	if err != nil {
 		fail(err)
 		return
@@ -178,7 +229,7 @@ func (h *Hosts) start(p *proc, spec HostSpec) {
 	err = json.NewEncoder(cfg).Encode(map[string]any{
 		"repo": spec.Repo, "app": spec.App.Dir, "kind": spec.App.Kind, "configFile": spec.App.ConfigFile,
 		"framework": spec.App.Framework, "version": spec.Version, "overlay": spec.Overlay,
-		"setup": spec.Setup, "globalCss": spec.GlobalCSS, "appName": spec.AppName,
+		"setup": spec.Setup, "setupHome": spec.SetupHome, "globalCss": spec.GlobalCSS, "appName": spec.AppName, "native": spec.Kit,
 	})
 	cfg.Close()
 	if err != nil {
@@ -209,6 +260,7 @@ func (h *Hosts) start(p *proc, spec HostSpec) {
 		return
 	}
 	w.Close()
+	_ = json.NewEncoder(stdin).Encode(previewEnv(spec.App.Dir, spec.Env))
 	h.mu.Lock()
 	p.cmd, p.stdin = cmd, stdin
 	dropped := h.procs[slot(spec)] != p
@@ -259,13 +311,7 @@ func (h *Hosts) start(p *proc, spec HostSpec) {
 						}
 					}
 				}
-				if rs, ok := m["routes"].([]any); ok {
-					for _, r := range rs {
-						if r, ok := r.(string); ok {
-							p.run.Routes = append(p.run.Routes, r)
-						}
-					}
-				}
+				p.run.Routes, p.run.Missing = texts(m["routes"]), texts(m["missing"])
 				close(p.ready)
 				drain()
 				return
@@ -273,7 +319,7 @@ func (h *Hosts) start(p *proc, spec HostSpec) {
 				msg, _ := m["message"].(string)
 				drain()
 				_ = cmd.Process.Kill()
-				fail(fmt.Errorf("the preview server for %s couldn't start: %s", rel(spec.Repo, spec.App.Dir), msg))
+				fail(&StartError{fmt.Sprintf("the preview server for %s couldn't start: %s", rel(spec.Repo, spec.App.Dir), msg), texts(m["missing"])})
 				return
 			}
 		case <-timeout:
@@ -361,9 +407,152 @@ func writeHostFiles() (string, error) {
 	return dir, err
 }
 
-// FindNode picks the Node the project asks for in .nvmrc or .node-version
-// (from nvm, fnm or Volta), or the node on PATH.
+// FindNode picks the Node to run the app in dir with: the one the project
+// asks for, or, when the app's installed Nuxt or Vite doesn't run on that
+// one, the newest installed Node it does run on.
 func FindNode(dir, root string) (string, string, error) {
+	tool, needs := toolEngine(dir)
+	return nodeFor(dir, root, tool, needs)
+}
+
+// FindKitNode picks the Node for a React Native app's previews, which
+// Veteer's own tools run on.
+func FindKitNode(dir, root string) (string, string, error) {
+	return nodeFor(dir, root, "the preview tools", kitNode)
+}
+
+func nodeFor(dir, root, tool, needs string) (string, string, error) {
+	node, version, err := projectNode(dir, root)
+	if err != nil {
+		return "", "", err
+	}
+	number := strings.TrimPrefix(strings.Fields(version + " ")[0], "v")
+	if needs == "" || satisfies(number, needs) {
+		return node, version, nil
+	}
+	best, bestV := "", ""
+	for _, c := range installedNodes() {
+		if v := nodeVersionOf(c); satisfies(v, needs) && newerVersion(v, bestV) {
+			best, bestV = c, v
+		}
+	}
+	if best == "" {
+		return node, fmt.Sprintf("v%s (%s asks for %s, which isn't installed)", number, tool, needs), nil
+	}
+	return best, fmt.Sprintf("v%s (%s doesn't support v%s, the project's Node here)", bestV, tool, number), nil
+}
+
+// toolEngine is the Node range the app's installed Nuxt or Vite asks for.
+func toolEngine(dir string) (tool, needs string) {
+	for _, t := range [][2]string{{"nuxt", "Nuxt"}, {"vite", "Vite"}} {
+		p := packageDir(dir, string(filepath.Separator), t[0])
+		if p == "" {
+			continue
+		}
+		var pkg struct {
+			Engines struct {
+				Node string `json:"node"`
+			} `json:"engines"`
+		}
+		b, err := os.ReadFile(filepath.Join(p, "package.json"))
+		if err != nil || json.Unmarshal(b, &pkg) != nil {
+			return t[1], ""
+		}
+		return t[1], pkg.Engines.Node
+	}
+	return "", ""
+}
+
+// satisfies reports whether a version is in an engines range such as
+// "^22.12.0 || >=24". Ranges it can't read count as satisfied.
+func satisfies(version, needs string) bool {
+	v, ok := versionParts(version)
+	if !ok {
+		return version != ""
+	}
+	for _, alt := range strings.Split(needs, "||") {
+		all := true
+		alt = strings.NewReplacer(">= ", ">=", "<= ", "<=", "> ", ">", "< ", "<", "^ ", "^", "~ ", "~").Replace(alt)
+		for _, c := range strings.Fields(alt) {
+			op := c[:len(c)-len(strings.TrimLeft(c, "^~<>="))]
+			w, ok := versionParts(strings.TrimPrefix(c[len(op):], "v"))
+			if !ok {
+				return true
+			}
+			d := compareParts(v, w)
+			switch op {
+			case ">=":
+				ok = d >= 0
+			case ">":
+				ok = d > 0
+			case "<":
+				ok = d < 0
+			case "<=":
+				ok = d <= 0
+			case "^":
+				ok = d >= 0 && v[0] == w[0]
+			case "~":
+				ok = d >= 0 && v[0] == w[0] && (len(w) < 2 || v[1] == w[1])
+			default:
+				ok = d == 0
+			}
+			all = all && ok
+		}
+		if all {
+			return true
+		}
+	}
+	return false
+}
+
+// versionParts reads "22.12.0", "22" or "22.x" as its numbers.
+func versionParts(s string) ([]int, bool) {
+	var out []int
+	for _, p := range strings.Split(s, ".") {
+		if p == "x" || p == "*" {
+			break
+		}
+		n, err := strconv.Atoi(p)
+		if err != nil {
+			return nil, false
+		}
+		out = append(out, n)
+	}
+	return out, len(out) > 0
+}
+
+// compareParts compares v with w as far as w goes.
+func compareParts(v, w []int) int {
+	for i := range w {
+		if i >= len(v) {
+			return -1
+		}
+		if v[i] != w[i] {
+			return v[i] - w[i]
+		}
+	}
+	return 0
+}
+
+// installedNodes lists the Nodes that nvm, fnm and Volta installed.
+func installedNodes() []string {
+	home, _ := os.UserHomeDir()
+	var out []string
+	for _, pattern := range []string{
+		filepath.Join(home, ".nvm", "versions", "node", "v*", "bin", "node"),
+		filepath.Join(home, ".local", "share", "fnm", "node-versions", "v*", "installation", "bin", "node"),
+		filepath.Join(home, "Library", "Application Support", "fnm", "node-versions", "v*", "installation", "bin", "node"),
+		filepath.Join(home, ".volta", "tools", "image", "node", "*", "bin", "node"),
+	} {
+		m, _ := filepath.Glob(pattern)
+		out = append(out, m...)
+	}
+	return out
+}
+
+// projectNode picks the Node the project asks for in .nvmrc or
+// .node-version (from nvm, fnm or Volta), or the node on PATH.
+func projectNode(dir, root string) (string, string, error) {
 	want := ""
 	for d := dir; ; d = filepath.Dir(d) {
 		for _, n := range []string{".nvmrc", ".node-version"} {
@@ -376,20 +565,9 @@ func FindNode(dir, root string) (string, string, error) {
 			break
 		}
 	}
-	home, _ := os.UserHomeDir()
 	if want != "" && !strings.Contains(want, "/") {
-		var candidates []string
-		for _, pattern := range []string{
-			filepath.Join(home, ".nvm", "versions", "node", "v*", "bin", "node"),
-			filepath.Join(home, ".local", "share", "fnm", "node-versions", "v*", "installation", "bin", "node"),
-			filepath.Join(home, "Library", "Application Support", "fnm", "node-versions", "v*", "installation", "bin", "node"),
-			filepath.Join(home, ".volta", "tools", "image", "node", "*", "bin", "node"),
-		} {
-			m, _ := filepath.Glob(pattern)
-			candidates = append(candidates, m...)
-		}
 		best, bestV := "", ""
-		for _, c := range candidates {
+		for _, c := range installedNodes() {
 			v := nodeVersionOf(c)
 			if matchesVersion(v, want) && newerVersion(v, bestV) {
 				best, bestV = c, v

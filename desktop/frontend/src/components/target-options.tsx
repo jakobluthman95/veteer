@@ -38,9 +38,11 @@ export function TargetOptions({
   project?: { name: string; ids: string[] };
 }) {
   const any = targets.filter((t) => !t.id);
+  const others = targets.filter((t) => t.id && t.running && !project?.ids.includes(t.id));
   const groups = [
     { label: `Open now in ${project?.name}`, items: targets.filter((t) => t.id && t.running && project?.ids.includes(t.id)) },
-    { label: project ? "Open now in other projects" : "Open now", items: targets.filter((t) => t.id && t.running && !project?.ids.includes(t.id)) },
+    { label: "In the terminal here", items: others.filter((t) => t.terminal) },
+    { label: project ? "Open now in other projects" : "Open now", items: others.filter((t) => !t.terminal) },
     { label: "Earlier sessions", items: targets.filter((t) => t.id && !t.running) },
   ];
   return (

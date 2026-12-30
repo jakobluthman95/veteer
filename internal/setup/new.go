@@ -11,12 +11,12 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/jakobluthman95/dogumentor/internal/docs"
-	"github.com/jakobluthman95/dogumentor/internal/gitx"
+	"github.com/jakobluthman95/veteer/internal/docs"
+	"github.com/jakobluthman95/veteer/internal/gitx"
 )
 
 const newUsage = `Usage:
-  dgm new <type> [TICKET] <slug> [flags]   start a doc from the template for <type>
+  vtr new <type> [TICKET] <slug> [flags]   start a doc from the template for <type>
 
   types: investigation, plan, summary, bug, how-to, reference
 
@@ -27,7 +27,7 @@ const newUsage = `Usage:
 
 Writes {docs}/{repo}/[{app}/]TICKET-slug.md with an agent index (ticket, repo,
 app, branch and dates filled in) and the sections for <type>. It never
-overwrites an existing file. Fill it in, then run dgm check on it.`
+overwrites an existing file. Fill it in, then run vtr check on it.`
 
 func New(dir string, args []string) error {
 	fs := flag.NewFlagSet("new", flag.ContinueOnError)
@@ -51,7 +51,7 @@ func New(dir string, args []string) error {
 		args = fs.Args()[1:]
 	}
 	if len(pos) < 2 || len(pos) > 3 {
-		return errors.New("new needs <type> [TICKET] <slug> (see dgm new --help)")
+		return errors.New("new needs <type> [TICKET] <slug> (see vtr new --help)")
 	}
 	t, ok := docs.LookupType(pos[0])
 	if !ok {
@@ -61,7 +61,7 @@ func New(dir string, args []string) error {
 	if len(pos) == 3 {
 		ticket = strings.ToUpper(pos[1])
 	} else if m := docs.TicketInName.FindStringSubmatch(slug); m != nil && m[0] == slug {
-		return errors.New("new needs a slug after the ticket, e.g. dgm new summary ABC-123 fetch-header-bug")
+		return errors.New("new needs a slug after the ticket, e.g. vtr new summary ABC-123 fetch-header-bug")
 	}
 	slug = kebab(slug)
 	if slug == "" {
@@ -86,7 +86,7 @@ func New(dir string, args []string) error {
 		fmt.Print(d.Content)
 		return nil
 	}
-	path, err := WriteNew(dir, d, "dgm new")
+	path, err := WriteNew(dir, d, "vtr new")
 	if err != nil {
 		return err
 	}
@@ -181,7 +181,7 @@ func fillSections(content string, t docs.Type, sections map[string]string) (stri
 }
 
 // WriteNew writes a drafted doc, never over an existing file, and records
-// that Dogumentor created it.
+// that Veteer created it.
 func WriteNew(dir string, d Drafted, by string) (string, error) {
 	path := filepath.Join(dir, d.Rel)
 	if _, err := os.Stat(path); err == nil {

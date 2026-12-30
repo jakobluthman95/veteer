@@ -1,6 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { ArrowDown, Bot, CircleCheck, CircleDot, ClipboardCopy, FileDiff, RotateCcw, UserCheck, UserPen } from "lucide-react";
+import {
+  AgentIcon,
+  ArrowDownIcon,
+  CodeReviewIcon,
+  CopyIcon,
+  OpenIcon,
+  PassedIcon,
+  PersonCheckIcon,
+  RefreshIcon,
+  WarningIcon,
+} from "@/components/icons";
 import { InlineCode } from "@/components/inline-code";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -68,11 +78,12 @@ export function StandingCard({
         : state === "checks"
           ? `${count(checksLeft, "check")} left for you`
           : `${open} of ${count(findings.length, "finding")} left`;
-  const Icon = state === "ready" ? CircleCheck : state === "changed" ? FileDiff : state === "checks" ? UserCheck : CircleDot;
+  const Icon = state === "ready" ? PassedIcon : state === "changed" ? CodeReviewIcon : state === "checks" ? PersonCheckIcon : OpenIcon;
   const changedLine = `${count(changed.length, "file")} changed since the review.`;
 
   return (
     <section
+      data-slot="card"
       ref={card}
       aria-label="Where this review stands"
       aria-live="polite"
@@ -87,7 +98,7 @@ export function StandingCard({
             className="border-warning/40 text-warning ml-auto"
             title="The agent says it wrote some of these changes itself, so it may have missed its own mistakes. Consider a review in another session."
           >
-            <UserPen />
+            <WarningIcon />
             Reviewed by its author
           </Badge>
         )}
@@ -126,7 +137,7 @@ export function StandingCard({
       )}
       {state === "ready" && checksLeft > 0 && (
         <p className="flex items-start gap-1.5">
-          <UserCheck className="text-warning mt-0.5 size-4 shrink-0" />
+          <PersonCheckIcon className="text-warning mt-0.5 size-4 shrink-0" />
           {count(checksLeft, "check")} for a person {checksLeft === 1 ? "is" : "are"} still open, below.
         </p>
       )}
@@ -135,20 +146,20 @@ export function StandingCard({
       <div className="flex flex-wrap items-center gap-2 pt-1">
         {state === "findings" && (
           <Button size="sm" variant={allAsked ? "outline" : "default"} onClick={onNext}>
-            <ArrowDown />
+            <ArrowDownIcon />
             Next finding
           </Button>
         )}
         {state === "ready" && (
           <Button size="sm" onClick={onCopy}>
-            <ClipboardCopy />
+            <CopyIcon />
             Copy summary
           </Button>
         )}
         {changed.length > 0 ? (
           <>
             <Button size="sm" variant={state === "changed" || allAsked ? "default" : "outline"} onClick={() => onReview(true)}>
-              <Bot />
+              <AgentIcon />
               Review the changes
             </Button>
             {state === "changed" && (
@@ -159,7 +170,7 @@ export function StandingCard({
           </>
         ) : (
           <Button size="sm" variant="ghost" onClick={() => onReview(false)}>
-            <RotateCcw />
+            <RefreshIcon />
             {state === "ready" ? "Review again anyway" : "Review again"}
           </Button>
         )}
@@ -192,10 +203,10 @@ export function PersonChecks({ job, onChanged }: { job: AgentReview; onChanged: 
   }
 
   return (
-    <fieldset className="grid grid-cols-[minmax(0,1fr)] gap-2 rounded-lg border p-3">
+    <fieldset data-slot="card" className="grid grid-cols-[minmax(0,1fr)] gap-2 rounded-lg border p-3">
       <legend className="sr-only">For a person to check</legend>
       <span aria-hidden className="flex items-center gap-1.5 font-medium">
-        <UserCheck className="size-4" />
+        <PersonCheckIcon className="size-4" />
         For a person to check
       </span>
       {checks.map((c) => (

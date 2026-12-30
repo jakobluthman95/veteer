@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { LoadingIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -88,7 +88,7 @@ export function useAddRepo(onAdded: () => void) {
             Add {found?.folder.split("/").pop()} itself
           </Button>
           <Button disabled={picked.size === 0 || busy} onClick={() => add([...picked])}>
-            {busy && <Loader2 className="animate-spin" />}
+            {busy && <LoadingIcon className="animate-spin" />}
             Add {picked.size || ""}
           </Button>
         </DialogFooter>

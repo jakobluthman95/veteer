@@ -1,5 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, Check, Circle, Eye, Info, Loader2, MessageSquarePlus, RotateCcw, X } from "lucide-react";
+import {
+  AddCommentIcon,
+  CheckIcon,
+  CrossIcon,
+  InfoIcon,
+  LoadingIcon,
+  PendingIcon,
+  RefreshIcon,
+  ReplayIcon,
+  ResetIcon,
+  WarningIcon,
+} from "@/components/icons";
 import { A11yViewer } from "@/components/a11y-viewer";
 import { Browser } from "@wailsio/runtime";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -9,6 +20,7 @@ import { isCurrent, jobKey, startJob, useJob } from "@/lib/a11y-jobs";
 import {
   allWidths,
   levelOf,
+  phoneWidths,
   loadA11y,
   ownRules,
   saveA11y,
@@ -27,7 +39,10 @@ import { SetupLine } from "@/components/preview-setup";
 import { PropsPanel, shapeOfProp, type PreviewCase, type PreviewStep, type PropSchema } from "@/components/preview-props";
 import { PreviewInputs } from "@/components/preview-inputs";
 import { dynamicRoutes, missingFields } from "@/lib/preview-inputs";
-import { CodeReviewService, errorMessage } from "@/lib/api";
+import { PreviewVariables } from "@/components/preview-variables";
+import { envOf, hideValues, mergeOptions, toAsk, type EnvOptions, type SavedEnv } from "@/lib/preview-env";
+import { InstallPackages, PackageChanges, type InstallPlan, type PackageChange } from "@/components/preview-install";
+import { CodeReviewService, errorMessage, type FileChange } from "@/lib/api";
 import { isURL } from "@/lib/a11y";
 
 const hashOf = (s: string) => {
@@ -43,6 +58,8 @@ export type PreviewTarget = {
   new: string;
   cases: string[] | null;
 };
+
+export type NativePreview = { app: string };
 
 function ScaledFrame({
   px,
@@ -138,6 +155,13 @@ const widthOptions = [
   { id: "fit", label: "Fit", px: 0 },
 ];
 
+// Phones a React Native component is shown on; each picks its platform too.
+export const phoneOptions = [
+  { id: "iphone", label: "iPhone", px: 390, platform: "ios" },
+  { id: "android", label: "Android", px: 412, platform: "android" },
+  { id: "small", label: "Small Android", px: 360, platform: "android" },
+];
+
 type PreviewTheme = "default" | "light" | "dark";
 
 export function PreviewDialog({
@@ -145,41 +169,78 @@ export function PreviewDialog({
   onOpenChange,
   root,
   path,
+  mergeBase,
+  file,
   targets,
   styleNote,
   noStyles,
   routes,
   setupFile,
+  native,
+  envNames,
+  problem: startProblem,
+  savedEnv,
+  secrets,
+  onEnv,
   onAddComment,
+  install,
+  oldInstall,
+  oldProblem,
+  changed,
+  onInstalled,
+  onSamePackages,
   loading,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   root: string;
   path: string;
+  mergeBase: string;
+  file: FileChange;
   targets: PreviewTarget[];
   styleNote: string;
   noStyles?: boolean;
   routes?: string[];
   setupFile?: string;
+  native?: NativePreview;
+  envNames: string[];
+  problem: string;
+  savedEnv: SavedEnv;
+  secrets: Record<string, string>;
+  onEnv: (typed: Record<string, string>, shown: string[], samples: boolean, options: EnvOptions) => void;
   onAddComment?: (line: number, body: string) => void;
+  install?: InstallPlan;
+  oldInstall?: InstallPlan;
+  oldProblem: string;
+  changed: PackageChange[];
+  onInstalled: () => void;
+  onSamePackages: () => void;
   loading: boolean;
 }) {
   const [tab, setTab] = useState(0);
-  const widthKey = `dgm-pv-width:${root}:${path}`;
-  const [width, setWidthState] = useState(() => localStorage.getItem(widthKey) ?? "fit");
+  const options = native ? phoneOptions : widthOptions;
+  const widthKey = native ? "vtr-pv-phone" : `vtr-pv-width:${root}:${path}`;
+  const defaultWidth = native ? "iphone" : "fit";
+  const [width, setWidthState] = useState(() => localStorage.getItem(widthKey) ?? defaultWidth);
   const setWidth = (w: string) => {
     setWidthState(w);
     localStorage.setItem(widthKey, w);
   };
-  useEffect(() => setWidthState(localStorage.getItem(widthKey) ?? "fit"), [widthKey]);
+  useEffect(() => setWidthState(localStorage.getItem(widthKey) ?? defaultWidth), [widthKey, defaultWidth]);
+  const [standIns, setStandIns] = useState<string[]>([]);
   const [theme, setTheme] = useState<PreviewTheme>("default");
   useEffect(() => setTheme("default"), [open, root, path]);
   const [caseName, setCaseName] = useState("");
   const [reload, setReload] = useState(0);
   const [viewer, setViewer] = useState(false);
   const [everyWidth, setEveryWidth] = useState(() => loadA11y().everyWidth);
-  const t = targets[Math.min(tab, targets.length - 1)];
+  const raw = targets[Math.min(tab, targets.length - 1)];
+  const platform = phoneOptions.find((o) => o.id === width)?.platform ?? "ios";
+  const t = useMemo(() => {
+    if (!native || !raw) return raw;
+    const extra = `&pv-platform=${platform}`;
+    return { ...raw, old: raw.old && raw.old + extra, new: raw.new && raw.new + extra };
+  }, [native, raw, platform]);
   const built = !!t && (isURL(t.new) || isURL(t.old));
   const [caseList, setCaseList] = useState<PreviewCase[]>([{ name: "default" }]);
   const [schemas, setSchemas] = useState<{ old: PropSchema | null; new: PropSchema | null }>({ old: null, new: null });
@@ -189,6 +250,12 @@ export function PreviewDialog({
   const [inputDialog, setInputDialog] = useState("");
   const [casesLoaded, setCasesLoaded] = useState("");
   const prompted = useRef(new Set<string>());
+  const [askedVars, setAskedVars] = useState<string[]>([]);
+  const [varOptions, setVarOptions] = useState<EnvOptions>({});
+  const [varsDialog, setVarsDialog] = useState(false);
+  const askedFor = useRef(new Set<string>());
+  const [missingVars, setMissingVars] = useState<string[]>([]);
+  const [failedPlugins, setFailedPlugins] = useState<string[]>([]);
   const [wrappedIn, setWrappedIn] = useState<{ name: string; from: string; partial: boolean }[]>([]);
   const cases = built ? caseList.map((c) => c.name) : (t?.cases ?? ["default"]);
   const frames = useRef<(HTMLIFrameElement | null)[]>([]);
@@ -210,6 +277,8 @@ export function PreviewDialog({
     setCasesLoaded("");
     setEvents([]);
     setProblem("");
+    setFailedPlugins([]);
+    setMissingVars([]);
     CodeReviewService.PreviewCases(root, casesKey).then((c) => {
       if (!active) return;
       const list = (c ?? []) as PreviewCase[];
@@ -224,6 +293,17 @@ export function PreviewDialog({
     return () => { active = false; };
   }, [open, built, root, casesKey]);
   useEffect(() => {
+    setStandIns([]);
+    setProblem("");
+    setFailedPlugins([]);
+  }, [t?.new]);
+  useEffect(() => {
+    if (!native) return;
+    setContent(undefined);
+    setInputDialog("");
+    prompted.current.clear();
+  }, [native, platform]);
+  useEffect(() => {
     const on = (e: MessageEvent) => {
       const i = frames.current.findIndex((f) => f?.contentWindow === e.source);
       if (i < 0) return;
@@ -234,7 +314,17 @@ export function PreviewDialog({
         setContent((current) => current?.side === "new" && side === "old" ? current : next);
       }
       if (e.data?.type === "pv-mounted" && side === "new") setWrappedIn(e.data.context ?? []);
-      if (e.data?.type === "pv-error" && side === "new") setProblem(String(e.data.message ?? ""));
+      if (e.data?.type === "pv-vars" && side === "new") setMissingVars((e.data.missing ?? []).map(String));
+      if (e.data?.type === "pv-plugins" && side === "new") setFailedPlugins((e.data.failed ?? []).map(String));
+      if (e.data?.type === "pv-env") {
+        const names = ((e.data.missing ?? []) as unknown[]).map(String);
+        setAskedVars((prev) => [...new Set([...prev, ...names])].sort());
+        setVarOptions((prev) => mergeOptions(prev, (e.data.options ?? {}) as EnvOptions));
+      }
+      if (e.data?.type === "pv-standins" && side === "new") setStandIns((e.data.names ?? []).map(String));
+      if (e.data?.type === "pv-error" && side === "new") {
+        setProblem(String(e.data.message ?? ""));
+      }
       if (e.data?.type === "pv-step" && side === "new" && recordingRef.current) stepRef.current(e.data.step as PreviewStep);
       if (e.data?.type === "pv-step-error" && side === "new") toast.error(String(e.data.message ?? ""));
       if (e.data?.type === "pv-event" && side === "new") {
@@ -292,6 +382,34 @@ export function PreviewDialog({
     recordingRef.current = false;
   }, [caseName]);
 
+  const env = useMemo(() => envOf(savedEnv, secrets), [savedEnv, secrets]);
+  const failing = !!startProblem || failedPlugins.length > 0;
+  const undecided = useMemo(
+    () => toAsk([...new Set([...askedVars, ...(failing ? envNames : [])])], savedEnv, env),
+    [askedVars, envNames, failing, savedEnv, env],
+  );
+  const askKey = undecided.join(" ");
+  const wantedVars = [...new Set([...askedVars, ...Object.keys(env)])].sort();
+  const otherVars = envNames.filter((n) => !wantedVars.includes(n));
+  useEffect(() => {
+    if (!open || loading || varsDialog || !askKey || askedFor.current.has(askKey)) return;
+    // After an answer, more variables only matter if something fails.
+    if ((askedFor.current.size > 0 || savedEnv.auto) && !failing && !problem) return;
+    const timer = window.setTimeout(() => {
+      askedFor.current.add(askKey);
+      if (savedEnv.auto) onEnv({}, undecided, true, varOptions);
+      else setVarsDialog(true);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [open, loading, askKey, varsDialog, failing, problem, savedEnv.auto]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (open) return;
+    askedFor.current.clear();
+    setVarsDialog(false);
+    setAskedVars([]);
+  }, [open]);
+  const forAgents = (text: string) => hideValues(text, savedEnv, secrets);
+
   const currentCase = caseList.find((c) => c.name === caseName);
   const inputProps = useMemo(() => (t?.new ? schemas.new : schemas.old)?.props.filter((prop) => {
     const shape = shapeOfProp(prop);
@@ -305,7 +423,7 @@ export function PreviewDialog({
   const needsValues = required.some((prop) => currentCase?.props?.[prop.name] === undefined
     || missingFields(shapeOfProp(prop), currentCase.props[prop.name], prop.name).length > 0);
   const hasFlags = inputProps.some((prop) => ["boolean", "enum"].includes(shapeOfProp(prop).kind));
-  const shouldPrompt = !!(open && !loading && blank && currentCase && (needsValues || hasFlags || !currentCase.route && routePatterns.length === 1));
+  const shouldPrompt = !!(open && !loading && !varsDialog && !(askKey && askedFor.current.size === 0 && !savedEnv.auto) && blank && currentCase && (needsValues || hasFlags || !currentCase.route && routePatterns.length === 1));
   useEffect(() => {
     if (!shouldPrompt || prompted.current.has(promptKey)) return;
     const timer = window.setTimeout(() => {
@@ -315,7 +433,8 @@ export function PreviewDialog({
     return () => clearTimeout(timer);
   }, [shouldPrompt, promptKey]);
 
-  const px = widthOptions.find((w) => w.id === width)?.px ?? 0;
+  const px = options.find((w) => w.id === width)?.px ?? (native ? 390 : 0);
+  const every = native ? phoneWidths : allWidths;
 
   const job = useJob(t ? jobKey(root, path, t.name) : "");
   const [fitWidth, setFitWidth] = useState(0);
@@ -352,7 +471,7 @@ export function PreviewDialog({
 
   function runCheck(all = everyWidth) {
     if (!t?.new) return;
-    startJob(root, { file: path, target: t.name, oldPage: pageOf("old"), newPage: pageOf("new"), cases, widths: all ? allWidths : [shownWidth()] });
+    startJob(root, { file: path, target: t.name, oldPage: pageOf("old"), newPage: pageOf("new"), cases, widths: all ? every : [shownWidth()] });
   }
 
   useEffect(() => {
@@ -386,13 +505,16 @@ export function PreviewDialog({
             </div>
           )}
           <div className="ml-auto flex flex-wrap items-center gap-1">
-            <div className="flex rounded-md border p-0.5" role="group" aria-label="Width">
-              {widthOptions.map((w) => (
+            <div className={cn("flex rounded-md border p-0.5", install && !loading && "hidden")} role="group" aria-label={native ? "Phone" : "Width"}>
+              {options.map((w) => (
                 <button
+                  data-slot="list-item"
+                  data-active={width === w.id}
                   key={w.id}
                   type="button"
                   aria-pressed={width === w.id}
                   onClick={() => setWidth(w.id)}
+                  title={native ? `${w.px} px wide` : undefined}
                   className={cn("rounded px-2 py-0.5 text-xs tabular-nums", width === w.id ? "bg-accent font-medium" : "text-muted-foreground hover:text-foreground")}
                 >
                   {w.label}
@@ -401,6 +523,7 @@ export function PreviewDialog({
             </div>
             {cases.length > 1 && (
               <select
+                data-slot="native-select"
                 aria-label="Case"
                 value={caseName}
                 onChange={(e) => setCaseName(e.target.value)}
@@ -412,6 +535,7 @@ export function PreviewDialog({
               </select>
             )}
             <select
+              data-slot="native-select"
               aria-label="Preview theme"
               value={theme}
               onChange={(e) => setTheme(e.target.value as PreviewTheme)}
@@ -422,22 +546,31 @@ export function PreviewDialog({
               <option value="dark">Dark</option>
             </select>
             <Button size="icon-sm" variant="ghost" aria-label="Reset state" onClick={() => setReload((n) => n + 1)}>
-              <RotateCcw />
+              <ResetIcon />
             </Button>
             <Button size="sm" variant="outline" className="ml-1 h-7 text-xs" onClick={() => onOpenChange(false)} title="Back to code review (Esc)">
-              <X />
+              <CrossIcon />
               Close preview
             </Button>
           </div>
         </header>
         {noStyles && !loading && (
           <p role="alert" className="bg-warning/10 text-foreground flex gap-1.5 border-b px-3 py-1.5 text-xs">
-            <AlertTriangle className="text-warning mt-0.5 size-3.5 shrink-0" />
+            <WarningIcon className="text-warning mt-0.5 size-3.5 shrink-0" />
             <span>
               <strong>No project styles.</strong> The preview shows browser defaults, not how it looks in the app: {styleNote}
             </span>
           </p>
         )}
+        {install && !loading ? (
+          <InstallPackages root={root} mergeBase={mergeBase} file={file} plan={install} onInstalled={onInstalled} />
+        ) : startProblem && !loading ? (
+          <div className="grid min-h-0 flex-1 content-center justify-items-center gap-3 overflow-auto p-6 text-sm">
+            <p>The app couldn&apos;t start. It may need environment variables that aren&apos;t set in the preview.</p>
+            <pre className="text-muted-foreground max-w-2xl font-mono text-xs whitespace-pre-wrap [overflow-wrap:anywhere]">{startProblem}</pre>
+            <Button size="sm" onClick={() => setVarsDialog(true)}>Environment variables</Button>
+          </div>
+        ) : (
         <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_24rem]">
           <div className="grid min-h-0 grid-cols-2 gap-px bg-border">
             {(["old", "new"] as const).map((side, i) => (
@@ -446,9 +579,9 @@ export function PreviewDialog({
                 <div className="min-h-0 flex-1 overflow-hidden p-3">
                   {loading ? (
                     <div className="text-muted-foreground grid h-full place-content-center justify-items-center gap-2 text-center text-xs">
-                      <Loader2 className="animate-spin" />
-                      <span>Building with the project's own tools…</span>
-                      <span>The first preview of an app starts its build tools, which takes a few seconds.</span>
+                      <LoadingIcon className="animate-spin" />
+                      <span>Building the component…</span>
+                      <span>The first preview of an app starts the build tools, which takes a few seconds.</span>
                     </div>
                   ) : t?.[side] ? (
                     <ScaledFrame
@@ -462,6 +595,18 @@ export function PreviewDialog({
                       theme={theme}
                       onLoad={onLoad}
                     />
+                  ) : side === "old" && oldInstall ? (
+                    <div className="flex h-full overflow-auto">
+                      <InstallPackages root={root} mergeBase={mergeBase} file={file} plan={oldInstall} changes={changed} onInstalled={onInstalled} onSamePackages={onSamePackages} />
+                    </div>
+                  ) : side === "old" && oldProblem ? (
+                    <div className="grid max-h-full content-start justify-items-start gap-3 overflow-auto p-3 text-sm">
+                      <p>The old version couldn&apos;t be shown.</p>
+                      <pre className="text-muted-foreground max-w-full font-mono text-xs whitespace-pre-wrap [overflow-wrap:anywhere]">{oldProblem}</pre>
+                      <Button size="sm" variant="outline" onClick={onSamePackages}>
+                        Try with the new packages
+                      </Button>
+                    </div>
                   ) : (
                     <p className="text-muted-foreground p-6 text-center text-sm">{side === "old" ? "Didn't exist before." : "Removed in this change."}</p>
                   )}
@@ -480,6 +625,7 @@ export function PreviewDialog({
                 onChange={(next) => changeCases(next, !recording && stepsKey(next) !== stepsKey(caseList))}
                 events={events}
                 routes={routes ?? []}
+                native={!!native}
                 recording={recording}
                 onRecording={record}
               />
@@ -490,6 +636,7 @@ export function PreviewDialog({
             }}>Configure preview inputs</Button>}
             <A11yPanel
               state={result}
+              native={!!native}
               everyWidth={everyWidth}
               onEveryWidth={(v) => {
                 setEveryWidth(v);
@@ -499,11 +646,12 @@ export function PreviewDialog({
               shownWidth={px ? `${px} px` : "the width shown"}
               viewing={px}
               note={widthMoved && isCurrent(job, pageOf("old"), pageOf("new")) ? `Checked at ${checkedWidth} px, but the preview is now ${viewWidth} px wide, so that result is out of date.` : ""}
-              onAddComment={onAddComment}
+              noOld={!!(oldInstall || oldProblem)}
+              onAddComment={onAddComment && ((line, body) => onAddComment(line, forAgents(body)))}
               onWatch={() => setViewer(true)}
               onShow={(f) => {
-                const w = widthOptions.find((o) => o.px === f.width);
-                setWidth(w ? w.id : "fit");
+                const w = options.find((o) => o.px === f.width);
+                setWidth(w ? w.id : defaultWidth);
                 setCaseName(f.caseName);
                 setTimeout(() => {
                   frames.current[1]?.contentWindow?.postMessage({ type: "pv-case", name: f.caseName }, "*");
@@ -511,9 +659,63 @@ export function PreviewDialog({
                 }, 150);
               }}
             />
+            {built && missingVars.length > 0 && (
+              <div className="text-muted-foreground flex min-w-0 gap-1.5 text-xs">
+                <WarningIcon className="text-warning mt-0.5 size-3.5 shrink-0" />
+                <span className="min-w-0 [overflow-wrap:anywhere]">
+                  Fonts, colors or sizes may be wrong: the component uses CSS variables that nothing sets here, usually because the app applies its theme as it runs. Add that to the setup
+                  file below. Missing: <code>{missingVars.slice(0, 6).join(", ")}</code>
+                  {missingVars.length > 6 && ` and ${missingVars.length - 6} more`}
+                </span>
+              </div>
+            )}
+            {built && failedPlugins.length > 0 && (
+              <div className="text-muted-foreground flex min-w-0 gap-1.5 text-xs">
+                <WarningIcon className="text-warning mt-0.5 size-3.5 shrink-0" />
+                <div className="grid min-w-0 gap-1">
+                  <span>Part of the app didn&apos;t start, often because a setting is missing here. The component may differ from the real app where it uses it.</span>
+                  {failedPlugins.map((m) => (
+                    <code key={m} className="[overflow-wrap:anywhere]">
+                      {m}
+                    </code>
+                  ))}
+                </div>
+              </div>
+            )}
+            {changed.length > 0 && !oldInstall && !oldProblem && (
+              <div className="text-muted-foreground flex min-w-0 gap-1.5 text-xs">
+                <InfoIcon className="mt-0.5 size-3.5 shrink-0" />
+                <div className="grid min-w-0 gap-1">
+                  <span>Each version runs with its own packages:</span>
+                  <PackageChanges changes={changed} />
+                </div>
+              </div>
+            )}
+            {(wantedVars.length > 0 || otherVars.length > 0) && (
+              <div className="grid justify-items-start gap-1.5 text-xs">
+                <VariablesNote asked={askedVars} saved={savedEnv} secrets={secrets} />
+                <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => setVarsDialog(true)}>
+                  Environment variables
+                </Button>
+              </div>
+            )}
+            {standIns.length > 0 && (
+              <p className="text-muted-foreground flex gap-1.5 text-xs">
+                <InfoIcon className="mt-0.5 size-3.5 shrink-0" />
+                <span className="min-w-0 [overflow-wrap:anywhere]">
+                  Only works on a phone, so it&apos;s replaced here: {standIns.map((n, i) => (
+                    <span key={n}>
+                      {i > 0 && ", "}
+                      <code>{n}</code>
+                    </span>
+                  ))}
+                  .
+                </span>
+              </p>
+            )}
             {built && wrappedIn.length > 0 && (
               <p className="text-muted-foreground flex gap-1.5 text-xs">
-                <Info className="mt-0.5 size-3.5 shrink-0" />
+                <InfoIcon className="mt-0.5 size-3.5 shrink-0" />
                 <span>
                   Inside {wrappedIn.map((c, i) => (
                     <span key={i}>
@@ -526,16 +728,28 @@ export function PreviewDialog({
                 </span>
               </p>
             )}
-            {built && <SetupLine root={root} path={path} file={setupFile ?? ""} problem={problem} />}
+            {built && <SetupLine root={root} path={path} file={setupFile ?? ""} problem={forAgents([problem, missingVars.length ? `CSS variables the component uses, but nothing sets (find where the app sets its theme and do the same): ${missingVars.join(", ")}` : ""].filter(Boolean).join("\n\n"))} />}
             <p className="text-muted-foreground flex gap-1.5 text-xs">
-              <Info className="mt-0.5 size-3.5 shrink-0" />
+              <InfoIcon className="mt-0.5 size-3.5 shrink-0" />
               {styleNote}
             </p>
           </aside>
         </div>
+        )}
       </DialogContent>
+      {open && varsDialog && !loading && (
+        <PreviewVariables wanted={wantedVars} others={otherVars} undecided={undecided} saved={savedEnv} secrets={secrets} options={varOptions}
+          onClose={() => setVarsDialog(false)}
+          onApply={(typed, shown, samples) => {
+            setVarsDialog(false);
+            setProblem("");
+            setFailedPlugins([]);
+            onEnv(typed, shown, samples, varOptions);
+          }}
+        />
+      )}
       {open && inputDialog === promptKey && currentCase && (
-        <PreviewInputs key={promptKey} previewCase={currentCase} props={inputProps} routes={routePatterns}
+        <PreviewInputs key={promptKey} previewCase={currentCase} props={inputProps} routes={routePatterns} native={!!native}
           page={pageOf(t?.new ? "new" : "old")} width={shownWidth()}
           height={(t?.new ? frames.current[1] : frames.current[0])?.clientHeight || 900}
           onClose={() => setInputDialog("")}
@@ -552,6 +766,22 @@ export function PreviewDialog({
   );
 }
 
+function VariablesNote({ asked, saved, secrets }: { asked: string[]; saved: SavedEnv; secrets: Record<string, string> }) {
+  const yours = Object.keys({ ...saved.values, ...secrets });
+  const unset = asked.filter((n) => !yours.includes(n) && !(n in saved.samples));
+  const parts = [
+    ["Your values", yours],
+    ["Sample values", Object.keys(saved.samples)],
+    ["Not set", unset],
+  ] as const;
+  return parts.map(([label, names]) => names.length > 0 && (
+    <p key={label} className="text-muted-foreground [overflow-wrap:anywhere]">
+      {label}: <code>{names.slice(0, 6).join(", ")}</code>
+      {names.length > 6 && ` and ${names.length - 6} more`}
+    </p>
+  ));
+}
+
 type CheckState = {
   queued?: boolean;
   runs: Run[];
@@ -562,6 +792,7 @@ type CheckState = {
 };
 
 function A11yPanel({
+  native,
   state,
   everyWidth,
   onEveryWidth,
@@ -572,7 +803,9 @@ function A11yPanel({
   onWatch,
   onShow,
   note,
+  noOld,
 }: {
+  native: boolean;
   state: CheckState | undefined;
   everyWidth: boolean;
   onEveryWidth: (v: boolean) => void;
@@ -580,6 +813,7 @@ function A11yPanel({
   shownWidth: string;
   viewing: number;
   note?: string;
+  noOld?: boolean;
   onAddComment?: (line: number, body: string) => void;
   onWatch: () => void;
   onShow: (f: Finding) => void;
@@ -608,22 +842,25 @@ function A11yPanel({
           disabled={!state}
           title={running ? "Watch the check, part by part" : "Replay the check, part by part"}
         >
-          <Eye />
+          <ReplayIcon />
           {running ? "Watch" : "Replay"}
         </Button>
         <Button size="sm" variant="ghost" className="h-6 text-xs" onClick={onRun} disabled={running}>
-          {running ? <Loader2 className="animate-spin" /> : <RotateCcw />}
+          {running ? <LoadingIcon className="animate-spin" /> : <RefreshIcon />}
           {state ? "Check again" : "Check"}
         </Button>
       </div>
       <label className="text-muted-foreground flex items-center gap-1.5 text-xs">
         <Checkbox checked={everyWidth} disabled={running} onCheckedChange={(v) => onEveryWidth(v === true)} />
-        Every width (360, 768 and 1280 px), not only {shownWidth}
+        Every width ({native ? "360, 390 and 412" : "360, 768 and 1280"} px), not only {shownWidth}
       </label>
       {note && !state && <p className="text-muted-foreground text-xs">{note}</p>}
+      {noOld && !!state?.result?.findings.length && (
+        <p className="text-muted-foreground text-xs">The old version isn&apos;t shown, so problems listed as new may have been there before.</p>
+      )}
 
       {state && (
-        <div className="grid min-w-0 grid-cols-1 gap-1.5 rounded-md border p-2 text-xs" aria-live="polite">
+        <div data-slot="card" className="grid min-w-0 grid-cols-1 gap-1.5 rounded-md border p-2 text-xs" aria-live="polite">
           <div className="flex items-center gap-2">
             <span className="font-medium">
               {running
@@ -662,13 +899,13 @@ function A11yPanel({
               {runs.map((r, i) => (
                 <li key={i} className="grid grid-cols-[1rem_minmax(0,1fr)_auto] items-center gap-1.5">
                   {r.state === "running" ? (
-                    <Loader2 className="text-primary size-3 animate-spin" />
+                    <LoadingIcon className="text-primary size-3 animate-spin" />
                   ) : r.state === "done" ? (
-                    <Check className="text-success size-3" />
+                    <CheckIcon className="text-success size-3" />
                   ) : r.state === "error" ? (
-                    <X className="text-destructive size-3" />
+                    <CrossIcon className="text-destructive size-3" />
                   ) : (
-                    <Circle className="text-muted-foreground/50 size-2.5 justify-self-center" />
+                    <PendingIcon className="text-muted-foreground/50 size-2.5 justify-self-center" />
                   )}
                   <span className={cn("truncate", r.state === "waiting" && "text-muted-foreground")}>{describeRun(r)}</span>
                   <span className={cn("tabular-nums", r.state === "error" ? "text-destructive" : "text-muted-foreground")}>
@@ -719,8 +956,8 @@ function A11yPanel({
             </details>
           )}
           <p className="text-muted-foreground text-xs">
-            Not checked here: focus order and what a screen reader announces. Check those by hand with the keyboard and
-            VoiceOver. Results from made-up preview data can depend on that data.
+            {native && "Checked in the web version of the component, with React Native's own accessibility settings carried over. "}
+            Not checked here: focus order and what a screen reader announces. Check those by hand with {native ? "VoiceOver and TalkBack on a phone" : "the keyboard and VoiceOver"}. Results from made-up preview data can depend on that data.
           </p>
         </>
       )}
@@ -795,7 +1032,7 @@ function FindingRow({
   const help = f.own ? ownRules[f.rule] : f.help;
   const where = f.line ? (f.file ? `${f.file}:${f.line}` : `line ${f.line}`) : "";
   return (
-    <li className="grid gap-1 rounded-md border p-2 text-xs">
+    <li data-slot="card" className="grid gap-1 rounded-md border p-2 text-xs">
       <div className="flex items-start gap-1.5">
         <Badge variant={level === "warning" ? "destructive" : "secondary"} className="h-4 shrink-0 px-1.5 text-[10px]">
           {level}
@@ -812,6 +1049,7 @@ function FindingRow({
           </button>
         )}
         <select
+          data-slot="native-select"
           aria-label={`Level for ${f.rule}`}
           value={level}
           onChange={(e) => {
@@ -841,7 +1079,7 @@ function FindingRow({
             className="hover:text-foreground ml-auto flex items-center gap-1"
             onClick={() => onAddComment(f.line, `Accessibility (${f.rule}): ${help}`)}
           >
-            <MessageSquarePlus className="size-3" /> Comment
+            <AddCommentIcon className="size-3" /> Comment
           </button>
         )}
       </div>

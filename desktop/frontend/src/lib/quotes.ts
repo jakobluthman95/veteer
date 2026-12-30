@@ -7,7 +7,7 @@ const space = /\s/;
 export function indexText(root: Node): TextIndex {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
     acceptNode: (n) =>
-      n.parentElement?.closest("[data-dgm-ui]") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+      n.parentElement?.closest("[data-vtr-ui]") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
   });
   let text = "";
   const refs: CharRef[] = [];

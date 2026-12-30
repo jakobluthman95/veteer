@@ -10,24 +10,24 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
-	"github.com/jakobluthman95/dogumentor/internal/connect"
-	"github.com/jakobluthman95/dogumentor/internal/docs"
-	"github.com/jakobluthman95/dogumentor/internal/gitx"
-	"github.com/jakobluthman95/dogumentor/internal/settings"
-	"github.com/jakobluthman95/dogumentor/internal/setup"
-	"github.com/jakobluthman95/dogumentor/internal/term"
-	"github.com/jakobluthman95/dogumentor/internal/version"
+	"github.com/jakobluthman95/veteer/internal/connect"
+	"github.com/jakobluthman95/veteer/internal/docs"
+	"github.com/jakobluthman95/veteer/internal/gitx"
+	"github.com/jakobluthman95/veteer/internal/settings"
+	"github.com/jakobluthman95/veteer/internal/setup"
+	"github.com/jakobluthman95/veteer/internal/term"
+	"github.com/jakobluthman95/veteer/internal/version"
 )
 
-// CLIState is how the dgm command stands on this Mac.
+// CLIState is how the vtr command stands on this Mac.
 type CLIState struct {
-	// Path is the dgm agents are given ("" when there's none).
+	// Path is the vtr agents are given ("" when there's none).
 	Path    string `json:"path"`
 	Version string `json:"version"`
-	// Bundled is the dgm inside the app, if this build has one.
+	// Bundled is the vtr inside the app, if this build has one.
 	Bundled        string `json:"bundled"`
 	BundledVersion string `json:"bundledVersion"`
-	// Managed: Path is the copy the app installs (~/.local/bin/dgm).
+	// Managed: Path is the copy the app installs (~/.local/bin/vtr).
 	Managed     bool   `json:"managed"`
 	CanInstall  bool   `json:"canInstall"`
 	NeedsUpdate bool   `json:"needsUpdate"`
@@ -37,10 +37,10 @@ type CLIState struct {
 
 func managedCLI() string {
 	home, _ := os.UserHomeDir()
-	return filepath.Join(home, ".local", "bin", "dgm")
+	return filepath.Join(home, ".local", "bin", "vtr")
 }
 
-// bundledCLI is the dgm shipped inside Dogumentor.app, or "".
+// bundledCLI is the vtr shipped inside Veteer.app, or "".
 func bundledCLI() string {
 	exe, err := os.Executable()
 	if err != nil {
@@ -49,7 +49,7 @@ func bundledCLI() string {
 	if p, err := filepath.EvalSymlinks(exe); err == nil {
 		exe = p
 	}
-	p := filepath.Join(filepath.Dir(exe), "..", "Resources", "bin", "dgm")
+	p := filepath.Join(filepath.Dir(exe), "..", "Resources", "bin", "vtr")
 	if info, err := os.Stat(p); err == nil && !info.IsDir() {
 		return filepath.Clean(p)
 	}
@@ -61,7 +61,7 @@ func cliVersion(path string) string {
 	if err != nil {
 		return ""
 	}
-	return strings.TrimPrefix(strings.TrimSpace(string(out)), "dgm ")
+	return strings.TrimPrefix(strings.TrimSpace(string(out)), "vtr ")
 }
 
 func onPath(dir string) bool {
@@ -97,14 +97,14 @@ func profileFile() string {
 
 const pathLine = `export PATH="$HOME/.local/bin:$PATH"`
 
-// CLI reports the dgm command agents use and whether the app should
+// CLI reports the vtr command agents use and whether the app should
 // install or update it.
 func (s *SetupService) CLI() CLIState {
 	st := CLIState{Bundled: bundledCLI(), PathFile: term.Tildify(profileFile())}
 	if st.Bundled != "" {
 		st.BundledVersion = cliVersion(st.Bundled)
 	}
-	if p, err := dgmCLI(); err == nil {
+	if p, err := vtrCLI(); err == nil {
 		st.Path, st.Version = p, cliVersion(p)
 		st.Managed = p == managedCLI()
 	}
@@ -117,21 +117,37 @@ func (s *SetupService) CLI() CLIState {
 	return st
 }
 
-// InstallCLI copies the app's dgm to ~/.local/bin/dgm (no admin password)
+// InstallCLI copies the app's vtr to ~/.local/bin/vtr (no admin password)
 // and clears the download quarantine on that copy.
 func (s *SetupService) InstallCLI() (string, error) {
 	src := bundledCLI()
 	if src == "" {
-		return "", errors.New("this build of the app doesn't include the dgm command; install it with install.sh (see Help → Setup)")
+		return "", errors.New("this build of the app doesn't include the vtr command; install it with install.sh (see Help → Setup)")
 	}
 	dst := managedCLI()
-	if p, err := dgmCLI(); err == nil && p != dst {
-		return "", fmt.Errorf("dgm is already installed at %s; Dogumentor uses that one", term.Tildify(p))
+	if p, err := vtrCLI(); err == nil && p != dst {
+		return "", fmt.Errorf("vtr is already installed at %s; Veteer uses that one", term.Tildify(p))
 	}
 	if err := copyCLI(src, dst); err != nil {
 		return "", err
 	}
-	return "Installed dgm " + cliVersion(dst) + " in " + term.Tildify(dst) + ".", nil
+	linkOldCommand(dst)
+	return "Installed vtr " + cliVersion(dst) + " in " + term.Tildify(dst) + ".", nil
+}
+
+// linkOldCommand makes a dgm the app installed next to vtr, from when
+// Veteer was called Dogumentor, start vtr, so saved commands keep working.
+func linkOldCommand(vtr string) {
+	old := filepath.Join(filepath.Dir(vtr), "dgm")
+	info, err := os.Lstat(old)
+	if err != nil || !info.Mode().IsRegular() {
+		return
+	}
+	tmp := old + ".new"
+	_ = os.Remove(tmp)
+	if os.Symlink(filepath.Base(vtr), tmp) == nil {
+		_ = os.Rename(tmp, old)
+	}
 }
 
 func copyCLI(src, dst string) error {
@@ -179,7 +195,7 @@ func appendLine(old []byte) []byte {
 	if len(out) > 0 && !strings.HasSuffix(string(out), "\n") {
 		out = append(out, '\n')
 	}
-	return append(out, []byte("\n# Added by Dogumentor: commands in ~/.local/bin, such as dgm\n"+pathLine+"\n")...)
+	return append(out, []byte("\n# Added by Veteer: commands in ~/.local/bin, such as vtr\n"+pathLine+"\n")...)
 }
 
 // AddPath adds the PATH line to the shell profile, once.
@@ -193,14 +209,14 @@ func (s *SetupService) AddPath() (string, error) {
 		return "Already there.", nil
 	}
 	if old != nil {
-		if err := os.WriteFile(path+".dogumentor-backup", old, 0o600); err != nil {
+		if err := os.WriteFile(path+".veteer-backup", old, 0o600); err != nil {
 			return "", err
 		}
 	}
 	if err := os.WriteFile(path, appendLine(old), 0o644); err != nil {
 		return "", err
 	}
-	return "Added it to " + term.Tildify(path) + ". New terminal windows find dgm.", nil
+	return "Added it to " + term.Tildify(path) + ". New terminal windows find vtr.", nil
 }
 
 // DocsFolder is the docs folder now, and whether it was chosen or is the
@@ -217,7 +233,7 @@ func (s *SetupService) DocsFolder() DocsFolder {
 	def := filepath.Join(home, "dev", "md")
 	sug := def
 	if _, err := os.Stat(filepath.Join(home, "dev")); err != nil {
-		sug = filepath.Join(home, "Documents", "Dogumentor")
+		sug = filepath.Join(home, "Documents", "Veteer")
 	}
 	return DocsFolder{Path: s.dir, Default: def, Suggested: sug, Docs: len(docs.MarkdownFiles(s.dir))}
 }
@@ -251,6 +267,9 @@ func (s *SetupService) SetDocsFolder(path string) error {
 	if err := setup.SetDocsDirSetting(value); err != nil {
 		return err
 	}
+	if s.terminals != nil {
+		s.terminals.quitting.Store(true)
+	}
 	return relaunch()
 }
 
@@ -280,7 +299,7 @@ func (s *SetupService) NeedsSetup() bool {
 	if err != nil || st.SetupDone {
 		return false
 	}
-	if exe, err := dgmCLI(); err == nil {
+	if exe, err := vtrCLI(); err == nil {
 		home, _ := os.UserHomeDir()
 		for _, a := range connect.Statuses(connect.Options{Home: home, Exe: exe, DocsDir: s.dir}) {
 			if a.Connected {

@@ -8,11 +8,12 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/jakobluthman95/dogumentor/internal/pr-review"
+	"github.com/jakobluthman95/veteer/internal/pr-review"
+	"github.com/jakobluthman95/veteer/internal/review"
 )
 
 type ProgressIn struct {
-	ReviewID  string `json:"review_id" jsonschema:"the agent review id from Dogumentor's request (ar-…)"`
+	ReviewID  string `json:"review_id" jsonschema:"the agent review id from Veteer's request (ar-…)"`
 	File      string `json:"file,omitempty" jsonschema:"the file checked, relative to the repo; empty for a check across the change"`
 	StartLine int    `json:"start_line,omitempty" jsonschema:"first line checked, in the new version"`
 	EndLine   int    `json:"end_line,omitempty" jsonschema:"last line checked"`
@@ -25,7 +26,7 @@ type ProgressIn struct {
 }
 
 type StartIn struct {
-	ReviewID string `json:"review_id" jsonschema:"the agent review id from Dogumentor's request (ar-…)"`
+	ReviewID string `json:"review_id" jsonschema:"the agent review id from Veteer's request (ar-…)"`
 }
 
 type StartOut struct {
@@ -60,7 +61,7 @@ type FindingIn struct {
 }
 
 type StaticNoteIn struct {
-	ID      string `json:"id" jsonschema:"a Dogumentor static finding id, such as S1"`
+	ID      string `json:"id" jsonschema:"a Veteer static finding id, such as S1"`
 	Verdict string `json:"verdict" jsonschema:"confirmed or dismissed"`
 	Note    string `json:"note,omitempty" jsonschema:"why, in a sentence"`
 }
@@ -91,7 +92,7 @@ type VerdictIn struct {
 	Findings       []FindingIn    `json:"findings" jsonschema:"new problems only; an empty list is a good result when the code is right"`
 	Coverage       CoverageIn     `json:"coverage"`
 	WroteChanges   bool           `json:"wrote_changes" jsonschema:"true if you wrote or edited any of the changes under review, in this session or as far as you know from its summary; false if you didn't"`
-	Static         []StaticNoteIn `json:"static,omitempty" jsonschema:"your call on each of Dogumentor's static findings"`
+	Static         []StaticNoteIn `json:"static,omitempty" jsonschema:"your call on each of Veteer's static findings"`
 }
 
 type VerdictOut struct {
@@ -103,14 +104,14 @@ type VerdictOut struct {
 func (s *Server) registerPRTools(srv *mcp.Server) {
 	mcp.AddTool(srv, &mcp.Tool{
 		Name: "start_review",
-		Description: "Start an agent PR review the user started in the Dogumentor app (Dogumentor sends you a request " +
+		Description: "Start an agent PR review the user started in the Veteer app (Veteer sends you a request " +
 			"with a review id). Call it first: it returns every instruction for this review in the order to follow them " +
 			"(the user's notes, the user's own instructions for the repo, then the repo's instruction files and the review guide together), " +
 			"and shows the user that you're reading them.",
 	}, learn(s, s.startReview))
 	mcp.AddTool(srv, &mcp.Tool{
 		Name: "review_progress",
-		Description: "Report one step of an agent PR review the user started in the Dogumentor app (Dogumentor sends you " +
+		Description: "Report one step of an agent PR review the user started in the Veteer app (Veteer sends you " +
 			"a request with a review id): the file and lines you checked, what, why and how, and the outcome. The " +
 			"user follows these live on a timeline, so report each one as soon as it is done, not all at the end. Call it " +
 			"with phase review as soon as you have read the instructions. When every file is done, call it once with phase verdict before you " +
@@ -121,7 +122,7 @@ func (s *Server) registerPRTools(srv *mcp.Server) {
 		Description: "Finish an agent PR review with your verdict, as the review guide in the request's context folder " +
 			"(code-review.md) describes: recommendation and reason, overview, risk with human checks, findings (each " +
 			"with why it matters, when it goes wrong and how to fix it; a suggestion only for a small, certain fix), " +
-			"coverage of every file to review, whether you wrote any of the changes yourself, and your call on Dogumentor's static findings. A verdict that doesn't " +
+			"coverage of every file to review, whether you wrote any of the changes yourself, and your call on Veteer's static findings. A verdict that doesn't " +
 			"fit is refused with what to fix; send it again.",
 	}, learn(s, s.submitVerdict))
 }
@@ -194,6 +195,7 @@ func (s *Server) submitVerdict(_ context.Context, _ *mcp.CallToolRequest, in Ver
 	if err != nil {
 		return nil, VerdictOut{}, err
 	}
-	note := fmt.Sprintf("Saved %s. The verdict is in the Dogumentor app. Tell the user your recommendation in a sentence or two; don't post anything on GitHub.", j.ID)
+	_ = review.TellFinished(s.dir, j.ID)
+	note := fmt.Sprintf("Saved %s. The verdict is in the Veteer app. Tell the user your recommendation in a sentence or two; don't post anything on GitHub.", j.ID)
 	return nil, VerdictOut{Saved: true, Findings: len(j.Verdict.Findings), Note: joinNotes(note, s.note())}, nil
 }

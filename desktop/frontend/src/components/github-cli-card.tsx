@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { CircleAlert, CircleCheck, Info, Loader2, RefreshCw } from "lucide-react";
+import {
+  AttentionIcon,
+  InfoIcon,
+  LoadingIcon,
+  PassedIcon,
+  RefreshIcon,
+} from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { errorMessage, GitHubState, PRService, type GitHubStatus } from "@/lib/api";
 
@@ -27,16 +33,16 @@ export function GitHubCliCard({ compact = false }: { compact?: boolean }) {
 
   const ready = status?.state === GitHubState.Ready;
   return (
-    <div className="grid gap-3 rounded-lg border p-4 text-sm">
+    <div data-slot="card" className="grid gap-3 rounded-lg border p-4 text-sm">
       <div className="flex items-start gap-3">
         {!status ? (
-          <Loader2 className="text-muted-foreground mt-0.5 size-4 shrink-0 animate-spin" />
+          <LoadingIcon className="text-muted-foreground mt-0.5 size-4 shrink-0 animate-spin" />
         ) : ready ? (
-          <CircleCheck className="text-success mt-0.5 size-4 shrink-0" />
+          <PassedIcon className="text-success mt-0.5 size-4 shrink-0" />
         ) : status.state === GitHubState.Missing ? (
-          <Info className="text-muted-foreground mt-0.5 size-4 shrink-0" />
+          <InfoIcon className="text-muted-foreground mt-0.5 size-4 shrink-0" />
         ) : (
-          <CircleAlert className="text-warning mt-0.5 size-4 shrink-0" />
+          <AttentionIcon className="text-warning mt-0.5 size-4 shrink-0" />
         )}
         <div className="grid min-w-0 flex-1 gap-1">
           <span className="font-medium">GitHub CLI (gh)</span>
@@ -68,7 +74,7 @@ export function GitHubCliCard({ compact = false }: { compact?: boolean }) {
           )}
         </div>
         <Button variant="outline" size="sm" onClick={check} disabled={busy} className="shrink-0">
-          {busy ? <Loader2 className="animate-spin" /> : <RefreshCw />}
+          {busy ? <LoadingIcon className="animate-spin" /> : <RefreshIcon />}
           Check again
         </Button>
       </div>

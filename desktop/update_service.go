@@ -20,14 +20,14 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
-	"github.com/jakobluthman95/dogumentor/internal/term"
-	"github.com/jakobluthman95/dogumentor/internal/version"
+	"github.com/jakobluthman95/veteer/internal/term"
+	"github.com/jakobluthman95/veteer/internal/version"
 )
 
 const (
 	EventUpdateChanged = "update:changed"
-	updateRepoAPI      = "https://api.github.com/repos/jakobluthman95/dogumentor/releases/latest"
-	appZip             = "Dogumentor-macos.zip"
+	updateRepoAPI      = "https://api.github.com/repos/jakobluthman95/veteer/releases/latest"
+	appZip             = "Veteer-macos.zip"
 	checkEvery         = 10 * time.Minute
 	checkSoon          = time.Minute
 )
@@ -71,8 +71,9 @@ func (r *ghRelease) asset(name string) string {
 }
 
 type UpdateService struct {
-	api    string
-	client *http.Client
+	api       string
+	client    *http.Client
+	terminals *TerminalService
 
 	mu      sync.Mutex
 	state   UpdateState
@@ -81,8 +82,8 @@ type UpdateService struct {
 	sum     string
 }
 
-func newUpdateService() *UpdateService {
-	s := &UpdateService{api: updateRepoAPI, client: &http.Client{Timeout: 5 * time.Minute}}
+func newUpdateService(terminals *TerminalService) *UpdateService {
+	s := &UpdateService{terminals: terminals, api: updateRepoAPI, client: &http.Client{Timeout: 5 * time.Minute}}
 	if b := bundledCLI(); b != "" {
 		s.state.Current = strings.TrimPrefix(cliVersion(b), "v")
 	}
@@ -172,16 +173,16 @@ func (s *UpdateService) apply() {
 	s.state.Latest = strings.TrimPrefix(s.release.TagName, "v")
 	s.state.NotesURL = s.release.HTMLURL
 	s.state.Available = version.Compare(s.state.Latest, s.state.Current) > 0
-	p, err := dgmCLI()
+	p, err := vtrCLI()
 	s.state.ManagesCLI = err == nil && p == managedCLI()
 	_, appErr := currentApp()
 	s.state.Blocked = ""
 	switch {
 	case !s.state.Available:
 	case s.sum == "" || s.release.asset(appZip) == "":
-		s.state.Blocked = "v" + s.state.Latest + " is still being published (the app or its checksum isn't uploaded yet). Dogumentor checks again in a minute."
+		s.state.Blocked = "v" + s.state.Latest + " is still being published (the app or its checksum isn't uploaded yet). Veteer checks again in a minute."
 	case appErr != nil:
-		s.state.Blocked = "This copy of Dogumentor isn't an installed app (" + appErr.Error() + "), so download the release from its page instead."
+		s.state.Blocked = "This copy of Veteer isn't an installed app (" + appErr.Error() + "), so download the release from its page instead."
 	}
 	s.state.CanInstall = s.state.Available && s.state.Blocked == ""
 }
@@ -201,7 +202,7 @@ func (s *UpdateService) fetchRelease(etag string) (*ghRelease, string, error) {
 		return nil, "", err
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
-	req.Header.Set("User-Agent", "Dogumentor")
+	req.Header.Set("User-Agent", "Veteer")
 	if etag != "" {
 		req.Header.Set("If-None-Match", etag)
 	}
@@ -253,7 +254,7 @@ func (s *UpdateService) get(url string) (*http.Response, error) {
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", "Dogumentor")
+	req.Header.Set("User-Agent", "Veteer")
 	res, err := s.client.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("downloading %s: %w", filepath.Base(url), err)
@@ -279,13 +280,13 @@ func currentApp() (string, error) {
 func appBundleOf(exe string) (string, error) {
 	app := filepath.Clean(filepath.Join(filepath.Dir(exe), "..", ".."))
 	if filepath.Ext(app) != ".app" || filepath.Base(filepath.Dir(exe)) != "MacOS" {
-		return "", errors.New("this copy of Dogumentor isn't an installed app, so it can't update itself")
+		return "", errors.New("this copy of Veteer isn't an installed app, so it can't update itself")
 	}
 	return app, nil
 }
 
 // Install downloads the latest release, swaps it in for this app, updates
-// the dgm copy the app manages and restarts the app.
+// the vtr copy the app manages and restarts the app.
 func (s *UpdateService) Install() (string, error) {
 	s.mu.Lock()
 	if s.state.Installing {
@@ -303,7 +304,7 @@ func (s *UpdateService) Install() (string, error) {
 	}
 	s.state.Installing = true
 	s.state.Error, s.state.FailedStep = "", ""
-	p, err := dgmCLI()
+	p, err := vtrCLI()
 	s.state.ManagesCLI = err == nil && p == managedCLI()
 	s.mu.Unlock()
 
@@ -320,6 +321,9 @@ func (s *UpdateService) Install() (string, error) {
 	s.step("restart")
 	go func() {
 		time.Sleep(1200 * time.Millisecond)
+		if s.terminals != nil {
+			s.terminals.quitting.Store(true)
+		}
 		if app := application.Get(); app != nil {
 			app.Quit()
 		}
@@ -338,16 +342,16 @@ func (s *UpdateService) install(rel *ghRelease, sum string) (string, error) {
 	}
 
 	note := "Updated to " + rel.TagName + "."
-	if p, err := dgmCLI(); err == nil {
+	if p, err := vtrCLI(); err == nil {
 		if p == managedCLI() {
 			s.step("cli")
-			if err := copyCLI(filepath.Join(app, "Contents", "Resources", "bin", "dgm"), p); err != nil {
-				note += " The dgm command couldn't be updated: " + err.Error()
+			if err := copyCLI(filepath.Join(app, "Contents", "Resources", "bin", "vtr"), p); err != nil {
+				note += " The vtr command couldn't be updated: " + err.Error()
 			} else {
-				note += " dgm in " + term.Tildify(p) + " too."
+				note += " vtr in " + term.Tildify(p) + " too."
 			}
 		} else {
-			note += " dgm in " + term.Tildify(p) + " wasn't installed by the app, so update it the way you installed it."
+			note += " vtr in " + term.Tildify(p) + " wasn't installed by the app, so update it the way you installed it."
 		}
 	}
 
@@ -363,7 +367,7 @@ func (s *UpdateService) install(rel *ghRelease, sum string) (string, error) {
 // replaceApp downloads and checks the release zip and swaps it in for app.
 // It returns the work folder holding the old app, to remove after restart.
 func (s *UpdateService) replaceApp(app, zipURL, sum string) (string, error) {
-	work, err := os.MkdirTemp(filepath.Dir(app), ".dogumentor-update-")
+	work, err := os.MkdirTemp(filepath.Dir(app), ".veteer-update-")
 	if err != nil {
 		return "", fmt.Errorf("can't write next to %s: %w", term.Tildify(app), err)
 	}
@@ -381,9 +385,9 @@ func (s *UpdateService) replaceApp(app, zipURL, sum string) (string, error) {
 	if out, err := exec.Command("ditto", "-x", "-k", zip, unpacked).CombinedOutput(); err != nil {
 		return fail(fmt.Errorf("unpacking the app: %v: %s", err, strings.TrimSpace(string(out))))
 	}
-	fresh := filepath.Join(unpacked, "Dogumentor.app")
-	if _, err := os.Stat(filepath.Join(fresh, "Contents", "Resources", "bin", "dgm")); err != nil {
-		return fail(errors.New("the downloaded app is incomplete (no dgm inside)"))
+	fresh := filepath.Join(unpacked, "Veteer.app")
+	if _, err := os.Stat(filepath.Join(fresh, "Contents", "Resources", "bin", "vtr")); err != nil {
+		return fail(errors.New("the downloaded app is incomplete (no vtr inside)"))
 	}
 
 	s.step("install")

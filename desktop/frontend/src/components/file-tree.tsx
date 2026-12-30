@@ -1,18 +1,19 @@
 import { useMemo, useState } from "react";
 import {
-  ChevronRight,
-  CircleCheck,
-  CircleDot,
-  CircleSlash,
-  FileText,
-  Folder,
-  FolderOpen,
-  Link2,
-  ListChecks,
-  MessageSquare,
-  Plus,
-  FolderGit2,
-} from "lucide-react";
+  AddIcon,
+  ChangesRequestedIcon,
+  ChevronRightIcon,
+  ClosedIcon,
+  DocIcon,
+  FolderIcon,
+  FolderOpenIcon,
+  OutOfSyncIcon,
+  PassedIcon,
+  PlanIcon,
+  ProjectIcon,
+  ShareLinkIcon,
+  SyncedIcon,
+} from "@/components/icons";
 import {
   Sidebar,
   SidebarContent,
@@ -37,7 +38,11 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { Decision, type DocFile, type RepoStatus, type Review, type Statuses } from "@/lib/api";
 import { buildTree, type TreeNode } from "@/lib/tree";
 import { relativeTime } from "@/lib/format";
+import { agentStatus, terminalName } from "@/lib/terminal-look";
+import { dragProps } from "@/lib/terminal-context";
+import { useTerminals } from "@/lib/terminals";
 import { ActivityRail, sections, type Section } from "@/components/activity-rail";
+import { FinishedReviewDot } from "@/components/finished-review-dot";
 import { groupReviews, type ReviewGroup } from "@/lib/review-groups";
 
 type Props = {
@@ -60,9 +65,13 @@ type Props = {
   onAddSuggested: (path: string) => void;
   section: Section;
   onSection: (s: Section) => void;
+  onDragToTerminal: () => void;
   boards?: React.ReactNode;
+  terminals?: React.ReactNode;
+  tickets?: React.ReactNode;
   reviewRequests?: React.ReactNode;
   requestCount?: number;
+  unreadReviews: string[];
 };
 
 export function FileTree({
@@ -85,9 +94,13 @@ export function FileTree({
   onAddSuggested,
   section,
   onSection,
+  onDragToTerminal,
   boards,
+  terminals,
+  tickets,
   reviewRequests,
   requestCount = 0,
+  unreadReviews,
 }: Props) {
   const [filter, setFilter] = useState("");
   const visible = useMemo(() => {
@@ -109,6 +122,8 @@ export function FileTree({
   const dismissedGroups = groups.filter((g) => g.state === "dismissed").slice(0, 20);
   const groupProps = { waitingIds, selected, activePlan, onSelect, onSelectPlan };
   const waitingCode = repos.filter((r) => r.waiting).length;
+  const open = useTerminals();
+  const waitingAgents = open.tabs.filter((t) => agentStatus(t).attention && !(section === "terminal" && page === null && t.key === open.active));
   const current = sections.find((s) => s.id === section)!;
 
   return (
@@ -117,12 +132,15 @@ export function FileTree({
         <ActivityRail
           section={section}
           onSection={onSection}
-          badges={{ reviews: waitingReviews, code: waitingCode + requestCount }}
+          onDragToTerminal={onDragToTerminal}
+          badges={{ reviews: waitingReviews, code: waitingCode + requestCount + unreadReviews.length, terminal: waitingAgents.length }}
           badgeNotes={{
             code: [
               requestCount > 0 && `${requestCount} ${requestCount === 1 ? "review request" : "review requests"} not opened yet`,
               waitingCode > 0 && `${waitingCode} ${waitingCode === 1 ? "project" : "projects"} where an agent is waiting for you`,
+              unreadReviews.length > 0 && `${unreadReviews.length} finished ${unreadReviews.length === 1 ? "agent review" : "agent reviews"} not opened yet`,
             ].filter((x) => x !== false),
+            terminal: waitingAgents.map((t) => `${terminalName(t, "")}: ${agentStatus(t).text}`),
           }}
           page={page}
           setupProblems={setupProblems}
@@ -145,6 +163,8 @@ export function FileTree({
       </SidebarHeader>
       <SidebarContent>
         {section === "boards" && boards}
+        {section === "terminal" && terminals}
+        {section === "tickets" && tickets}
         {section === "reviews" && groups.length === 0 && (
           <p className="text-muted-foreground px-4 py-2 text-xs">
             Nothing to review. Plans and docs your agents send show up here, and so do reviews you start.
@@ -161,7 +181,7 @@ export function FileTree({
             <SidebarGroup>
               <CollapsibleTrigger asChild>
                 <SidebarGroupLabel className="hover:text-sidebar-foreground cursor-pointer gap-1">
-                  <ChevronRight className="transition-transform group-data-[state=open]/dismissed:rotate-90" />
+                  <ChevronRightIcon className="transition-transform group-data-[state=open]/dismissed:rotate-90" />
                   Dismissed ({dismissedGroups.length})
                 </SidebarGroupLabel>
               </CollapsibleTrigger>
@@ -176,7 +196,7 @@ export function FileTree({
         <SidebarGroup>
           <SidebarGroupLabel>Projects</SidebarGroupLabel>
           <SidebarGroupAction title="Add a project" onClick={onAddRepo}>
-            <Plus />
+            <AddIcon />
             <span className="sr-only">Add a project</span>
           </SidebarGroupAction>
           <SidebarGroupContent>
@@ -189,10 +209,11 @@ export function FileTree({
                     title={`${r.path}${r.folder ? "\nPlain folder (not a git repo)" : r.branch ? `\nGit repo: ${r.branch} → ${r.base}` : "\nGit repo"}`}
                     className={r.error ? "opacity-50" : ""}
                   >
-                    {r.folder ? <Folder /> : <FolderGit2 />}
+                    {r.folder ? <FolderIcon /> : <ProjectIcon />}
                     <span className="truncate">{r.name}</span>
                     <span className="text-muted-foreground ml-auto flex shrink-0 items-center gap-1.5 text-xs">
                       {r.error ? r.error : r.changed > 0 ? r.changed : null}
+                      {unreadReviews.includes(r.path) && <FinishedReviewDot />}
                       {r.waiting && <WaitingDot />}
                     </span>
                   </SidebarMenuButton>
@@ -202,7 +223,7 @@ export function FileTree({
                 <>
                   <SidebarMenuItem>
                     <SidebarMenuButton onClick={onAddRepo} className="text-muted-foreground">
-                      <Plus />
+                      <AddIcon />
                       <span>Add a project</span>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -215,7 +236,7 @@ export function FileTree({
                 <Collapsible className="group/sugg">
                   <CollapsibleTrigger asChild>
                     <SidebarMenuButton className="text-muted-foreground text-xs">
-                      <ChevronRight className="transition-transform group-data-[state=open]/sugg:rotate-90" />
+                      <ChevronRightIcon className="transition-transform group-data-[state=open]/sugg:rotate-90" />
                       <span>Suggested ({suggestedRepos.length})</span>
                     </SidebarMenuButton>
                   </CollapsibleTrigger>
@@ -224,7 +245,7 @@ export function FileTree({
                       {suggestedRepos.map((p) => (
                         <SidebarMenuItem key={p}>
                           <SidebarMenuButton onClick={() => onAddSuggested(p)} title={`Add ${p}`}>
-                            <Plus />
+                            <AddIcon />
                             <span className="truncate">{p.split("/").pop()}</span>
                           </SidebarMenuButton>
                         </SidebarMenuItem>
@@ -281,13 +302,13 @@ type ItemProps = {
 function TreeItem({ node, statuses, selected, onSelect, forceOpen }: ItemProps) {
   if (!node.children) {
     return (
-      <SidebarMenuItem>
+      <SidebarMenuItem {...dragProps({ kind: "doc", ref: node.path })}>
         <SidebarMenuButton
           isActive={selected === node.path}
           onClick={() => onSelect(node.path)}
           title={node.path}
         >
-          <FileText />
+          <DocIcon />
           <span className="truncate">{node.name.replace(/\.(md|markdown)$/i, "")}</span>
           <StatusIcons rel={node.path} statuses={statuses} />
         </SidebarMenuButton>
@@ -304,9 +325,9 @@ function TreeItem({ node, statuses, selected, onSelect, forceOpen }: ItemProps) 
       >
         <CollapsibleTrigger asChild>
           <SidebarMenuButton>
-            <ChevronRight className="transition-transform" />
-            <Folder className="group-data-[state=open]/collapsible:hidden" />
-            <FolderOpen className="hidden group-data-[state=open]/collapsible:block" />
+            <ChevronRightIcon className="transition-transform" />
+            <FolderIcon className="group-data-[state=open]/collapsible:hidden" />
+            <FolderOpenIcon className="hidden group-data-[state=open]/collapsible:block" />
             <span className="truncate">{node.name}</span>
           </SidebarMenuButton>
         </CollapsibleTrigger>
@@ -338,7 +359,7 @@ function StatusIcons({ rel, statuses }: { rel: string; statuses: Statuses }) {
       {shared && (
         <Tooltip>
           <TooltipTrigger asChild>
-            <Link2 className={shared.changed ? "text-warning" : "text-muted-foreground"} />
+            <ShareLinkIcon className={shared.changed ? "text-warning" : "text-muted-foreground"} />
           </TooltipTrigger>
           <TooltipContent side="right">
             {shared.changed ? "Shared link is out of date" : "Shared by secret link"}
@@ -350,9 +371,9 @@ function StatusIcons({ rel, statuses }: { rel: string; statuses: Statuses }) {
         <Tooltip>
           <TooltipTrigger asChild>
             {notion.state === "synced" ? (
-              <CircleCheck className="text-success" />
+              <SyncedIcon className="text-success" />
             ) : (
-              <CircleDot className="text-warning" />
+              <OutOfSyncIcon className="text-warning" />
             )}
           </TooltipTrigger>
           <TooltipContent side="right">
@@ -384,10 +405,10 @@ function PlanState({ plan, waiting }: { plan: Review; waiting: boolean }) {
   const when = relativeTime(plan.decided || plan.created);
   const [Icon, label, cls] =
     plan.decision === Decision.Approved
-      ? [CircleCheck, "Approved", "text-success"]
+      ? [PassedIcon, "Approved", "text-success"]
       : plan.decision === Decision.Changes
-        ? [MessageSquare, "Changes requested", "text-muted-foreground"]
-        : [CircleSlash, "Closed", "text-muted-foreground"];
+        ? [ChangesRequestedIcon, "Changes requested", "text-muted-foreground"]
+        : [ClosedIcon, "Closed", "text-muted-foreground"];
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -447,7 +468,7 @@ function ReviewGroupRow({
     isDoc && base.rel && r === group.latest && group.state === "open" ? onSelect(base.rel) : onSelectPlan(r.id);
   const row = (
     <SidebarMenuButton isActive={active} onClick={openBase} title={isDoc ? base.rel : base.cwd}>
-      {isDoc ? <FileText /> : <ListChecks />}
+      {isDoc ? <DocIcon /> : <PlanIcon />}
       <span className="truncate">{base.title}</span>
       {rounds.length > 1 && (
         <span className="text-muted-foreground ml-auto shrink-0 text-xs">round {roundOf(base)}</span>
@@ -462,7 +483,7 @@ function ReviewGroupRow({
         {row}
         <CollapsibleTrigger asChild>
           <SidebarMenuAction title="Show all rounds">
-            <ChevronRight className="transition-transform group-data-[state=open]/rounds:rotate-90" />
+            <ChevronRightIcon className="transition-transform group-data-[state=open]/rounds:rotate-90" />
           </SidebarMenuAction>
         </CollapsibleTrigger>
         <CollapsibleContent>

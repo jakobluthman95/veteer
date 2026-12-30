@@ -2,9 +2,11 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -15,12 +17,12 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/services/notifications"
 
-	"github.com/jakobluthman95/dogumentor/internal/codereview"
-	"github.com/jakobluthman95/dogumentor/internal/ghcli"
-	"github.com/jakobluthman95/dogumentor/internal/gitx"
-	"github.com/jakobluthman95/dogumentor/internal/pr-review"
-	"github.com/jakobluthman95/dogumentor/internal/review"
-	"github.com/jakobluthman95/dogumentor/internal/settings"
+	"github.com/jakobluthman95/veteer/internal/codereview"
+	"github.com/jakobluthman95/veteer/internal/ghcli"
+	"github.com/jakobluthman95/veteer/internal/gitx"
+	"github.com/jakobluthman95/veteer/internal/pr-review"
+	"github.com/jakobluthman95/veteer/internal/review"
+	"github.com/jakobluthman95/veteer/internal/settings"
 )
 
 const (
@@ -28,6 +30,11 @@ const (
 	// EventPROpen asks the UI to show a review request (its key), after
 	// the user clicked its notification.
 	EventPROpen = "prs:open"
+	// EventAgentReviewsChanged says that a review was finished or opened.
+	EventAgentReviewsChanged = "agent-reviews:changed"
+	// EventAgentReviewOpen asks the UI to show the agent review of a repo
+	// (its root), after the user clicked its notification.
+	EventAgentReviewOpen = "agent-reviews:open"
 )
 
 // PRService finds the pull requests the user is asked to review, through
@@ -347,7 +354,7 @@ func (s *PRService) RemoveImport(repo string, number int) error {
 	return err
 }
 
-// StaticChecks runs Dogumentor's own checks on a repo's changes.
+// StaticChecks runs Veteer's own checks on a repo's changes.
 func (s *PRService) StaticChecks(root, mergeBase string) ([]prreview.StaticFinding, error) {
 	files, err := codereview.Changes(root, mergeBase)
 	if err != nil {
@@ -438,6 +445,10 @@ func (s *PRService) StartAgentReview(root, base, note, target string, onlyChange
 			return out, nil
 		}
 		out.Delivery = "Sent to the agent in Orca."
+	} else if tid, ok := strings.CutPrefix(target, review.TargetTerm); ok {
+		if note, err := s.reviews.sendToTerminal(tid, text, func(error) {}); err == nil {
+			out.Delivery = note
+		}
 	} else if sid, ok := strings.CutPrefix(target, review.TargetSession); ok {
 		if err := review.SessionSend(context.Background(), sid, text); err == nil {
 			out.Delivery = "Sent to the session; it starts right away (if it asks you to allow the message, allow it there)."
@@ -529,7 +540,7 @@ func (s *PRService) ResetGuide() error {
 }
 
 // AgentReviewSummary is the verdict as Markdown, for pasting into a pull
-// request comment. Dogumentor never posts it.
+// request comment. Veteer never posts it.
 func (s *PRService) AgentReviewSummary(id string) (string, error) {
 	j, err := prreview.LoadJob(id)
 	if err != nil {
@@ -625,7 +636,82 @@ func (s *PRService) CancelAgentReview(id string) error {
 }
 
 // DeleteAgentReview removes an agent review.
-func (s *PRService) DeleteAgentReview(id string) error { return prreview.DeleteJob(id) }
+func (s *PRService) DeleteAgentReview(id string) error {
+	err := prreview.DeleteJob(id)
+	emitAgentReviews()
+	return err
+}
+
+func emitAgentReviews() {
+	if app := application.Get(); app != nil {
+		app.Event.Emit(EventAgentReviewsChanged, "")
+	}
+}
+
+// UnreadReviews are the listed projects and imported pull requests, by root,
+// with a finished agent review the user hasn't opened yet.
+func (s *PRService) UnreadReviews() []string {
+	listed := map[string]bool{}
+	for _, p := range listedRepos() {
+		listed[filepath.Clean(p)] = true
+	}
+	for _, imp := range prreview.Imports() {
+		listed[filepath.Clean(imp.Worktree)] = true
+	}
+	out := []string{}
+	for _, j := range prreview.Unread() {
+		if root := filepath.Clean(j.Root); listed[root] {
+			out = append(out, root)
+			listed[root] = false
+		}
+	}
+	return out
+}
+
+// ReadReviews records that the user has opened the agent review of root.
+func (s *PRService) ReadReviews(root string) error {
+	read, err := prreview.MarkRead(root)
+	if read {
+		emitAgentReviews()
+	}
+	return err
+}
+
+// handleFinished takes the news that an agent review has its verdict: it
+// shows in Code review, so the agent's terminal stays quiet about it.
+func (s *PRService) handleFinished(w http.ResponseWriter, req *http.Request) {
+	var f review.Finished
+	if err := json.NewDecoder(req.Body).Decode(&f); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	j, err := prreview.LoadJob(f.ID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusNotFound)
+		return
+	}
+	if s.reviews.terminals != nil {
+		s.reviews.terminals.sessions.Quiet(f.PID)
+	}
+	emitAgentReviews()
+	if s.reviews.win != nil && !s.reviews.win.IsFocused() {
+		go s.notifyFinished(j)
+	}
+	writeJSON(w, struct{}{})
+}
+
+// notifyFinished follows the same setting as the agents in the terminals.
+func (s *PRService) notifyFinished(j *prreview.Job) {
+	if st, err := settings.Load(); err != nil || st.Terminal.Quiet {
+		return
+	}
+	agent := j.Agent
+	if agent == "" {
+		agent = "The agent"
+	}
+	s.send(notifications.NotificationOptions{ID: "vtr-" + j.ID, ThreadID: "agent-reviews",
+		Title: agent + " finished a code review", Body: joinLabel(j.Title, filepath.Base(j.Root)), Data: map[string]any{"review": j.Root}})
+}
 
 // ApplySuggestion writes a finding's suggested change into the worktree.
 func (s *PRService) ApplySuggestion(id, findingID string) (*prreview.Applied, error) {
@@ -660,7 +746,7 @@ func (s *PRService) notifierReady() *notifications.NotificationService {
 	s.notifyOnce.Do(func() {
 		n := notifications.New()
 		if err := n.ServiceStartup(context.Background(), application.ServiceOptions{}); err != nil {
-			log.Printf("dgm: desktop notifications are off: %v", err)
+			log.Printf("vtr: desktop notifications are off: %v", err)
 			return
 		}
 		n.OnNotificationResponse(func(res notifications.NotificationResult) {
@@ -668,8 +754,18 @@ func (s *PRService) notifierReady() *notifications.NotificationService {
 				return
 			}
 			key, _ := res.Response.UserInfo["key"].(string)
+			id, _ := res.Response.UserInfo["terminal"].(string)
+			root, _ := res.Response.UserInfo["review"].(string)
 			s.reviews.focus()
 			if app := application.Get(); app != nil {
+				if id != "" {
+					app.Event.Emit(EventTerminalOpen, id)
+					return
+				}
+				if root != "" {
+					app.Event.Emit(EventAgentReviewOpen, root)
+					return
+				}
 				app.Event.Emit(EventPROpen, key)
 			}
 		})
@@ -685,8 +781,27 @@ func (s *PRService) askToNotify() {
 	}
 	if ok, _ := n.CheckNotificationAuthorization(); !ok {
 		if _, err := n.RequestNotificationAuthorization(); err != nil {
-			log.Printf("dgm: notification permission: %v", err)
+			log.Printf("vtr: notification permission: %v", err)
 		}
+	}
+}
+
+// notifyTerminal tells about an agent in a terminal. A newer notification
+// about the same terminal replaces it.
+func (s *PRService) notifyTerminal(id, title, body string) {
+	s.send(notifications.NotificationOptions{ID: "vtr-terminal-" + id, ThreadID: "terminals", Title: title, Body: body, Data: map[string]any{"terminal": id}})
+}
+
+func (s *PRService) send(opt notifications.NotificationOptions) {
+	n := s.notifierReady()
+	if n == nil {
+		return
+	}
+	if ok, _ := n.CheckNotificationAuthorization(); !ok {
+		return
+	}
+	if err := n.SendNotification(opt); err != nil {
+		log.Printf("vtr: notification: %v", err)
 	}
 }
 
@@ -698,7 +813,7 @@ func (s *PRService) notify(fresh []prreview.Request) {
 	if ok, _ := n.CheckNotificationAuthorization(); !ok {
 		return
 	}
-	opt := notifications.NotificationOptions{ID: "dgm-pr-" + time.Now().Format("150405.000"), ThreadID: "review-requests"}
+	opt := notifications.NotificationOptions{ID: "vtr-pr-" + time.Now().Format("150405.000"), ThreadID: "review-requests"}
 	if len(fresh) == 1 {
 		r := fresh[0]
 		opt.Title = fmt.Sprintf("Review requested: %s#%d", r.Repo, r.Number)
@@ -715,7 +830,7 @@ func (s *PRService) notify(fresh []prreview.Request) {
 		opt.Data = map[string]any{"key": ""}
 	}
 	if err := n.SendNotification(opt); err != nil {
-		log.Printf("dgm: notification: %v", err)
+		log.Printf("vtr: notification: %v", err)
 	}
 }
 
@@ -729,11 +844,11 @@ func (s *PRService) TestNotification() error {
 	ok, _ := n.CheckNotificationAuthorization()
 	if !ok {
 		if ok, _ = n.RequestNotificationAuthorization(); !ok {
-			return errors.New("notifications are turned off for Dogumentor in System Settings → Notifications")
+			return errors.New("notifications are turned off for Veteer in System Settings → Notifications")
 		}
 	}
 	return n.SendNotification(notifications.NotificationOptions{
-		ID: "dgm-pr-test", Title: "Review requests are on", Body: "This is how Dogumentor tells you about a new review request.",
+		ID: "vtr-pr-test", Title: "Review requests are on", Body: "This is how Veteer tells you about a new review request.",
 		Data: map[string]any{"key": ""},
 	})
 }

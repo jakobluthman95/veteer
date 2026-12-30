@@ -1,7 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Events } from "@wailsio/runtime";
-import { ExternalLink, GitPullRequest, GitPullRequestDraft, Import, Loader2, MoreHorizontal, RefreshCw, Settings, Trash2 } from "lucide-react";
+import {
+  DeleteIcon,
+  DraftPullRequestIcon,
+  ImportIcon,
+  LoadingIcon,
+  MoreIcon,
+  OpenExternalIcon,
+  PullRequestIcon,
+  RefreshIcon,
+  SettingsIcon,
+  TerminalIcon,
+  WatchIcon,
+} from "@/components/icons";
 import { Browser } from "@wailsio/runtime";
 import {
   SidebarGroup,
@@ -17,6 +29,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { FinishedReviewDot } from "@/components/finished-review-dot";
 import { errorMessage, GitHubState, PRService, type Imported, type RequestView } from "@/lib/api";
 import { prOpenEvent, useReviewRequests } from "@/lib/use-review-requests";
 import { relativeTime } from "@/lib/format";
@@ -28,10 +41,12 @@ const keyOf = (repo: string, n: number) => `${repo.toLowerCase()}#${n}`;
 
 export function ReviewRequests({
   activeRoot,
+  unreadReviews,
   onOpen,
   onOpenSettings,
 }: {
   activeRoot: string | null;
+  unreadReviews: string[];
   onOpen: (root: string) => void;
   onOpenSettings: () => void;
 }) {
@@ -130,7 +145,7 @@ export function ReviewRequests({
       <SidebarGroupLabel>Review requests</SidebarGroupLabel>
       {ghReady && (
         <SidebarGroupAction title="Import a pull request" onClick={() => setImportOpen(true)}>
-          <Import />
+          <ImportIcon />
           <span className="sr-only">Import a pull request</span>
         </SidebarGroupAction>
       )}
@@ -140,9 +155,9 @@ export function ReviewRequests({
             <>
               <SidebarMenuItem>
                 <SidebarMenuButton onClick={onOpenSettings} className="text-muted-foreground" title={gh?.detail}>
-                  <GitPullRequest className="opacity-50" />
+                  <TerminalIcon className="opacity-50" />
                   <span className="truncate">Needs the GitHub CLI</span>
-                  <Settings className="ml-auto opacity-60" />
+                  <SettingsIcon className="ml-auto opacity-60" />
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <p className="text-muted-foreground px-2 py-1 text-xs">
@@ -152,7 +167,7 @@ export function ReviewRequests({
           ) : ghReady && !data?.watching ? (
             <SidebarMenuItem>
               <SidebarMenuButton onClick={onOpenSettings} className="text-muted-foreground">
-                <Settings />
+                <WatchIcon />
                 <span>Choose repos to watch</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -169,12 +184,13 @@ export function ReviewRequests({
                   className="h-auto py-1.5"
                   title={`${item.repo}#${item.number}: ${item.title}\nby ${item.author}, into ${item.base}${item.imported ? "" : "\nNot opened yet: click to import it into a worktree of its own"}`}
                 >
-                  {loading ? <Loader2 className="animate-spin" /> : item.draft ? <GitPullRequestDraft /> : <GitPullRequest />}
+                  {loading ? <LoadingIcon className="animate-spin" /> : item.draft ? <DraftPullRequestIcon /> : <PullRequestIcon />}
                   <span className="grid min-w-0">
                     <span className="flex min-w-0 items-center gap-1.5">
                       {unopened(item) && <span className="bg-primary size-2 shrink-0 rounded-full" />}
                       <span className={cn("truncate", unopened(item) && "font-semibold")}>{item.title}</span>
                       {unopened(item) && <span className="sr-only">, not opened yet</span>}
+                      {item.imported && unreadReviews.includes(item.imported.worktree) && <FinishedReviewDot />}
                     </span>
                     <span className="text-muted-foreground truncate text-xs">
                       {item.repo.split("/")[1]}#{item.number} · {item.author} → {item.base}
@@ -185,29 +201,29 @@ export function ReviewRequests({
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <SidebarMenuAction showOnHover>
-                      <MoreHorizontal />
+                      <MoreIcon />
                       <span className="sr-only">More</span>
                     </SidebarMenuAction>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent side="right" align="start">
                     <DropdownMenuItem onClick={() => Browser.OpenURL(item.url)}>
-                      <ExternalLink />
+                      <OpenExternalIcon />
                       Open on GitHub
                     </DropdownMenuItem>
                     {item.imported ? (
                       <>
                         <DropdownMenuItem onClick={() => update(item)}>
-                          <RefreshCw />
+                          <RefreshIcon />
                           Update to latest commit
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => remove(item)}>
-                          <Trash2 />
+                          <DeleteIcon />
                           Remove worktree
                         </DropdownMenuItem>
                       </>
                     ) : (
                       <DropdownMenuItem onClick={() => open(item)}>
-                        <Import />
+                        <ImportIcon />
                         Import and review
                       </DropdownMenuItem>
                     )}
@@ -238,7 +254,7 @@ export function ReviewRequests({
                 aria-label="Check now"
                 onClick={() => PRService.CheckNow()}
               >
-                <RefreshCw className="size-3" />
+                <RefreshIcon className="size-3" />
               </button>
             </p>
           )}
@@ -250,7 +266,7 @@ export function ReviewRequests({
           <DialogHeader>
             <DialogTitle>Import a pull request</DialogTitle>
             <DialogDescription>
-              Paste its link, or owner/name#number. Dogumentor checks it out in a worktree of its own, made from your
+              Paste its link, or owner/name#number. Veteer checks it out in a worktree of its own, made from your
               local clone under Projects, so your own checkout isn&apos;t touched.
             </DialogDescription>
           </DialogHeader>
@@ -266,7 +282,7 @@ export function ReviewRequests({
             <Input autoFocus placeholder="https://github.com/owner/name/pull/123" value={ref} onChange={(e) => setRef(e.target.value)} />
             <DialogFooter className="mt-4">
               <Button type="submit" disabled={!ref.trim() || !!busy}>
-                {busy && <Loader2 className="animate-spin" />}
+                {busy && <LoadingIcon className="animate-spin" />}
                 Import
               </Button>
             </DialogFooter>

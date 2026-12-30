@@ -10,7 +10,7 @@ import (
 
 func TestSetServerKeepsOrderAndIsIdempotent(t *testing.T) {
 	old := []byte(`{"theme": "dark", "mcpServers": {"other": {"command": "x"}}, "zzz": 1}`)
-	entry := stdioEntry("/bin/dgm")
+	entry := stdioEntry("/bin/vtr")
 	got, changed, err := setServer(old, "mcpServers", entry, false)
 	if err != nil || !changed {
 		t.Fatalf("changed=%v err=%v", changed, err)
@@ -19,8 +19,8 @@ func TestSetServerKeepsOrderAndIsIdempotent(t *testing.T) {
 	if strings.Index(s, `"theme"`) > strings.Index(s, `"mcpServers"`) || strings.Index(s, `"mcpServers"`) > strings.Index(s, `"zzz"`) {
 		t.Fatalf("key order changed:\n%s", s)
 	}
-	if strings.Index(s, `"other"`) > strings.Index(s, `"dogumentor"`) {
-		t.Fatalf("dogumentor should be added after existing servers:\n%s", s)
+	if strings.Index(s, `"other"`) > strings.Index(s, `"veteer"`) {
+		t.Fatalf("veteer should be added after existing servers:\n%s", s)
 	}
 	var v map[string]any
 	if err := json.Unmarshal(got, &v); err != nil {
@@ -33,14 +33,14 @@ func TestSetServerKeepsOrderAndIsIdempotent(t *testing.T) {
 }
 
 func TestSetServerRefusesConflictsAndComments(t *testing.T) {
-	old := []byte(`{"mcpServers": {"dogumentor": {"command": "/elsewhere/dgm", "args": ["mcp"]}}}`)
-	if _, _, err := setServer(old, "mcpServers", stdioEntry("/bin/dgm"), false); err == nil {
-		t.Fatal("a different dogumentor entry should be refused without --force")
+	old := []byte(`{"mcpServers": {"veteer": {"command": "/elsewhere/vtr", "args": ["mcp"]}}}`)
+	if _, _, err := setServer(old, "mcpServers", stdioEntry("/bin/vtr"), false); err == nil {
+		t.Fatal("a different veteer entry should be refused without --force")
 	}
-	if _, changed, err := setServer(old, "mcpServers", stdioEntry("/bin/dgm"), true); err != nil || !changed {
+	if _, changed, err := setServer(old, "mcpServers", stdioEntry("/bin/vtr"), true); err != nil || !changed {
 		t.Fatalf("--force should replace it: changed=%v err=%v", changed, err)
 	}
-	if _, _, err := setServer([]byte("{\n // comment\n}"), "mcpServers", stdioEntry("/bin/dgm"), false); err == nil {
+	if _, _, err := setServer([]byte("{\n // comment\n}"), "mcpServers", stdioEntry("/bin/vtr"), false); err == nil {
 		t.Fatal("JSON with comments should be refused")
 	}
 }
@@ -52,22 +52,22 @@ func TestInstallWritesBackupAndCreatesFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 	path := c.file(home)
-	if err := Install(c, "/bin/dgm", home, true, false); err != nil {
+	if err := Install(c, "/bin/vtr", home, true, false); err != nil {
 		t.Fatal(err)
 	}
-	if b, err := os.ReadFile(path); err != nil || !strings.Contains(string(b), `"/bin/dgm"`) {
+	if b, err := os.ReadFile(path); err != nil || !strings.Contains(string(b), `"/bin/vtr"`) {
 		t.Fatalf("new file not written: %v\n%s", err, b)
 	}
-	if _, err := os.Stat(path + ".dogumentor-backup"); !os.IsNotExist(err) {
+	if _, err := os.Stat(path + ".veteer-backup"); !os.IsNotExist(err) {
 		t.Fatal("no backup expected for a new file")
 	}
 	if err := os.WriteFile(path, []byte(`{"mcpServers": {}}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := Install(c, "/bin/dgm", home, true, false); err != nil {
+	if err := Install(c, "/bin/vtr", home, true, false); err != nil {
 		t.Fatal(err)
 	}
-	if b, _ := os.ReadFile(path + ".dogumentor-backup"); string(b) != `{"mcpServers": {}}` {
+	if b, _ := os.ReadFile(path + ".veteer-backup"); string(b) != `{"mcpServers": {}}` {
 		t.Fatalf("backup = %q", b)
 	}
 }
@@ -83,19 +83,19 @@ func TestInstallCodexAppendsOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	for range 2 {
-		if err := Install(c, "/bin/dgm", home, true, false); err != nil {
+		if err := Install(c, "/bin/vtr", home, true, false); err != nil {
 			t.Fatal(err)
 		}
 	}
 	b, _ := os.ReadFile(path)
-	if strings.Count(string(b), "[mcp_servers.dogumentor]") != 1 || !strings.HasPrefix(string(b), "model = \"x\"\n\n") {
+	if strings.Count(string(b), "[mcp_servers.veteer]") != 1 || !strings.HasPrefix(string(b), "model = \"x\"\n\n") {
 		t.Fatalf("codex config:\n%s", b)
 	}
 }
 
 func TestApplyRefusesFileChangedSincePlan(t *testing.T) {
 	home := t.TempDir()
-	p, err := PlanInstall("cursor", "/bin/dgm", home, false)
+	p, err := PlanInstall("cursor", "/bin/vtr", home, false)
 	if err != nil || p.Kind != PlanFile {
 		t.Fatalf("plan = %+v, %v", p, err)
 	}
@@ -109,7 +109,7 @@ func TestApplyRefusesFileChangedSincePlan(t *testing.T) {
 	if _, err := ApplyInstall(p); err == nil {
 		t.Fatal("apply should refuse a file that changed since the plan")
 	}
-	sts := Statuses("/bin/dgm", home)
+	sts := Statuses("/bin/vtr", home)
 	for _, s := range sts {
 		if s.Name == "cursor" && s.Installed {
 			t.Fatal("cursor shouldn't count as installed")
@@ -119,12 +119,29 @@ func TestApplyRefusesFileChangedSincePlan(t *testing.T) {
 
 func TestSetServerReplacesTheOldMdvEntry(t *testing.T) {
 	old := []byte(`{"mcpServers": {"mdv": {"command": "/old/mdv", "args": ["mcp"]}, "other": {}}}`)
-	got, changed, err := setServer(old, "mcpServers", stdioEntry("/bin/dgm"), false)
+	got, changed, err := setServer(old, "mcpServers", stdioEntry("/bin/vtr"), false)
 	if err != nil || !changed {
 		t.Fatalf("changed=%v err=%v", changed, err)
 	}
 	s := string(got)
-	if strings.Contains(s, `"mdv"`) || !strings.Contains(s, `"dogumentor"`) || !strings.Contains(s, `"other"`) {
+	if strings.Contains(s, `"mdv"`) || !strings.Contains(s, `"veteer"`) || !strings.Contains(s, `"other"`) {
 		t.Fatalf("got:\n%s", s)
+	}
+}
+
+func TestDogumentorsServerIsReplaced(t *testing.T) {
+	old := []byte(`{"mcpServers": {"dogumentor": {"command": "/old/dgm", "args": ["mcp"]}, "other": {}}}`)
+	got, changed, err := setServer(old, "mcpServers", stdioEntry("/bin/vtr"), false)
+	if s := string(got); err != nil || !changed || strings.Contains(s, "dogumentor") || !strings.Contains(s, `"veteer"`) || !strings.Contains(s, `"other"`) {
+		t.Fatalf("changed=%v err=%v\n%s", changed, err, got)
+	}
+	toml := "model = \"x\"\n\n[mcp_servers.dogumentor]\ncommand = \"/old/dgm\"\nargs = [\"mcp\"]\n\n[mcp_servers.dogumentor.tools.read_doc]\napproval_mode = \"approve\"\n\n[mcp_servers.other]\ncommand = \"/old/dgm\"\n"
+	want := "model = \"x\"\n\n[mcp_servers.veteer]\ncommand = \"/bin/vtr\"\nargs = [\"mcp\"]\n\n[mcp_servers.veteer.tools.read_doc]\napproval_mode = \"approve\"\n\n[mcp_servers.other]\ncommand = \"/old/dgm\"\n"
+	got, changed, err = appendCodex([]byte(toml), "/bin/vtr")
+	if err != nil || !changed || string(got) != want {
+		t.Fatalf("changed=%v err=%v\n%s", changed, err, got)
+	}
+	if _, changed, err = appendCodex(got, "/bin/vtr"); err != nil || changed {
+		t.Fatalf("second run: changed=%v err=%v", changed, err)
 	}
 }

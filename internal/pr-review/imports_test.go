@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jakobluthman95/dogumentor/internal/codereview"
+	"github.com/jakobluthman95/veteer/internal/codereview"
 )
 
 func git(t *testing.T, dir string, args ...string) string {

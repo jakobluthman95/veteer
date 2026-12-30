@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { CircleCheck, Download, Info, Loader2 } from "lucide-react";
+import { DownloadIcon, InfoIcon, LoadingIcon, PassedIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { errorMessage, SetupService, type CLIState, type PathPlan } from "@/lib/api";
 import { Pre } from "@/components/pre";
@@ -29,24 +29,24 @@ export function CliCard({ onChanged }: { onChanged?: () => void }) {
     }
   }
 
-  if (!cli) return <Loader2 className="text-muted-foreground animate-spin" />;
+  if (!cli) return <LoadingIcon className="text-muted-foreground animate-spin" />;
 
   return (
-    <div className="grid gap-3 rounded-lg border p-4 text-sm">
+    <div data-slot="card" className="grid gap-3 rounded-lg border p-4 text-sm">
       <div className="flex flex-wrap items-start gap-3">
         {cli.path ? (
-          <CircleCheck className="mt-0.5 size-4 shrink-0 text-success" />
+          <PassedIcon className="mt-0.5 size-4 shrink-0 text-success" />
         ) : (
-          <Info className="text-muted-foreground mt-0.5 size-4 shrink-0" />
+          <InfoIcon className="text-muted-foreground mt-0.5 size-4 shrink-0" />
         )}
         <div className="grid min-w-0 flex-1 gap-1">
           {cli.path ? (
             <span>
-              <code>dgm</code> {cli.version} is installed in <code className="break-all">{cli.path}</code>
+              <code>vtr</code> {cli.version} is installed in <code className="break-all">{cli.path}</code>
             </span>
           ) : (
             <span>
-              <code>dgm</code> isn&apos;t installed yet. Agents run it to reach Dogumentor: its tools, hooks and
+              <code>vtr</code> isn&apos;t installed yet. Agents run it to reach Veteer: its tools, hooks and
               commands.
             </span>
           )}
@@ -61,7 +61,7 @@ export function CliCard({ onChanged }: { onChanged?: () => void }) {
         </div>
         {cli.canInstall && (!cli.path || cli.needsUpdate) && (
           <Button size="sm" disabled={busy} onClick={() => run(() => SetupService.InstallCLI())}>
-            {busy ? <Loader2 className="animate-spin" /> : <Download />}
+            {busy ? <LoadingIcon className="animate-spin" /> : <DownloadIcon />}
             {cli.path ? "Update" : "Install"}
           </Button>
         )}
@@ -69,8 +69,8 @@ export function CliCard({ onChanged }: { onChanged?: () => void }) {
       {cli.managed && !cli.onPath && path?.diff && (
         <div className="grid gap-2">
           <p className="text-muted-foreground">
-            To type <code>dgm</code> in a terminal, <code>~/.local/bin</code> needs to be on your PATH. Agents don&apos;t
-            need this: they get the full path. Dogumentor can add this line to {path.file}:
+            To type <code>vtr</code> in a terminal, <code>~/.local/bin</code> needs to be on your PATH. Agents don&apos;t
+            need this: they get the full path. Veteer can add this line to {path.file}:
           </p>
           <Pre text={path.diff} diff />
           <div>

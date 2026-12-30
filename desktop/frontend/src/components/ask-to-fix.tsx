@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Loader2, Send } from "lucide-react";
+import { LoadingIcon, SendIcon } from "@/components/icons";
 import { InlineCode } from "@/components/inline-code";
 import { TargetName, TargetOptions } from "@/components/target-options";
 import { Button } from "@/components/ui/button";
@@ -99,7 +99,7 @@ export function AskToFixDialog({
             Cancel
           </Button>
           <Button onClick={send} disabled={busy}>
-            {busy ? <Loader2 className="animate-spin" /> : <Send />}
+            {busy ? <LoadingIcon className="animate-spin" /> : <SendIcon />}
             Send
           </Button>
         </DialogFooter>

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Browser } from "@wailsio/runtime";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { LoadingIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -101,7 +101,7 @@ export function NotionDialog({ rel, page, open, onOpenChange }: Props) {
           <DialogTitle>{isNew ? "Publish to Notion" : "Push to Notion"}</DialogTitle>
           <DialogDescription>
             {isNew
-              ? "Create a Notion page from this doc. Dogumentor only ever updates pages it created."
+              ? "Create a Notion page from this doc. Veteer only ever updates pages it created."
               : "Review what changes on the Notion page before pushing."}{" "}
             <LearnMore topic="notion" />
           </DialogDescription>
@@ -160,7 +160,7 @@ export function NotionDialog({ rel, page, open, onOpenChange }: Props) {
             )}
             {plan.kind === "content" && (
               <div className="min-h-0 flex-1 overflow-hidden rounded-md border">
-                <Suspense fallback={<Loader2 className="m-4 animate-spin" />}>
+                <Suspense fallback={<LoadingIcon className="m-4 animate-spin" />}>
                   <MarkdownDiff original={plan.old} modified={plan.new} originalLabel="Notion" modifiedLabel="Local" />
                 </Suspense>
               </div>
@@ -179,17 +179,17 @@ export function NotionDialog({ rel, page, open, onOpenChange }: Props) {
           )}
           {!plan && isNew && (
             <Button onClick={review} disabled={busy || (target !== "private" && !location.trim())}>
-              {busy && <Loader2 className="animate-spin" />}
+              {busy && <LoadingIcon className="animate-spin" />}
               Review
             </Button>
           )}
           {plan && plan.kind !== "up-to-date" && (
             <Button onClick={apply} disabled={busy || (plan.kind === "create" && !title.trim())}>
-              {busy && <Loader2 className="animate-spin" />}
+              {busy && <LoadingIcon className="animate-spin" />}
               {plan.kind === "create" ? "Create page" : plan.kind === "props" ? "Update properties" : "Push changes"}
             </Button>
           )}
-          {!plan && !isNew && busy && <Loader2 className="animate-spin self-center" />}
+          {!plan && !isNew && busy && <LoadingIcon className="animate-spin self-center" />}
         </DialogFooter>
       </DialogContent>
     </Dialog>

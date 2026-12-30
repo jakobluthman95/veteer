@@ -1,21 +1,27 @@
 package main
 
 import (
+	"cmp"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/a11y"
-	"github.com/jakobluthman95/dogumentor/internal/codereview"
-	"github.com/jakobluthman95/dogumentor/internal/preview"
-	"github.com/jakobluthman95/dogumentor/internal/review"
-	"github.com/jakobluthman95/dogumentor/internal/setup"
+	"github.com/jakobluthman95/veteer/internal/a11y"
+	"github.com/jakobluthman95/veteer/internal/codereview"
+	prreview "github.com/jakobluthman95/veteer/internal/pr-review"
+	"github.com/jakobluthman95/veteer/internal/preview"
+	"github.com/jakobluthman95/veteer/internal/review"
+	"github.com/jakobluthman95/veteer/internal/setup"
+	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 // PreviewInfo is how a changed file's preview stands.
@@ -34,7 +40,7 @@ func isHTML(path string) bool {
 }
 
 // PreviewInfo reports whether a file can be previewed: plain HTML, or a
-// component of a Vite or Nuxt app.
+// component of a Vite, Nuxt or React Native app.
 func (s *CodeReviewService) PreviewInfo(root string, f codereview.FileChange) PreviewInfo {
 	info := PreviewInfo{Offered: preview.Renderable(f.Path), Status: "none"}
 	if !info.Offered || f.Status == "deleted" && !isHTML(f.Path) {
@@ -57,10 +63,66 @@ func (s *CodeReviewService) hostSet() *preview.Hosts {
 	return s.hosts
 }
 
-// ServiceShutdown stops the preview servers as the app quits.
+// setupFor is an app's preview setup file, and the checkout it belongs to:
+// an imported pull request shares its project's.
+func setupFor(root string, app preview.App) (file, home string) {
+	home = root
+	if imp := prreview.ImportedAt(root); imp != nil && imp.Source != "" {
+		if rel, err := filepath.Rel(root, app.Dir); err == nil {
+			home, app.Dir = imp.Source, filepath.Join(imp.Source, rel)
+		}
+	}
+	return preview.SetupFile(home, app), home
+}
+
+func (s *CodeReviewService) installSet() *preview.Installs {
+	s.installsOnce.Do(func() { s.installs = preview.NewInstalls() })
+	return s.installs
+}
+
+// EventPreviewInstall carries a line that a package install printed, as
+// JSON with the install's folder.
+const EventPreviewInstall = "preview:install"
+
+// InstallPackages installs the packages that the preview of a file needs,
+// or those its old version needs, and waits until that's done.
+func (s *CodeReviewService) InstallPackages(root, mergeBase string, f codereview.FileChange, old bool) error {
+	path := f.Path
+	if old {
+		tree, err := preview.OldTree(root, mergeBase)
+		if err != nil {
+			return err
+		}
+		root, path = tree, cmp.Or(f.OldPath, f.Path)
+	}
+	app, err := preview.DetectApp(root, path)
+	if err != nil {
+		return err
+	}
+	in := preview.InstallFor(root, app)
+	if app.Kind == preview.Native {
+		if in = preview.NativeKit(root, app, path).NeedsKit(root, app); in == nil {
+			return nil
+		}
+	}
+	return s.installSet().Run(in, func(line string) {
+		if app := application.Get(); app != nil {
+			b, _ := json.Marshal(map[string]string{"dir": in.Dir, "line": line})
+			app.Event.Emit(EventPreviewInstall, string(b))
+		}
+	})
+}
+
+// StopInstall stops the package install that runs in dir.
+func (s *CodeReviewService) StopInstall(dir string) { s.installSet().Stop(dir) }
+
+// ServiceShutdown stops the preview servers and package installs as the app quits.
 func (s *CodeReviewService) ServiceShutdown() error {
 	if s.hosts != nil {
 		s.hosts.StopAll()
+	}
+	if s.installs != nil {
+		s.installs.StopAll()
 	}
 	return nil
 }
@@ -103,10 +165,56 @@ func oldOverlay(root, mergeBase string, changes []codereview.FileChange) map[str
 	return out
 }
 
+// previewSide is what one version of a component is drawn from.
+type previewSide struct {
+	preview.Side
+	kit *preview.Kit
+}
+
+func (s *CodeReviewService) needs(v *previewSide) *preview.Install {
+	var in *preview.Install
+	if v.App.Kind == preview.Native {
+		v.kit = preview.NativeKit(v.Root, v.App, v.File)
+		in = v.kit.NeedsKit(v.Root, v.App)
+	} else {
+		in = preview.NeedsInstall(v.Root, v.App)
+	}
+	if in != nil {
+		in.Running = s.installSet().Running(in)
+	}
+	return in
+}
+
+// oldSide is the old version of a component in a checkout of its own, when
+// the change moves packages it uses. Otherwise both versions run in root.
+func oldSide(root, mergeBase, path string, now preview.Side, changes []codereview.FileChange) (*preview.Side, []preview.DepChange, error) {
+	if mergeBase == codereview.SnapshotBase || !slices.ContainsFunc(changes, func(c codereview.FileChange) bool {
+		return preview.DependencyFile(c.Path) || preview.DependencyFile(c.OldPath)
+	}) {
+		return nil, nil, nil
+	}
+	tree, err := preview.OldTree(root, mergeBase)
+	if err != nil {
+		return nil, nil, err
+	}
+	app, err := preview.DetectApp(tree, path)
+	if err != nil {
+		return nil, nil, err
+	}
+	old := &preview.Side{Root: tree, App: app, File: path, Setup: now.Setup, SetupHome: now.SetupHome}
+	moved := preview.DependencyChanges(*old, now)
+	if len(moved) == 0 && app.Kind == now.App.Kind {
+		return nil, nil, nil
+	}
+	return old, moved, nil
+}
+
 // RenderPreview builds the old and new version of a changed file with its
-// app's own build tools and returns the pages to show. Plain HTML files are
-// shown as they are.
-func (s *CodeReviewService) RenderPreview(root, mergeBase string, f codereview.FileChange) (*preview.Rendered, error) {
+// app's own build tools and returns the pages to show. Each version runs
+// with its own packages, unless samePackages asks for the new ones in both.
+// Plain HTML files are shown as they are. env are the variables the user
+// filled in; they're only kept while the preview runs.
+func (s *CodeReviewService) RenderPreview(root, mergeBase string, f codereview.FileChange, samePackages bool, env map[string]string) (*preview.Rendered, error) {
 	old, now, err := codereview.Versions(root, mergeBase, f)
 	if err != nil {
 		return nil, err
@@ -123,9 +231,51 @@ func (s *CodeReviewService) RenderPreview(root, mergeBase string, f codereview.F
 		return nil, err
 	}
 	appName, _ := filepath.Rel(root, app.Dir)
-	base := preview.HostSpec{Repo: root, App: app, Setup: preview.SetupFile(root, app), AppName: filepath.ToSlash(appName)}
-	if app.Kind == "vite" {
-		base.GlobalCSS = preview.FindGlobalCSS(app.Dir)
+	setupFile, setupHome := setupFor(root, app)
+	oldPath := cmp.Or(f.OldPath, f.Path)
+	newSide := &previewSide{Side: preview.Side{Root: root, App: app, File: f.Path, Setup: setupFile, SetupHome: setupHome}}
+	var own *previewSide
+	var moved []preview.DepChange
+	oldProblem := ""
+	if old != "" && !samePackages {
+		side, list, err := oldSide(root, mergeBase, oldPath, newSide.Side, changes)
+		switch {
+		case err != nil:
+			oldProblem = err.Error()
+		case side != nil:
+			own, moved = &previewSide{Side: *side}, list
+		}
+	}
+	if now != "" || own == nil {
+		in := s.needs(newSide)
+		if in == nil && own != nil && newSide.kit == nil {
+			in = preview.StaleInstall(own.Side, newSide.Side)
+		}
+		if in != nil {
+			in.Running = s.installSet().Running(in)
+			return &preview.Rendered{Install: in}, nil
+		}
+	}
+	var oldInstall *preview.Install
+	if own != nil {
+		if oldInstall = s.needs(own); oldInstall != nil {
+			oldInstall.Old = true
+			oldInstall.App = strings.TrimPrefix(filepath.ToSlash(appName), "./")
+			if appName == "." {
+				oldInstall.App = filepath.Base(root)
+			}
+		}
+	}
+	kit := newSide.kit
+	if kit == nil && own != nil {
+		kit = own.kit
+	}
+	specFor := func(v *previewSide) preview.HostSpec {
+		spec := preview.HostSpec{Repo: v.Root, Owner: root, App: v.App, Setup: setupFile, SetupHome: setupHome, AppName: filepath.ToSlash(appName), Kit: v.kit, Env: env}
+		if v.App.Kind == "vite" {
+			spec.GlobalCSS = preview.FindGlobalCSS(v.App.Dir)
+		}
+		return spec
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), preview.StartTimeout+10*time.Second)
 	defer cancel()
@@ -133,13 +283,13 @@ func (s *CodeReviewService) RenderPreview(root, mergeBase string, f codereview.F
 		run preview.Running
 		err error
 	}
-	start := func(version string, overlay map[string]string, want bool) chan result {
+	start := func(v *previewSide, version string, overlay map[string]string, want bool) chan result {
 		ch := make(chan result, 1)
 		if !want {
 			ch <- result{}
 			return ch
 		}
-		spec := base
+		spec := specFor(v)
 		spec.Version, spec.Overlay, spec.OverlayKey = version, overlay, preview.OverlayKey(overlay)
 		go func() {
 			r, err := s.hostSet().Ensure(ctx, spec)
@@ -147,32 +297,44 @@ func (s *CodeReviewService) RenderPreview(root, mergeBase string, f codereview.F
 		}()
 		return ch
 	}
-	newCh := start("new", nil, now != "")
-	overlay := oldOverlay(root, mergeBase, changes)
-	oldCh := start("old", overlay, old != "")
+	newCh := start(newSide, "new", nil, now != "")
+	var overlay map[string]string
+	drawn, oldFramework := newSide, app.Framework
+	if own != nil {
+		drawn, oldFramework = own, own.App.Framework
+	} else {
+		overlay = oldOverlay(root, mergeBase, changes)
+	}
+	oldCh := start(drawn, "old", overlay, old != "" && oldInstall == nil && oldProblem == "")
 	newRes, oldRes := <-newCh, <-oldCh
 	if newRes.err != nil {
+		var start *preview.StartError
+		if errors.As(newRes.err, &start) && len(start.Missing) > 0 {
+			return &preview.Rendered{Problem: start.Message, EnvNames: start.Missing}, nil
+		}
 		return nil, newRes.err
 	}
 	if oldRes.err != nil {
-		return nil, oldRes.err
+		if now == "" {
+			return nil, oldRes.err
+		}
+		oldProblem = oldRes.err.Error()
 	}
 
 	hash := preview.Hash(old + "\x00" + now)
-	setupCode, _ := os.ReadFile(base.Setup)
+	setupCode, _ := os.ReadFile(setupFile)
 	oldSetup, newSetup := preview.PageSetupHashes(string(setupCode), overlay)
-	page := func(r preview.Running, path, export, setup string) string {
-		q := url.Values{"pv-file": {path}, "pv-framework": {app.Framework}, "pv-export": {export}, "pv-h": {hash}, "pv-s": {setup}}
-		return fmt.Sprintf("http://127.0.0.1:%d/?%s", r.Port, q.Encode())
+	if own != nil {
+		oldSetup = preview.Hash(string(setupCode) + "\x00" + own.Root)
 	}
-	oldPath := f.Path
-	if f.OldPath != "" {
-		oldPath = f.OldPath
+	page := func(r preview.Running, path, framework, export, setup string) string {
+		q := url.Values{"pv-file": {path}, "pv-framework": {framework}, "pv-export": {export}, "pv-h": {hash}, "pv-s": {setup}}
+		return fmt.Sprintf("http://127.0.0.1:%d/?%s", r.Port, q.Encode())
 	}
 	var exports []preview.Export
 	inOld := map[string]bool{}
 	if old != "" {
-		for _, e := range preview.Exports(oldPath, old, app.Framework) {
+		for _, e := range preview.Exports(oldPath, old, oldFramework) {
 			inOld[e.Name] = true
 		}
 	}
@@ -184,7 +346,7 @@ func (s *CodeReviewService) RenderPreview(root, mergeBase string, f codereview.F
 		}
 	}
 	if old != "" {
-		for _, e := range preview.Exports(oldPath, old, app.Framework) {
+		for _, e := range preview.Exports(oldPath, old, oldFramework) {
 			if !inNew[e.Name] {
 				exports = append(exports, e)
 			}
@@ -196,11 +358,11 @@ func (s *CodeReviewService) RenderPreview(root, mergeBase string, f codereview.F
 	var targets []preview.TargetView
 	for _, e := range exports {
 		t := preview.TargetView{Name: e.Label, Export: e.Name}
-		if inOld[e.Name] {
-			t.Old = page(oldRes.run, oldPath, e.Name, oldSetup)
+		if inOld[e.Name] && oldRes.run.Port != 0 {
+			t.Old = page(oldRes.run, oldPath, oldFramework, e.Name, oldSetup)
 		}
 		if inNew[e.Name] {
-			t.New = page(newRes.run, f.Path, e.Name, newSetup)
+			t.New = page(newRes.run, f.Path, app.Framework, e.Name, newSetup)
 		}
 		for _, c := range preview.LoadCases(root, preview.CasesKey(f.Path, e.Name)) {
 			t.Cases = append(t.Cases, c.Name)
@@ -217,11 +379,36 @@ func (s *CodeReviewService) RenderPreview(root, mergeBase string, f codereview.F
 		node = oldRes.run.Node
 	}
 	note := fmt.Sprintf("Built by %s's own %s with Node %s.", filepath.ToSlash(builder), tool, node)
+	if kit != nil {
+		note = "The web version of the component, drawn by Veteer's own tools. Sizes, fonts and shadows can differ a little from a phone."
+	}
+	names := append([]string{}, newRes.run.Missing...)
+	if example, name := preview.ExampleEnv(app.Dir); name != "" {
+		note += fmt.Sprintf(" Variables you haven't filled in come from %s.", name)
+		names = slices.AppendSeq(names, maps.Keys(example))
+	}
+	slices.Sort(names)
 	routes := newRes.run.Routes
 	if len(routes) == 0 {
 		routes = oldRes.run.Routes
 	}
-	return &preview.Rendered{Targets: targets, StyleNote: note, Routes: routes, SetupFile: base.Setup}, nil
+	out := &preview.Rendered{Targets: targets, StyleNote: note, Routes: routes, SetupFile: setupFile, Changed: moved, OldInstall: oldInstall, OldProblem: oldProblem, EnvNames: slices.Compact(names)}
+	if kit != nil {
+		out.Native = &preview.NativeView{App: builder}
+	}
+	return out, nil
+}
+
+// PreviewApp names the app a file belongs to, for the values the user filled
+// in for it. A pull request's checkout shares them with the user's own.
+func (s *CodeReviewService) PreviewApp(root, path string) string {
+	app, err := preview.DetectApp(root, path)
+	if err != nil {
+		return ""
+	}
+	name, _ := filepath.Rel(root, app.Dir)
+	_, home := setupFor(root, app)
+	return filepath.ToSlash(filepath.Join(cmp.Or(home, root), name))
 }
 
 // PreviewCases returns the saved starting states of a file's preview.
@@ -270,21 +457,27 @@ func (s *CodeReviewService) SetupRequest(root, path, problem string) (string, er
 		return "", err
 	}
 	rel, _ := filepath.Rel(root, app.Dir)
-	file := preview.SetupFile(root, app)
+	file, _ := setupFor(root, app)
 	var b strings.Builder
-	fmt.Fprintf(&b, "Dogumentor previews components of %s on their own, outside the app (the component under review is %s). ", filepath.ToSlash(rel), path)
+	fmt.Fprintf(&b, "Veteer previews components of %s on their own, outside the app (the component under review is %s). ", filepath.ToSlash(rel), path)
 	fmt.Fprintf(&b, "Edit only this file so they render as they do in the app:\n\n%s\n\n", file)
+	if app.Kind == preview.Native {
+		b.WriteString("- This is a React Native app, drawn in a browser with react-native-web. The safe area, a navigation container with one screen, gestures and an empty Redux store are there already.\n")
+		b.WriteString("- `route` is the route (name and params) the component sees with useRoute().\n")
+	}
 	if app.Framework == "react" {
 		b.WriteString("- `wrap(node)` returns `node` inside the providers the app puts around its root component (see the app's entry file, e.g. src/main.tsx).\n")
 	} else {
 		b.WriteString("- `install(app)` installs the Vue plugins the app's entry file installs (router, i18n, stores…).\n")
 	}
-	b.WriteString("- `container` is the classes of the element the component sits in, if the app's pages give it a width or padding.\n")
+	if app.Kind != preview.Native {
+		b.WriteString("- `container` is the classes of the element the component sits in, if the app's pages give it a width or padding.\n")
+	}
 	b.WriteString("- For a custom theme system, export `setTheme(theme)` to handle \"light\", \"dark\", or `null` to restore the app default.\n")
 	b.WriteString("- Import from the app with its own aliases or absolute paths. Don't change any file in the repository.\n")
-	b.WriteString("Dogumentor reloads the preview when the file is saved.")
+	b.WriteString("Veteer reloads the preview when the file is saved.")
 	if problem = strings.TrimSpace(problem); problem != "" {
-		fmt.Fprintf(&b, "\n\nThe preview currently fails with:\n\n%s", problem)
+		fmt.Fprintf(&b, "\n\nWhat's wrong in the preview now:\n\n%s", problem)
 	}
 	return b.String(), nil
 }
@@ -300,6 +493,9 @@ func (s *CodeReviewService) RequestSetupFile(root, path, problem, target string)
 			return "", fmt.Errorf("orca couldn't deliver it: %w", err)
 		}
 		return "Asked the agent in Orca to write the setup file.", nil
+	}
+	if tid, ok := strings.CutPrefix(target, review.TargetTerm); ok {
+		return s.reviews.sendToTerminal(tid, text, func(error) {})
 	}
 	if sid, ok := strings.CutPrefix(target, review.TargetSession); ok {
 		if !review.SessionOpen(sid) {

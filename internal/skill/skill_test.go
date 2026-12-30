@@ -2,14 +2,14 @@ package skill
 
 import (
 	"encoding/json"
-	"github.com/jakobluthman95/dogumentor/internal/agents"
+	"github.com/jakobluthman95/veteer/internal/agents"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/jakobluthman95/dogumentor/internal/docs"
-	"github.com/jakobluthman95/dogumentor/internal/version"
+	"github.com/jakobluthman95/veteer/internal/docs"
+	"github.com/jakobluthman95/veteer/internal/version"
 )
 
 func init() { SetFS(os.DirFS("../../skills")) }
@@ -20,7 +20,7 @@ func TestBundledSkillHasSkillMD(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, f := range files {
-		if f.name == "SKILL.md" && strings.HasPrefix(string(f.data), "---\nname: dogumentor") {
+		if f.name == "SKILL.md" && strings.HasPrefix(string(f.data), "---\nname: veteer") {
 			return
 		}
 	}
@@ -37,7 +37,7 @@ func readSkill(t *testing.T, dir string) string {
 }
 
 func TestSkillFreshInstallWritesMarker(t *testing.T) {
-	dir := filepath.Join(t.TempDir(), "dogumentor")
+	dir := filepath.Join(t.TempDir(), "veteer")
 	if state, _, err := Status(dir); err != nil || state != Missing {
 		t.Fatalf("empty dir: state %v, err %v", state, err)
 	}
@@ -54,11 +54,11 @@ func TestSkillFreshInstallWritesMarker(t *testing.T) {
 }
 
 func TestSkillOutdatedUpdatesWithoutForce(t *testing.T) {
-	dir := filepath.Join(t.TempDir(), "dogumentor")
+	dir := filepath.Join(t.TempDir(), "veteer")
 	if err := installSkill(dir); err != nil {
 		t.Fatal(err)
 	}
-	old := "---\nname: dogumentor\n---\nold version\n"
+	old := "---\nname: veteer\n---\nold version\n"
 	if err := os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte(old), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -81,16 +81,16 @@ func TestSkillOutdatedUpdatesWithoutForce(t *testing.T) {
 }
 
 func TestSkillCustomisedNeedsForce(t *testing.T) {
-	for name, withMarker := range map[string]bool{"edited after install": true, "not installed by Dogumentor": false} {
+	for name, withMarker := range map[string]bool{"edited after install": true, "not installed by Veteer": false} {
 		t.Run(name, func(t *testing.T) {
-			dir := filepath.Join(t.TempDir(), "dogumentor")
+			dir := filepath.Join(t.TempDir(), "veteer")
 			if err := installSkill(dir); err != nil {
 				t.Fatal(err)
 			}
 			if !withMarker {
 				os.Remove(filepath.Join(dir, skillMarkerFile))
 			}
-			custom := "---\nname: dogumentor\n---\ncustomised\n"
+			custom := "---\nname: veteer\n---\ncustomised\n"
 			if err := os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte(custom), 0o644); err != nil {
 				t.Fatal(err)
 			}
@@ -118,7 +118,7 @@ func TestSkillCustomisedNeedsForce(t *testing.T) {
 }
 
 func TestSkillMatchingWithoutMarkerGetsMarker(t *testing.T) {
-	dir := filepath.Join(t.TempDir(), "dogumentor")
+	dir := filepath.Join(t.TempDir(), "veteer")
 	if err := installSkill(dir); err != nil {
 		t.Fatal(err)
 	}
@@ -142,7 +142,7 @@ func TestLegacySkillIsOnlyRemovedWhenUnchanged(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(old, "SKILL.md"), content, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	dir := filepath.Join(home, ".claude", "skills", "dogumentor")
+	dir := filepath.Join(home, ".claude", "skills", "veteer")
 	if LegacyDir(dir) != old {
 		t.Fatal("the old skill should be found next to the skill folder")
 	}
@@ -233,5 +233,30 @@ func TestPlanAgentLeavesCustomisedCopy(t *testing.T) {
 	}
 	if len(steps) != 1 || steps[0].Kind != StepCustomised || steps[0].Changes() {
 		t.Fatalf("an agent with its own copy only needs that copy, left alone when customised; got %+v", steps)
+	}
+}
+
+func TestDogumentorsSkillIsRemovedUnlessChanged(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	old := filepath.Join(filepath.Dir(DefaultDir()), "dogumentor")
+	if err := os.MkdirAll(old, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	content := []byte("---\nname: dogumentor\n---\n")
+	_ = os.WriteFile(filepath.Join(old, "SKILL.md"), append(content, "mine\n"...), 0o644)
+	_ = os.WriteFile(filepath.Join(old, ".dogumentor-skill.json"), []byte(`{"version":"v1","files":{"SKILL.md":"`+docs.HashBytes(content)+`"}}`), 0o644)
+	if err := tidyLegacySkill(DefaultDir(), true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(old); err != nil {
+		t.Fatal("a changed skill must be kept")
+	}
+	_ = os.WriteFile(filepath.Join(old, "SKILL.md"), content, 0o644)
+	if err := tidyLegacySkill(DefaultDir(), true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(old); !os.IsNotExist(err) {
+		t.Fatal("an unchanged old skill should be removed")
 	}
 }

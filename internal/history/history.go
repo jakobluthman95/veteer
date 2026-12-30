@@ -1,6 +1,6 @@
-// Package history keeps snapshots of docs in <docs>/.dogumentor/history/<rel>/, one
+// Package history keeps snapshots of docs in <docs>/.veteer/history/<rel>/, one
 // file per version, named <UTC time>-<reason>.md. The docs folder is not a git
-// repository, so this is where Dogumentor remembers earlier versions.
+// repository, so this is where Veteer remembers earlier versions.
 package history
 
 import (
@@ -39,11 +39,14 @@ type Version struct {
 	Size   int64
 }
 
-// DataDir is the hidden folder in the docs folder where Dogumentor keeps its
+// DataDir is the hidden folder in the docs folder where Veteer keeps its
 // own data: history and reviews.
-const DataDir = ".dogumentor"
+const DataDir = ".veteer"
 
-// LegacyDataDir is where mdv, Dogumentor's old name, kept the same data.
+// DogumentorDataDir is where Dogumentor, Veteer's previous name, kept the same data.
+const DogumentorDataDir = ".dogumentor"
+
+// LegacyDataDir is where mdv, the name before that, kept the same data.
 const LegacyDataDir = ".mdv"
 
 func root(docsDir string) string { return filepath.Join(docsDir, DataDir, "history") }

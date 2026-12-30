@@ -46,7 +46,7 @@ export function useChangeHighlights(
         continue;
       }
       const el = newBlocks[c.newIndex];
-      el.classList.add(c.kind === "added" ? "dgm-added-block" : "dgm-changed-block");
+      el.classList.add(c.kind === "added" ? "vtr-added-block" : "vtr-changed-block");
       marked.push(el);
       if (c.kind === "changed" && supportsHighlights) {
         const next = el.textContent ?? "";
@@ -75,16 +75,16 @@ export function useChangeHighlights(
       inserted.push(marker);
     }
 
-    if (supportsHighlights) CSS.highlights.set("dgm-changed", new Highlight(...ranges));
+    if (supportsHighlights) CSS.highlights.set("vtr-changed", new Highlight(...ranges));
     const all = [...marked, ...inserted].sort((a, b) =>
       a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
     );
     setChanges(all);
 
     return () => {
-      for (const el of marked) el.classList.remove("dgm-added-block", "dgm-changed-block");
+      for (const el of marked) el.classList.remove("vtr-added-block", "vtr-changed-block");
       for (const el of inserted) el.remove();
-      if (supportsHighlights) CSS.highlights.delete("dgm-changed");
+      if (supportsHighlights) CSS.highlights.delete("vtr-changed");
     };
   }, [articleRef, html, baseline, enabled]);
 
@@ -93,15 +93,15 @@ export function useChangeHighlights(
 
 function removedMarker(olds: HTMLElement[]): HTMLElement {
   const details = document.createElement("details");
-  details.className = "dgm-removed";
-  details.dataset.dgmUi = "";
+  details.className = "vtr-removed";
+  details.dataset.vtrUi = "";
   const summary = document.createElement("summary");
   const first = (olds[0].textContent ?? "").replace(/\s+/g, " ").trim();
   const label = olds.length > 1 ? `Removed ${olds.length} passages: ` : "Removed: ";
   summary.textContent = label + (first.length > 80 ? first.slice(0, 80) + "…" : first);
   details.append(summary);
   const body = document.createElement("div");
-  body.className = "dgm-removed-body";
+  body.className = "vtr-removed-body";
   for (const old of olds) {
     const clone = old.cloneNode(true) as HTMLElement;
     if (clone.tagName === "LI") {

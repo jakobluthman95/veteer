@@ -15,13 +15,13 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/jakobluthman95/dogumentor/internal/check"
-	"github.com/jakobluthman95/dogumentor/internal/docs"
-	"github.com/jakobluthman95/dogumentor/internal/gitx"
-	"github.com/jakobluthman95/dogumentor/internal/term"
+	"github.com/jakobluthman95/veteer/internal/check"
+	"github.com/jakobluthman95/veteer/internal/docs"
+	"github.com/jakobluthman95/veteer/internal/gitx"
+	"github.com/jakobluthman95/veteer/internal/term"
 )
 
-// notionStateFile records every Notion page Dogumentor created. Dogumentor only ever writes to
+// notionStateFile records every Notion page Veteer created. Veteer only ever writes to
 // pages listed here, so pages it did not create are never touched.
 const notionStateFile = ".notion.json"
 
@@ -29,7 +29,7 @@ type notionEntry struct {
 	PageID   string `json:"pageId"`
 	URL      string `json:"url"`
 	ParentID string `json:"parentId"`
-	// DataSourceID is set for entries Dogumentor created in a database (ParentID is
+	// DataSourceID is set for entries Veteer created in a database (ParentID is
 	// then the database ID). Its schema is used to check --prop values.
 	DataSourceID   string `json:"dataSourceId,omitempty"`
 	SHA256         string `json:"sha256"`
@@ -109,17 +109,17 @@ func (s State) Status(dir, rel, path string) SyncState {
 // --- commands ---
 
 const notionUsage = `Usage:
-  dgm notion status                          list docs and their Notion sync state
-  dgm notion push <file.md> --parent <page>  create a Notion page under <page> (URL or ID)
-  dgm notion push <file.md> --private        create a top-level private Notion page
-  dgm notion push <file.md> --database <db>  add the doc as a new entry in an existing
+  vtr notion status                          list docs and their Notion sync state
+  vtr notion push <file.md> --parent <page>  create a Notion page under <page> (URL or ID)
+  vtr notion push <file.md> --private        create a top-level private Notion page
+  vtr notion push <file.md> --database <db>  add the doc as a new entry in an existing
                                              database (URL, view URL or ID)
-  dgm notion push <file.md>                  update the page Dogumentor created for <file.md>
-  dgm notion diff <file.md>                  show what an update would change (read-only)
-  dgm notion schema <db> [--json]            list a database's properties and options, and
+  vtr notion push <file.md>                  update the page Veteer created for <file.md>
+  vtr notion diff <file.md>                  show what an update would change (read-only)
+  vtr notion schema <db> [--json]            list a database's properties and options, and
                                              which ones --prop can set (read-only)
-  dgm notion info <page> [--json]            show a page's title, parent, last edit and
-                                             whether Dogumentor created it (read-only)
+  vtr notion info <page> [--json]            show a page's title, parent, last edit and
+                                             whether Veteer created it (read-only)
 
   --title <title>  page title (a leading emoji becomes the icon). New pages
                    suggest the doc's H1 (or file name) and ask for a title.
@@ -128,7 +128,7 @@ const notionUsage = `Usage:
                    multi_select (comma-separated), status, date, text, number,
                    checkbox, url, email, phone and one-way relations (page URLs
                    or IDs). Option values must already exist in the database.
-                   Works on new entries and on updates of entries Dogumentor created.
+                   Works on new entries and on updates of entries Veteer created.
   --yes            skip the prompts (the suggested title is used)
 
 Updates show a diff against the last pushed version before asking.
@@ -141,7 +141,7 @@ creates or changes databases, their properties or their options, and never
 sets two-way relations (they would change the linked pages too).
 
 Uses NOTION_API_TOKEN (direct API) when set, otherwise the ntn CLI and its
-ntn login. See .env.example and dgm doctor.`
+ntn login. See .env.example and vtr doctor.`
 
 func Run(dir string, args []string) error {
 	if len(args) == 0 {
@@ -163,7 +163,7 @@ func Run(dir string, args []string) error {
 		fmt.Println(notionUsage)
 		return nil
 	}
-	return fmt.Errorf("unknown notion command %q (see dgm notion --help)", args[0])
+	return fmt.Errorf("unknown notion command %q (see vtr notion --help)", args[0])
 }
 
 func notionStatusCmd(dir string) error {
@@ -205,7 +205,7 @@ func notionPushCmd(dir string, args []string) error {
 		return err
 	}
 	if fs.NArg() == 0 {
-		return errors.New("push needs a file (see dgm notion --help)")
+		return errors.New("push needs a file (see vtr notion --help)")
 	}
 	arg := fs.Arg(0)
 	if err := fs.Parse(fs.Args()[1:]); err != nil {
@@ -312,7 +312,7 @@ func notionDiffCmd(dir string, args []string) error {
 }
 
 // Snapshots of the last pushed content live in <docs>/.notion/<page ID>.md.
-// Dogumentor refuses to push over edits made in Notion, so a snapshot always matches
+// Veteer refuses to push over edits made in Notion, so a snapshot always matches
 // what is on the page.
 func snapshotPath(dir, pageID string) string {
 	return filepath.Join(dir, ".notion", pageID+".md")
@@ -562,11 +562,11 @@ func printNotionWarnings(warnings []notionWarning) {
 		fmt.Fprintf(os.Stderr, "⚠️ Notion: %s: %s\n", w.Code, w.Message)
 	}
 	if len(warnings) > 0 {
-		fmt.Fprintln(os.Stderr, "Some content may not look as intended in Notion; see skills/dogumentor/notion-markdown.md.")
+		fmt.Fprintln(os.Stderr, "Some content may not look as intended in Notion; see skills/veteer/notion-markdown.md.")
 	}
 }
 
-// setTitleIcon sets the title, icon and any database properties of a page Dogumentor
+// setTitleIcon sets the title, icon and any database properties of a page Veteer
 // created.
 func setTitleIcon(id, title, icon string, extra map[string]any) error {
 	req := map[string]any{}

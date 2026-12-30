@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jakobluthman95/dogumentor/internal/connect"
+	"github.com/jakobluthman95/veteer/internal/connect"
 )
 
 func TestHelpRendersEveryGuide(t *testing.T) {

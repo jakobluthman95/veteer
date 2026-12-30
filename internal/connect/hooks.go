@@ -9,13 +9,16 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/jakobluthman95/dogumentor/internal/jsonedit"
+	"github.com/jakobluthman95/veteer/internal/jsonedit"
 )
 
-// marker is in every hook command Dogumentor adds, so it can find them again.
+// marker is in every hook command Veteer adds, so it can find them again.
 const marker = " review hook "
 
-// hookSpec is one hook Dogumentor registers with an agent.
+// oldGroup named the hooks when Veteer was called Dogumentor.
+const oldGroup = "dogumentor"
+
+// hookSpec is one hook Veteer registers with an agent.
 type hookSpec struct {
 	event   string // the agent's event name
 	matcher string
@@ -56,7 +59,7 @@ var hookFiles = map[string]hookFile{
 			{event: "UserPromptSubmit", ours: "prompt", timeout: 10},
 		},
 		trust: ".codex/config.toml",
-		approve: "Codex only runs hooks you've approved. In the ChatGPT app, open Settings → Hooks and trust the ones with \"dgm review hook\". " +
+		approve: "Codex only runs hooks you've approved. In the ChatGPT app, open Settings → Hooks and trust the ones with \"vtr review hook\". " +
 			"In a terminal, run /hooks in Codex. You only need to do this once.",
 	},
 	"cursor": {
@@ -99,7 +102,7 @@ func shellQuote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
 
-// isOurs reports whether a hook command is one of Dogumentor's for ours.
+// isOurs reports whether a hook command is one of Veteer's for ours.
 func isOurs(cmd, ours string) bool {
 	return strings.Contains(cmd, marker+ours+" ") || strings.HasSuffix(cmd, marker+ours) ||
 		strings.Contains(cmd, marker+ours+"\t") || strings.Contains(cmd, marker+ours+" 2>")
@@ -172,10 +175,14 @@ func hookAgent(cmd string) string {
 	return "claude-code"
 }
 
-// misplaced reports whether cmd is a hook of ours that doesn't belong in
-// agentID's file, such as one copied over with another agent's settings.
+// oldCommand matches hooks that start Veteer by an older name.
+var oldCommand = regexp.MustCompile(`(^|[/\s'])(dgm|mdv)'?` + marker)
+
+// misplaced reports whether cmd is a hook of ours to replace in agentID's
+// file: one copied over with another agent's settings, or one that starts an
+// older name's command.
 func misplaced(cmd, agentID string) bool {
-	return isAnyOurs(cmd) && hookAgent(cmd) != agentID
+	return isAnyOurs(cmd) && (hookAgent(cmd) != agentID || oldCommand.MatchString(cmd))
 }
 
 // hookGroup is a new entry for one of our hooks.
@@ -357,16 +364,17 @@ func snakeCase(s string) string {
 	return b.String()
 }
 
-// setHooks adds Dogumentor's hooks that are missing, and puts right those
+// setHooks adds Veteer's hooks that are missing, and puts right those
 // meant for another agent.
 func setHooks(old []byte, hf hookFile, exe, agentID string, takePlan bool) (hookResult, error) {
 	top, err := jsonedit.Parse(old)
 	if err != nil {
-		return hookResult{}, fmt.Errorf("not plain JSON, so Dogumentor won't edit it (%v); add the hooks by hand", err)
+		return hookResult{}, fmt.Errorf("not plain JSON, so Veteer won't edit it (%v); add the hooks by hand", err)
 	}
 	res := hookResult{}
 	if hf.style == "named" {
-		group, err := jsonedit.Parse(top.Get("dogumentor"))
+		res.changed = top.Remove(oldGroup)
+		group, err := jsonedit.Parse(top.Get("veteer"))
 		if err != nil {
 			return res, err
 		}
@@ -381,7 +389,7 @@ func setHooks(old []byte, hf hookFile, exe, agentID string, takePlan bool) (hook
 			res.changed = true
 		}
 		if res.changed {
-			top.Set("dogumentor", group.Marshal())
+			top.Set("veteer", group.Marshal())
 		}
 		return finish(top, res)
 	}
@@ -459,15 +467,16 @@ func setHooks(old []byte, hf hookFile, exe, agentID string, takePlan bool) (hook
 	return finish(top, res)
 }
 
-// removeHooks drops every Dogumentor hook and leaves the rest as it was.
+// removeHooks drops every Veteer hook and leaves the rest as it was.
 func removeHooks(old []byte, hf hookFile) (hookResult, error) {
 	top, err := jsonedit.Parse(old)
 	if err != nil {
-		return hookResult{}, fmt.Errorf("not plain JSON, so Dogumentor won't edit it (%v); remove the hooks by hand", err)
+		return hookResult{}, fmt.Errorf("not plain JSON, so Veteer won't edit it (%v); remove the hooks by hand", err)
 	}
 	res := hookResult{}
 	if hf.style == "named" {
-		res.changed = top.Remove("dogumentor")
+		res.changed = top.Remove("veteer")
+		res.changed = top.Remove(oldGroup) || res.changed
 		return finish(top, res)
 	}
 	events := top

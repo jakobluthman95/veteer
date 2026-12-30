@@ -1,13 +1,25 @@
 import { useEffect, useState } from "react";
-import { useTheme } from "next-themes";
 import { toast } from "sonner";
-import { ArrowDownToLine, FolderOpen, GitBranch, GitPullRequest, Loader2, Palette, PersonStanding, RefreshCw, SlidersHorizontal } from "lucide-react";
+import {
+  AccessibilityIcon,
+  AppearanceIcon,
+  CodeReviewIcon,
+  FolderOpenIcon,
+  GeneralIcon,
+  LoadingIcon,
+  PullRequestIcon,
+  RefreshIcon,
+  TerminalIcon,
+  UpdateAppIcon,
+} from "@/components/icons";
 import { Browser } from "@wailsio/runtime";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { AppearanceChoices } from "@/components/appearance-choices";
 import { BranchSettings } from "@/components/settings-view";
+import { TerminalSettings } from "@/components/terminal-settings";
 import { ReviewRequestSettings } from "@/components/review-request-settings";
 import { CodeReviewService, errorMessage, SetupService, type Locations } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -33,15 +45,16 @@ import { Badge } from "@/components/ui/badge";
 import { stepLabel, UpdateSteps } from "@/components/update-progress";
 
 export type SettingsSection = Section;
-type Section = "code" | "requests" | "a11y" | "appearance" | "general" | "updates";
+type Section = "code" | "requests" | "a11y" | "appearance" | "terminal" | "general" | "updates";
 
-const sections: { id: Section; label: string; icon: typeof GitBranch }[] = [
-  { id: "code", label: "Code review", icon: GitBranch },
-  { id: "requests", label: "Review requests", icon: GitPullRequest },
-  { id: "a11y", label: "Accessibility", icon: PersonStanding },
-  { id: "appearance", label: "Appearance", icon: Palette },
-  { id: "general", label: "General", icon: SlidersHorizontal },
-  { id: "updates", label: "Updates", icon: RefreshCw },
+const sections: { id: Section; label: string; icon: typeof CodeReviewIcon }[] = [
+  { id: "code", label: "Code review", icon: CodeReviewIcon },
+  { id: "requests", label: "Review requests", icon: PullRequestIcon },
+  { id: "a11y", label: "Accessibility", icon: AccessibilityIcon },
+  { id: "appearance", label: "Appearance", icon: AppearanceIcon },
+  { id: "terminal", label: "Terminal", icon: TerminalIcon },
+  { id: "general", label: "General", icon: GeneralIcon },
+  { id: "updates", label: "Updates", icon: RefreshIcon },
 ];
 
 export function SettingsDialog({
@@ -67,9 +80,11 @@ export function SettingsDialog({
       <DialogContent className="flex h-[80vh] max-h-[760px] w-[92vw] max-w-4xl gap-0 overflow-hidden p-0 sm:max-w-4xl">
         <nav className="bg-muted/40 flex w-52 shrink-0 flex-col gap-0.5 border-r p-3">
           <DialogTitle className="px-2 pt-1 pb-3 text-base">Settings</DialogTitle>
-          <DialogDescription className="sr-only">Dogumentor's settings</DialogDescription>
+          <DialogDescription className="sr-only">Veteer's settings</DialogDescription>
           {sections.map((s) => (
             <button
+              data-slot="list-item"
+              data-active={section === s.id}
               key={s.id}
               type="button"
               onClick={() => setSection(s.id)}
@@ -83,11 +98,12 @@ export function SettingsDialog({
             </button>
           ))}
         </nav>
-        <div className="min-w-0 flex-1 overflow-y-auto p-6">
+        <div className="min-w-0 flex-1 overflow-y-auto p-6 pr-12">
           {section === "code" && <BranchSettings onReposChanged={onReposChanged} />}
           {section === "requests" && <ReviewRequestSettings />}
           {section === "a11y" && <AccessibilitySettings />}
           {section === "appearance" && <AppearanceSettings />}
+          {section === "terminal" && <TerminalSettings />}
           {section === "general" && <GeneralSettings onRunSetup={onRunSetup} />}
           {section === "updates" && <UpdateSettings />}
         </div>
@@ -134,7 +150,7 @@ function AccessibilitySettings() {
   });
   const groups: { title: string; note: string; rules: RuleInfo[] }[] = [
     { title: "In the code", note: "Checked on the changed lines of every UI file, without a preview.", rules: shown.filter((r) => r.source === "code") },
-    { title: "In the preview, Dogumentor's own", note: "Checked on the rendered preview.", rules: shown.filter((r) => r.source === "preview") },
+    { title: "In the preview, Veteer's own", note: "Checked on the rendered preview.", rules: shown.filter((r) => r.source === "preview") },
     { title: `In the preview, axe-core ${axeVersion}`, note: "Checked on the rendered preview, with the project's CSS.", rules: shown.filter((r) => r.source === "axe") },
   ];
   const option = (key: keyof A11ySettings, label: string, hint: string) => (
@@ -204,6 +220,7 @@ function AccessibilitySettings() {
         <div className="flex flex-wrap items-center gap-2">
           <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search rules" aria-label="Search rules" className="h-8 max-w-60 text-xs" />
           <select
+            data-slot="native-select"
             aria-label="Show"
             value={filter}
             onChange={(e) => setFilter(e.target.value as RuleFilter)}
@@ -227,7 +244,7 @@ function AccessibilitySettings() {
               <div key={g.title} className="grid gap-1">
                 <h3 className="mt-2 text-sm font-medium">{g.title}</h3>
                 <p className="text-muted-foreground text-xs">{g.note}</p>
-                <ul className="divide-y rounded-md border">
+                <ul data-slot="card" className="divide-y rounded-md border">
                   {g.rules.map((r) => (
                     <RuleRow key={r.id} rule={r} settings={a} onChange={(l) => setRule(r.id, l)} />
                   ))}
@@ -264,6 +281,7 @@ function RuleRow({ rule, settings, onChange }: { rule: RuleInfo; settings: A11yS
         </span>
       </div>
       <select
+        data-slot="native-select"
         aria-label={`Level for ${rule.id}`}
         value={set ?? "default"}
         onChange={(e) => onChange(e.target.value as RuleLevel | "default")}
@@ -279,25 +297,10 @@ function RuleRow({ rule, settings, onChange }: { rule: RuleInfo; settings: A11yS
 }
 
 function AppearanceSettings() {
-  const { theme, setTheme } = useTheme();
   return (
     <section className="grid gap-4 text-sm">
       <h2 className="text-base font-semibold">Appearance</h2>
-      <RadioGroup value={theme ?? "system"} onValueChange={setTheme} className="gap-3">
-        {[
-          ["system", "Match the system", "Light or dark, following macOS"],
-          ["light", "Light", ""],
-          ["dark", "Dark", ""],
-        ].map(([value, label, hint]) => (
-          <div key={value} className="flex items-start gap-2">
-            <RadioGroupItem value={value} id={`theme-${value}`} className="mt-0.5" />
-            <Label htmlFor={`theme-${value}`} className="grid gap-0.5 font-normal">
-              {label}
-              {hint && <span className="text-muted-foreground text-xs">{hint}</span>}
-            </Label>
-          </div>
-        ))}
-      </RadioGroup>
+      <AppearanceChoices />
     </section>
   );
 }
@@ -318,7 +321,7 @@ function GeneralSettings({ onRunSetup }: { onRunSetup: () => void }) {
             Where your docs live. Change it with Run setup again below.
           </Row>
           <Row title="Settings file" path={loc.envFile} onReveal={() => reveal("config")}>
-            {loc.envFileFound ? "Tokens and options for dgm and the app." : "Not created yet; dgm init creates it."}
+            {loc.envFileFound ? "Tokens and options for vtr and the app." : "Not created yet; vtr init creates it."}
           </Row>
           <Row title="App settings" path={loc.settingsFile} onReveal={() => reveal("config")}>
             The repos and folders listed in Code, and their base-branch rules.
@@ -349,7 +352,7 @@ function Row({ title, path, onReveal, children }: { title: string; path: string;
         <span className="text-muted-foreground text-xs">{children}</span>
       </div>
       <Button variant="outline" size="sm" onClick={onReveal}>
-        <FolderOpen />
+        <FolderOpenIcon />
         Show in Finder
       </Button>
     </div>
@@ -359,7 +362,7 @@ function Row({ title, path, onReveal, children }: { title: string; path: string;
 function UpdateSettings() {
   const { state, check, install } = useUpdate();
   const [checked, setChecked] = useState(false);
-  if (!state) return <Loader2 className="text-muted-foreground animate-spin" />;
+  if (!state) return <LoadingIcon className="text-muted-foreground animate-spin" />;
 
   const busy = state.checking || state.installing;
   const ago = state.checkedAt ? new Date(state.checkedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : null;
@@ -382,7 +385,7 @@ function UpdateSettings() {
               )}
             </span>
             <span className="text-muted-foreground text-xs">
-              Dogumentor looks for a new release every 10 minutes{ago && `, last at ${ago}`}. Updating also updates the dgm
+              Veteer looks for a new release every 10 minutes{ago && `, last at ${ago}`}. Updating also updates the vtr
               command the app installed, then restarts the app.
             </span>
             {state.error && <span className="text-destructive text-xs">{state.error}</span>}
@@ -400,12 +403,12 @@ function UpdateSettings() {
                 setChecked(true);
               }}
             >
-              {state.checking ? <Loader2 className="animate-spin" /> : <RefreshCw />}
+              {state.checking ? <LoadingIcon className="animate-spin" /> : <RefreshIcon />}
               Check for updates
             </Button>
             {state.available && (
               <Button size="sm" disabled={busy || !state.canInstall} onClick={install}>
-                {state.installing ? <Loader2 className="animate-spin" /> : <ArrowDownToLine />}
+                {state.installing ? <LoadingIcon className="animate-spin" /> : <UpdateAppIcon />}
                 {state.installing ? stepLabel(state) : state.failedStep ? `Try v${state.latest} again` : `Install v${state.latest}`}
               </Button>
             )}
@@ -416,7 +419,7 @@ function UpdateSettings() {
             )}
           </div>
           {(state.installing || state.failedStep) && (
-            <div className="grid gap-2 rounded-lg border p-3">
+            <div data-slot="card" className="grid gap-2 rounded-lg border p-3">
               <UpdateSteps state={state} />
             </div>
           )}

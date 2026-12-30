@@ -9,10 +9,10 @@ import (
 )
 
 const usage = `Usage:
-  dgm mcp                               run Dogumentor's MCP server over stdio (agents start this)
-  dgm mcp config [--client <name>]      print the config a client needs (read-only)
-  dgm mcp install --client <name> [--yes] [--force]
-                                        add Dogumentor to a client's MCP config; shows the change
+  vtr mcp                               run Veteer's MCP server over stdio (agents start this)
+  vtr mcp config [--client <name>]      print the config a client needs (read-only)
+  vtr mcp install --client <name> [--yes] [--force]
+                                        add Veteer to a client's MCP config; shows the change
                                         and backs up the old file first
 
 Clients: %s
@@ -20,9 +20,9 @@ Clients: %s
 Tools: review_doc, review_plan, review_code, wait_for_review, pending_reviews
 (reviews in the desktop app); find_docs, read_doc and check_doc (read-only);
 new_doc and update_doc (write docs; update_doc only changes docs created through
-Dogumentor). The server never writes to Notion or gists.
+Veteer). The server never writes to Notion or gists.
 
-dgm connect <agent> sets up the MCP server together with the skill and hooks.`
+vtr connect <agent> sets up the MCP server together with the skill and hooks.`
 
 func Run(dir, version string, args []string) error {
 	if len(args) == 0 {
@@ -37,7 +37,7 @@ func Run(dir, version string, args []string) error {
 	case "install":
 		return installCmd(args[1:])
 	}
-	return fmt.Errorf("unknown mcp command %q (see dgm mcp --help)", args[0])
+	return fmt.Errorf("unknown mcp command %q (see vtr mcp --help)", args[0])
 }
 
 func configCmd(args []string) error {
@@ -72,7 +72,7 @@ func installCmd(args []string) error {
 	fs := flag.NewFlagSet("mcp install", flag.ContinueOnError)
 	name := fs.String("client", "", "client")
 	yes := fs.Bool("yes", false, "don't ask before writing")
-	force := fs.Bool("force", false, "replace a different existing Dogumentor entry")
+	force := fs.Bool("force", false, "replace a different existing Veteer entry")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}

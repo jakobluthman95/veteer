@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Bot, ChevronDown, FileCog } from "lucide-react";
+import { AgentIcon, ChevronDownIcon, SetupFileIcon } from "@/components/icons";
 import { toast } from "sonner";
 import { TargetText } from "@/components/target-options";
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,7 @@ export function SetupLine({ root, path, file, problem }: { root: string; path: s
   return (
     <div className="grid gap-1.5 text-xs">
       <div className="flex items-center gap-1.5">
-        <FileCog className="text-muted-foreground size-3.5 shrink-0" />
+        <SetupFileIcon className="text-muted-foreground size-3.5 shrink-0" />
         <span className="text-muted-foreground">Setup file</span>
         <code className="truncate text-[11px]" title={file}>
           {name}
@@ -33,7 +33,7 @@ export function SetupLine({ root, path, file, problem }: { root: string; path: s
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button size="sm" variant="outline" className="h-7 text-xs">
-              <Bot /> Write with agent <ChevronDown />
+              <AgentIcon /> Write with agent <ChevronDownIcon />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">

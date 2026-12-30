@@ -11,8 +11,8 @@ import (
 //go:embed runtime.js
 var runtimeJS string
 
-// debugScript is only set in local builds with the dgmdebug tag
-// (debug_dgmdebug.go): it lets the app's debug bridge run code inside
+// debugScript is only set in local builds with the vtrdebug tag
+// (debug_vtrdebug.go): it lets the app's debug bridge run code inside
 // preview pages. Release builds never have it.
 var debugScript string
 
@@ -23,7 +23,7 @@ type Version struct {
 }
 
 // Page is one version of an HTML file: a full document for a sandboxed
-// iframe. Only Dogumentor's runtime may run in it.
+// iframe. Only Veteer's runtime may run in it.
 func Page(v *Version, css string) string {
 	if v == nil {
 		return ""

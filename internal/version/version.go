@@ -37,7 +37,7 @@ func Compare(a, b string) int {
 
 func parts(v string) [3]int {
 	var out [3]int
-	v = strings.TrimPrefix(strings.TrimSpace(v), "dgm ")
+	v = strings.TrimPrefix(strings.TrimSpace(v), "vtr ")
 	v = strings.TrimPrefix(v, "v")
 	if i := strings.IndexAny(v, "-+ "); i >= 0 {
 		v = v[:i]

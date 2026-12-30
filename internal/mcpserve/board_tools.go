@@ -6,7 +6,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/jakobluthman95/dogumentor/internal/board"
+	"github.com/jakobluthman95/veteer/internal/board"
 )
 
 type NewBoardIn struct {
@@ -34,13 +34,13 @@ type ExportBoardIn struct {
 	Ref    string `json:"ref" jsonschema:"the board: its path in the docs folder, or draft:<id>"`
 	Format string `json:"format,omitempty" jsonschema:"png (default), svg or excalidraw"`
 	File   string `json:"file,omitempty" jsonschema:"absolute path to write the export to, outside the docs folder"`
-	Doc    string `json:"doc,omitempty" jsonschema:"instead of file: a doc created through Dogumentor to add the image to (png or svg); the image is kept up to date when the board changes"`
+	Doc    string `json:"doc,omitempty" jsonschema:"instead of file: a doc created through Veteer to add the image to (png or svg); the image is kept up to date when the board changes"`
 }
 
 func (s *Server) registerBoardTools(srv *mcp.Server) {
 	mcp.AddTool(srv, &mcp.Tool{
 		Name: "new_board",
-		Description: "Make an Excalidraw whiteboard the user can open and edit in the Dogumentor app: empty, from Mermaid, or " +
+		Description: "Make an Excalidraw whiteboard the user can open and edit in the Veteer app: empty, from Mermaid, or " +
 			"from element skeletons. With a path it's saved in the docs folder; without, it's a draft the user can save. " +
 			"Returns its ref, a hash for update_board, its elements and a PNG of it. Use when the user asks for a drawing, " +
 			"diagram or whiteboard.",
@@ -52,7 +52,7 @@ func (s *Server) registerBoardTools(srv *mcp.Server) {
 	}, learn(s, s.readBoard))
 	mcp.AddTool(srv, &mcp.Tool{
 		Name: "update_board",
-		Description: "Change a whiteboard made through Dogumentor (other boards are refused): add skeletons or Mermaid, " +
+		Description: "Change a whiteboard made through Veteer (other boards are refused): add skeletons or Mermaid, " +
 			"update or delete elements by id, or replace everything. If the user has the board open, your change merges " +
 			"with theirs. Pass the hash from your last read_board, new_board or update_board: if the board changed since, " +
 			"your change still goes through unless the elements it touches changed, and the result says what changed. " +
@@ -61,7 +61,7 @@ func (s *Server) registerBoardTools(srv *mcp.Server) {
 	mcp.AddTool(srv, &mcp.Tool{
 		Name: "export_board",
 		Description: "Export a whiteboard as PNG, SVG or .excalidraw to a file, or add an image of it to a doc created " +
-			"through Dogumentor (kept up to date when the board changes).",
+			"through Veteer (kept up to date when the board changes).",
 	}, learn(s, s.exportBoard))
 }
 

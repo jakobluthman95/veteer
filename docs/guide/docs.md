@@ -1,13 +1,13 @@
 # 📚 Writing and finding docs
 
-How docs are viewed, indexed, searched and structured, and how Dogumentor keeps work that builds on earlier work honest.
+How docs are viewed, indexed, searched and structured, and how Veteer keeps work that builds on earlier work honest.
 
 ## Viewing
 
 ```sh
-dgm                  # browse all docs in the docs folder (recursive, newest first)
-dgm path/to/doc.md   # open one file (relative, absolute or ~ path)
-dgm --dir            # print the docs folder
+vtr                  # browse all docs in the docs folder (recursive, newest first)
+vtr path/to/doc.md   # open one file (relative, absolute or ~ path)
+vtr --dir            # print the docs folder
 ```
 
 | Keys | Action |
@@ -47,29 +47,29 @@ updated: 2026-11-16
 ---
 ```
 
-Required: `repo`, `type`, `status`, `summary`, `keywords`, `updated`. The full field list is in the [skill](https://github.com/jakobluthman95/dogumentor/blob/main/skills/dogumentor/SKILL.md).
+Required: `repo`, `type`, `status`, `summary`, `keywords`, `updated`. The full field list is in the [skill](https://github.com/jakobluthman95/veteer/blob/main/skills/veteer/SKILL.md).
 
-- **It stays local:** Dogumentor strips it before Notion and gists.
+- **It stays local:** Veteer strips it before Notion and gists.
 - **Editing only the index doesn't count as a change,** so updating the status or PR doesn't mark a published doc as needing a re-push.
 
-## Finding docs: `dgm find`
+## Finding docs: `vtr find`
 
 Read-only, best match first, with no index file to keep in sync:
 
 ```sh
-dgm find axios fetch                       # words: ticket, keywords, paths, title, summary, caveats, text
-dgm find --ticket ABC-120                  # a ticket, and docs that list it under related
-dgm find --repo my-repo --app web --status in-progress
-dgm find --path packages/http              # docs whose paths overlap a folder or file
-dgm find fetch --json                      # for agents: full index, score, and why it matched
-dgm find --unindexed                       # docs without an agent index
+vtr find axios fetch                       # words: ticket, keywords, paths, title, summary, caveats, text
+vtr find --ticket ABC-120                  # a ticket, and docs that list it under related
+vtr find --repo my-repo --app web --status in-progress
+vtr find --path packages/http              # docs whose paths overlap a folder or file
+vtr find fetch --json                      # for agents: full index, score, and why it matched
+vtr find --unindexed                       # docs without an agent index
 ```
 
 Docs without an index still match: their repo and app come from the folder (`{repo}/{app}/…`) and the ticket from the file name (`ABC-1234-…`).
 
-## Templates: `dgm new` and `dgm check`
+## Templates: `vtr new` and `vtr check`
 
-Each doc type has a fixed set of sections, so a later reader can jump straight to what they need. The writing guide is [templates.md](https://github.com/jakobluthman95/dogumentor/blob/main/skills/dogumentor/templates.md).
+Each doc type has a fixed set of sections, so a later reader can jump straight to what they need. The writing guide is [templates.md](https://github.com/jakobluthman95/veteer/blob/main/skills/veteer/templates.md).
 
 | Type | Sections |
 |---|---|
@@ -81,15 +81,15 @@ Each doc type has a fixed set of sections, so a later reader can jump straight t
 | `reference` | Overview · Details · Gotchas |
 
 ```sh
-dgm new summary ABC-333 fetch-header-bug   # skeleton with the agent index filled in
-dgm check my-repo/web/ABC-333-fetch-header-bug.md
-dgm check --all                            # every doc with an agent index
+vtr new summary ABC-333 fetch-header-bug   # skeleton with the agent index filled in
+vtr check my-repo/web/ABC-333-fetch-header-bug.md
+vtr check --all                            # every doc with an agent index
 ```
 
-- **`dgm new`** takes repo and app from the folder you're in, the branch from git, and the ticket from the arguments. `--repo`/`--app` override them, `--print` prints instead of writing, and it never overwrites a doc.
-- **`dgm check`** is read-only and exits with 1 on errors: a missing or invalid index, missing fields or sections. It warns about empty sections in a done doc, relative links, wording like "yesterday", and in-progress docs not updated for 30 days.
+- **`vtr new`** takes repo and app from the folder you're in, the branch from git, and the ticket from the arguments. `--repo`/`--app` override them, `--print` prints instead of writing, and it never overwrites a doc.
+- **`vtr check`** is read-only and exits with 1 on errors: a missing or invalid index, missing fields or sections. It warns about empty sections in a done doc, relative links, wording like "yesterday", and in-progress docs not updated for 30 days.
 
-## Building on earlier work: `dgm signals` and `dgm impact`
+## Building on earlier work: `vtr signals` and `vtr impact`
 
 A merged PR isn't proof the work holds up. These fields make dependencies visible, so nothing is built on broken work without anyone noticing:
 
@@ -106,9 +106,9 @@ issues:                    # problems found later
 ```
 
 ```sh
-dgm signals ABC-222        # warning signs since the merge (read-only)
-dgm impact ABC-222         # everything that builds on it, directly or indirectly (read-only)
+vtr signals ABC-222        # warning signs since the merge (read-only)
+vtr impact ABC-222         # everything that builds on it, directly or indirectly (read-only)
 ```
 
-- **`dgm signals`** reports fix, revert and regression commits on the doc's `paths` in your local clone (`~/dev/<repo>`, or `DGM_REPOS_DIR`), a reverted PR if `gh` is available, and recorded issues. Anything it couldn't check is listed as **not checked**, never as clean. Jira and Sentry aren't checked by Dogumentor.
-- **When something turns out broken,** the agent marks that doc `regressed` (with your approval), and `dgm find`, `dgm check` and the viewer flag every doc that builds on it.
+- **`vtr signals`** reports fix, revert and regression commits on the doc's `paths` in your local clone (`~/dev/<repo>`, or `VTR_REPOS_DIR`), a reverted PR if `gh` is available, and recorded issues. Anything it couldn't check is listed as **not checked**, never as clean. Jira and Sentry aren't checked by Veteer.
+- **When something turns out broken,** the agent marks that doc `regressed` (with your approval), and `vtr find`, `vtr check` and the viewer flag every doc that builds on it.

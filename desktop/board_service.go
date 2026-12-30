@@ -16,10 +16,10 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
-	"github.com/jakobluthman95/dogumentor/internal/board"
-	"github.com/jakobluthman95/dogumentor/internal/docs"
-	"github.com/jakobluthman95/dogumentor/internal/history"
-	"github.com/jakobluthman95/dogumentor/internal/review"
+	"github.com/jakobluthman95/veteer/internal/board"
+	"github.com/jakobluthman95/veteer/internal/docs"
+	"github.com/jakobluthman95/veteer/internal/history"
+	"github.com/jakobluthman95/veteer/internal/review"
 )
 
 const (
@@ -168,8 +168,8 @@ func (s *BoardService) Move(draft, rel string) (string, error) {
 		return "", err
 	}
 	_ = board.RenameLinks(s.dir, draft, rel)
-	if err := docs.MarkCreated(s.dir, rel, "Dogumentor app"); err != nil {
-		log.Println("dgm: recording board:", err)
+	if err := docs.MarkCreated(s.dir, rel, "Veteer app"); err != nil {
+		log.Println("vtr: recording board:", err)
 	}
 	history.RecordFile(s.dir, clean, history.Edit)
 	return rel, nil
@@ -201,7 +201,7 @@ func (s *BoardService) Rename(ref, rel string) (string, error) {
 	rel = filepath.ToSlash(clean)
 	_ = board.RenameLinks(s.dir, ref, rel)
 	if docs.IsCreated(s.dir, ref) {
-		_ = docs.MarkCreated(s.dir, rel, "Dogumentor app")
+		_ = docs.MarkCreated(s.dir, rel, "Veteer app")
 	}
 	return rel, nil
 }
@@ -433,7 +433,7 @@ func (s *BoardService) ask(req board.Request) (board.Result, error) {
 		s.mu.Lock()
 		delete(s.waiting, id)
 		s.mu.Unlock()
-		return board.Result{}, errors.New("the Dogumentor app didn't answer in time; is its window open?")
+		return board.Result{}, errors.New("the Veteer app didn't answer in time; is its window open?")
 	}
 }
 

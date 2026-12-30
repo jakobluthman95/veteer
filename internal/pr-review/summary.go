@@ -108,7 +108,7 @@ func Summary(j *Job) (string, error) {
 	if len(commit) > 9 {
 		commit = commit[:9]
 	}
-	fmt.Fprintf(&b, "\n_Reviewed at %s%s, with Dogumentor._\n", commit, optional(" by ", j.Agent))
+	fmt.Fprintf(&b, "\n_Reviewed at %s%s, with Veteer._\n", commit, optional(" by ", j.Agent))
 	if v.ByAuthor {
 		b.WriteString("\n_The agent that reviewed this also wrote some of these changes._\n")
 	}

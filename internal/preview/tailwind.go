@@ -172,7 +172,7 @@ func BuildCSS(ctx context.Context, root string, st *Styles, pages []string) (str
 		return string(b), nil
 	}
 
-	work, err := os.MkdirTemp("", "dgm-preview-")
+	work, err := os.MkdirTemp("", "vtr-preview-")
 	if err != nil {
 		return "", err
 	}

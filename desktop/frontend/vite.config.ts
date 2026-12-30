@@ -4,6 +4,7 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import wails from "@wailsio/runtime/plugins/vite";
+import { excalidrawImages } from "./scripts/excalidraw-images.ts";
 
 function excalidrawFonts(): Plugin {
   const fonts = fs.realpathSync(path.resolve(import.meta.dirname, "node_modules/@excalidraw/excalidraw/dist/prod/fonts"));
@@ -26,6 +27,23 @@ function excalidrawFonts(): Plugin {
   };
 }
 
+const licensed = /^(@fontsource|@phosphor-icons|@xterm)/;
+
+function licenses(): Plugin {
+  return {
+    name: "licenses",
+    apply: "build",
+    generateBundle() {
+      const { dependencies } = JSON.parse(fs.readFileSync("package.json", "utf8")) as { dependencies: Record<string, string> };
+      const source = Object.keys(dependencies)
+        .filter((name) => licensed.test(name))
+        .map((name) => `${name}\n\n${fs.readFileSync(`node_modules/${name}/LICENSE`, "utf8").trim()}\n`)
+        .join("\n----------------------------------------\n\n");
+      this.emitFile({ type: "asset", fileName: "licenses.txt", source });
+    },
+  };
+}
+
 export default defineConfig({
   server: {
     host: "127.0.0.1",
@@ -33,9 +51,12 @@ export default defineConfig({
     strictPort: true,
   },
   resolve: {
-    alias: { "@": path.resolve(import.meta.dirname, "./src") },
+    alias: [
+      { find: "@", replacement: path.resolve(import.meta.dirname, "./src") },
+      { find: /^@excalidraw\/excalidraw$/, replacement: path.resolve(import.meta.dirname, "node_modules/@excalidraw/excalidraw/dist/prod/index.js") },
+    ],
   },
   build: { chunkSizeWarningLimit: 4000 },
   worker: { format: "es" },
-  plugins: [react(), tailwindcss(), wails("./bindings"), excalidrawFonts()],
+  plugins: [licenses(), react(), tailwindcss(), wails("./bindings"), excalidrawFonts(), excalidrawImages()],
 });

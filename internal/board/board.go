@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/docs"
-	"github.com/jakobluthman95/dogumentor/internal/setup"
+	"github.com/jakobluthman95/veteer/internal/docs"
+	"github.com/jakobluthman95/veteer/internal/setup"
 )
 
 const (
@@ -33,7 +33,7 @@ func Empty(name string) []byte {
 	b, _ := json.MarshalIndent(map[string]any{
 		"type":     "excalidraw",
 		"version":  2,
-		"source":   "dogumentor",
+		"source":   "veteer",
 		"elements": []any{},
 		"appState": map[string]any{"name": name, "viewBackgroundColor": "#ffffff"},
 		"files":    map[string]any{},

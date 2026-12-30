@@ -1,12 +1,12 @@
-# Release pipeline: pushing a tag like v0.1.0 builds dgm (Dogumentor) for macOS and Linux
+# Release pipeline: pushing a tag like v0.1.0 builds vtr (Veteer) for macOS and Linux
 # and publishes a GitHub Release with the archives and checksums.
 # Docs: https://goreleaser.com
 version: 2
 
-project_name: dogumentor
+project_name: veteer
 
 builds:
-  - binary: dgm
+  - binary: vtr
     env:
       - CGO_ENABLED=0
     goos: [darwin, linux]
@@ -16,7 +16,7 @@ builds:
 
 archives:
   - formats: [tar.gz]
-    # dogumentor_0.1.0_darwin_arm64.tar.gz; install.sh relies on this name.
+    # veteer_0.1.0_darwin_arm64.tar.gz; install.sh relies on this name.
     name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
     files:
       - README.md

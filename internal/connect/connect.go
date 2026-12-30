@@ -1,4 +1,4 @@
-// Package connect sets up an agent to work with Dogumentor in one step: the
+// Package connect sets up an agent to work with Veteer in one step: the
 // skill (instructions), the MCP server (tools) and, where the agent has
 // them, hooks that open plans in the app and deliver reviews. Every change is
 // planned and shown first, and config files are backed up before writing.
@@ -11,13 +11,13 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/jakobluthman95/dogumentor/internal/agents"
-	"github.com/jakobluthman95/dogumentor/internal/docs"
-	"github.com/jakobluthman95/dogumentor/internal/gitx"
-	"github.com/jakobluthman95/dogumentor/internal/mcpserve"
-	"github.com/jakobluthman95/dogumentor/internal/review"
-	"github.com/jakobluthman95/dogumentor/internal/skill"
-	"github.com/jakobluthman95/dogumentor/internal/term"
+	"github.com/jakobluthman95/veteer/internal/agents"
+	"github.com/jakobluthman95/veteer/internal/docs"
+	"github.com/jakobluthman95/veteer/internal/gitx"
+	"github.com/jakobluthman95/veteer/internal/mcpserve"
+	"github.com/jakobluthman95/veteer/internal/review"
+	"github.com/jakobluthman95/veteer/internal/skill"
+	"github.com/jakobluthman95/veteer/internal/term"
 )
 
 // Parts of a connection.
@@ -68,7 +68,7 @@ func (p *Plan) Changes() bool {
 // Options for planning a connection.
 type Options struct {
 	Home     string
-	Exe      string // the dgm command agents start
+	Exe      string // the vtr command agents start
 	DocsDir  string
 	Force    bool // replace customised skills and different MCP entries
 	TakePlan bool // replace another tool's plan hook
@@ -91,7 +91,7 @@ func PlanConnect(id string, o Options) (*Plan, error) {
 	}
 	if len(steps) == 0 {
 		p.Steps = append(p.Steps, Step{Part: PartInstructions, Kind: KindManual,
-			Note: a.Label + " has no skills folder; the MCP server's instructions tell it how to use Dogumentor."})
+			Note: a.Label + " has no skills folder; the MCP server's instructions tell it how to use Veteer."})
 	}
 
 	mp, err := mcpserve.PlanInstall(a.ID, o.Exe, o.Home, o.Force)
@@ -113,7 +113,7 @@ func PlanConnect(id string, o Options) (*Plan, error) {
 	return p, nil
 }
 
-// PlanDisconnect works out how to remove Dogumentor from an agent. The shared
+// PlanDisconnect works out how to remove Veteer from an agent. The shared
 // skill stays, since other agents read it too.
 func PlanDisconnect(id string, o Options) (*Plan, error) {
 	a, ok := agents.Find(id)
@@ -144,7 +144,7 @@ func PlanDisconnect(id string, o Options) (*Plan, error) {
 			if err != nil {
 				p.Steps = append(p.Steps, Step{Part: PartHooks, Kind: KindManual, Path: path, Note: term.Tildify(path) + ": " + err.Error()})
 			} else if res.changed {
-				st, err := fileStep(PartHooks, path, old, res.updated, "Remove Dogumentor's hooks from "+term.Tildify(path), backup)
+				st, err := fileStep(PartHooks, path, old, res.updated, "Remove Veteer's hooks from "+term.Tildify(path), backup)
 				if err != nil {
 					return nil, err
 				}
@@ -153,11 +153,14 @@ func PlanDisconnect(id string, o Options) (*Plan, error) {
 		}
 	}
 	if a.ID == "omp" {
+		if st, ok := removeOldOmp(o.Home); ok {
+			p.Steps = append(p.Steps, st)
+		}
 		path := ompExtensionPath(o.Home)
 		if b, err := os.ReadFile(path); err == nil {
 			if bytes.HasPrefix(b, []byte(ompMarker)) {
 				p.Steps = append(p.Steps, Step{Part: PartHooks, Kind: KindChange, Path: path,
-					Note:  "Remove the Dogumentor extension " + term.Tildify(path),
+					Note:  "Remove the Veteer extension " + term.Tildify(path),
 					apply: func() (string, error) { return "Removed " + term.Tildify(path), os.Remove(path) }})
 			} else {
 				p.Steps = append(p.Steps, Step{Part: PartHooks, Kind: KindKept, Path: path, Note: term.Tildify(path) + " was changed, so it's left in place"})
@@ -194,14 +197,17 @@ func planHooks(a agents.Agent, o Options, pending map[string][]byte) ([]Step, []
 		}
 		switch {
 		case bytes.Equal(old, want):
-			steps = append(steps, Step{Part: PartHooks, Kind: KindUpToDate, Path: path, Note: "The Dogumentor extension is in " + term.Tildify(path)})
+			steps = append(steps, Step{Part: PartHooks, Kind: KindUpToDate, Path: path, Note: "The Veteer extension is in " + term.Tildify(path)})
 		case old != nil && !bytes.HasPrefix(old, []byte(ompMarker)):
-			steps = append(steps, Step{Part: PartHooks, Kind: KindKept, Path: path, Note: term.Tildify(path) + " exists and wasn't written by Dogumentor, so it's left alone"})
+			steps = append(steps, Step{Part: PartHooks, Kind: KindKept, Path: path, Note: term.Tildify(path) + " exists and wasn't written by Veteer, so it's left alone"})
 		default:
 			st, err := fileStep(PartHooks, path, old, want, "Add an OMP extension that opens plans in the app and delivers reviews ("+term.Tildify(path)+")", true)
 			if err != nil {
 				return nil, nil, err
 			}
+			steps = append(steps, st)
+		}
+		if st, ok := removeOldOmp(o.Home); ok {
 			steps = append(steps, st)
 		}
 	} else if hf, ok := hookFiles[a.ID]; ok {
@@ -216,9 +222,9 @@ func planHooks(a agents.Agent, o Options, pending map[string][]byte) ([]Step, []
 		case err != nil:
 			steps = append(steps, Step{Part: PartHooks, Kind: KindManual, Path: path, Note: term.Tildify(path) + ": " + err.Error()})
 		case res.changed:
-			note := "Add Dogumentor's hooks to " + term.Tildify(path)
+			note := "Add Veteer's hooks to " + term.Tildify(path)
 			if res.fixed {
-				note = "Update Dogumentor's hooks in " + term.Tildify(path) + ": some were set up for another agent"
+				note = "Update Veteer's hooks in " + term.Tildify(path) + ": some were set up for another agent or an older version"
 			}
 			st, err := fileStep(PartHooks, path, old, res.updated, note, !rewritten)
 			if err != nil {
@@ -226,34 +232,34 @@ func planHooks(a agents.Agent, o Options, pending map[string][]byte) ([]Step, []
 			}
 			steps = append(steps, st)
 		default:
-			steps = append(steps, Step{Part: PartHooks, Kind: KindUpToDate, Path: path, Note: "Dogumentor's hooks are in " + term.Tildify(path)})
+			steps = append(steps, Step{Part: PartHooks, Kind: KindUpToDate, Path: path, Note: "Veteer's hooks are in " + term.Tildify(path)})
 		}
 		if res.other != "" {
 			steps = append(steps, Step{Part: PartHooks, Kind: KindKept, Path: path,
-				Note: "Another tool already handles plans (" + res.other + "), so Dogumentor's plan hook wasn't added. " +
-					"Use --take-plan-hook (or Take over in the app) to let Dogumentor handle them instead."})
+				Note: "Another tool already handles plans (" + res.other + "), so Veteer's plan hook wasn't added. " +
+					"Use --take-plan-hook (or Take over in the app) to let Veteer handle them instead."})
 		}
 		if hf.approve != "" && res.changed {
 			hints = append(hints, "One more step after connecting: "+hf.approve+" Also approve any other tool's hook it lists as new, if you use it.")
 		}
 	} else {
-		note := a.Label + " has no hooks Dogumentor can use. "
+		note := a.Label + " has no hooks Veteer can use. "
 		switch a.Delivery {
 		case agents.DeliverNotes:
-			note += "Plans reach the app when the agent calls review_plan; reviews you send from the app reach it when it next uses a Dogumentor tool."
+			note += "Plans reach the app when the agent calls review_plan; reviews you send from the app reach it when it next uses a Veteer tool."
 		}
 		steps = append(steps, Step{Part: PartHooks, Kind: KindManual, Note: note})
 	}
 	if review.HasHook(a.ID, review.HookPlan) && a.SessionEnv == "" {
 		if review.PlansFor(o.DocsDir, a.ID, "") != review.PlansInApp {
 			steps = append(steps, Step{Part: PartHooks, Kind: KindChange,
-				Note: "Open " + a.Label + "'s plans in the Dogumentor app (dgm review plans editor --agent " + a.ID + " turns it off)",
+				Note: "Open " + a.Label + "'s plans in the Veteer app (vtr review plans editor --agent " + a.ID + " turns it off)",
 				apply: func() (string, error) {
 					return "", review.SetAgentPlans(o.DocsDir, a.ID, review.PlansInApp)
 				}})
 		}
 	} else if a.SessionEnv != "" {
-		hints = append(hints, "Plans open in the app per session: run dgm review plans app from a "+a.Label+" session (the skill asks before planning).")
+		hints = append(hints, "Plans open in the app per session: run vtr review plans app from a "+a.Label+" session (the skill asks before planning).")
 	}
 	return steps, hints, nil
 }
@@ -289,7 +295,7 @@ func mcpStep(mp *mcpserve.InstallPlan) Step {
 	default:
 		s.Kind = KindChange
 		if s.Note == "" {
-			s.Note = "Add the Dogumentor MCP server"
+			s.Note = "Add the Veteer MCP server"
 			if s.Path != "" {
 				s.Note += " to " + term.Tildify(s.Path)
 			}
@@ -321,10 +327,10 @@ func fileStep(part, path string, before, after []byte, note string, backup bool)
 		}
 		msg := ""
 		if existed {
-			if err := os.WriteFile(path+".dogumentor-backup", before, 0o600); err != nil {
+			if err := os.WriteFile(path+".veteer-backup", before, 0o600); err != nil {
 				return "", err
 			}
-			msg = "The previous " + filepath.Base(path) + " is in " + term.Tildify(path+".dogumentor-backup") + "."
+			msg = "The previous " + filepath.Base(path) + " is in " + term.Tildify(path+".veteer-backup") + "."
 		}
 		return msg, os.WriteFile(path, after, 0o644)
 	}}, nil
@@ -346,9 +352,9 @@ func Apply(p *Plan) ([]string, error) {
 		}
 	}
 	if p.Remove {
-		out = append(out, "Disconnected "+p.Label+". Restart it (or start a new session) to drop Dogumentor.")
+		out = append(out, "Disconnected "+p.Label+". Restart it (or start a new session) to drop Veteer.")
 	} else {
-		out = append(out, "Connected "+p.Label+". Restart it (or start a new session) to load Dogumentor.")
+		out = append(out, "Connected "+p.Label+". Restart it (or start a new session) to load Veteer.")
 	}
 	return out, nil
 }

@@ -9,10 +9,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/check"
-	"github.com/jakobluthman95/dogumentor/internal/docs"
-	"github.com/jakobluthman95/dogumentor/internal/history"
-	"github.com/jakobluthman95/dogumentor/internal/setup"
+	"github.com/jakobluthman95/veteer/internal/check"
+	"github.com/jakobluthman95/veteer/internal/docs"
+	"github.com/jakobluthman95/veteer/internal/history"
+	"github.com/jakobluthman95/veteer/internal/setup"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -32,7 +32,7 @@ type NewDocIn struct {
 type DocOut struct {
 	Path   string        `json:"path"`
 	Hash   string        `json:"hash"`
-	Issues []check.Issue `json:"issues,omitempty" jsonschema:"dgm check results; fix errors with update_doc"`
+	Issues []check.Issue `json:"issues,omitempty" jsonschema:"vtr check results; fix errors with update_doc"`
 	Note   string        `json:"note,omitempty"`
 }
 
@@ -56,17 +56,17 @@ func (s *Server) registerDocTools(srv *mcp.Server) {
 	mcp.AddTool(srv, &mcp.Tool{
 		Name: "new_doc",
 		Description: "Start a doc in the user's docs folder from the template for its type, with the agent index " +
-			"filled in, the same as dgm new. Never overwrites a doc. Returns the path, a hash for update_doc and the " +
-			"dgm check results. Use this instead of writing files in the docs folder yourself.",
+			"filled in, the same as vtr new. Never overwrites a doc. Returns the path, a hash for update_doc and the " +
+			"vtr check results. Use this instead of writing files in the docs folder yourself.",
 	}, learn(s, s.newDoc))
 	mcp.AddTool(srv, &mcp.Tool{
 		Name: "update_doc",
-		Description: "Replace a doc's content. Only for docs created through Dogumentor (new_doc or dgm new); other " +
+		Description: "Replace a doc's content. Only for docs created through Veteer (new_doc or vtr new); other " +
 			"docs belong to someone else and are refused. Pass the hash from read_doc so changes made since aren't lost.",
 	}, learn(s, s.updateDoc))
 	mcp.AddTool(srv, &mcp.Tool{
 		Name:        "check_doc",
-		Description: "Check a doc against the agent-index and template rules, the same as dgm check. Read-only.",
+		Description: "Check a doc against the agent-index and template rules, the same as vtr check. Read-only.",
 	}, learn(s, s.checkDoc))
 }
 
@@ -104,8 +104,8 @@ func (s *Server) updateDoc(_ context.Context, _ *mcp.CallToolRequest, in UpdateD
 		return nil, DocOut{}, err
 	}
 	if !docs.IsCreated(s.dir, rel) {
-		return nil, DocOut{}, fmt.Errorf("%s wasn't created through Dogumentor, so it may belong to someone else; "+
-			"ask the user before changing it (they can allow it with dgm docs own %s)", rel, rel)
+		return nil, DocOut{}, fmt.Errorf("%s wasn't created through Veteer, so it may belong to someone else; "+
+			"ask the user before changing it (they can allow it with vtr docs own %s)", rel, rel)
 	}
 	if strings.TrimSpace(in.Content) == "" {
 		return nil, DocOut{}, errors.New("the content is empty")
@@ -120,7 +120,7 @@ func (s *Server) updateDoc(_ context.Context, _ *mcp.CallToolRequest, in UpdateD
 	if in.BaseHash == "" || docs.HashBytes(cur) != in.BaseHash {
 		return nil, DocOut{}, fmt.Errorf("%s changed since you read it (or base_hash is missing); call read_doc again and apply your change to the current content", rel)
 	}
-	tmp := path + ".dogumentor-tmp"
+	tmp := path + ".veteer-tmp"
 	if err := os.WriteFile(tmp, []byte(in.Content), 0o644); err != nil {
 		return nil, DocOut{}, err
 	}

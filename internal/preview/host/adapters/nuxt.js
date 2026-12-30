@@ -4,7 +4,7 @@ import "#build/fetch";
 import "#build/global-polyfills.mjs";
 import "#build/css";
 import plugins from "#build/plugins";
-import { describe, propsState, withTypes } from "virtual:dgm-adapter-vue";
+import { describe, propsState, withTypes } from "virtual:vtr-adapter-vue";
 
 const skip = new Set(["length", "name", "prototype", "arguments", "caller"]);
 
@@ -15,7 +15,8 @@ function tolerant(plugin, report) {
     try {
       return await run.call(this, app);
     } catch (e) {
-      report("error", new Error(`The app's plugin ${plugin._name || plugin.meta?.name || "(unnamed)"} failed: ${e?.message || e}`));
+      const name = plugin._name || plugin.meta?.name;
+      report("plugin", `${name ? name + ": " : ""}${e?.message || e}`);
     }
   };
   for (const key of Object.getOwnPropertyNames(plugin)) {
@@ -29,7 +30,7 @@ export async function mount(el, Comp, setup, report, hints) {
   const { props, listeners, setProps } = propsState(schema, report, setup.props);
   let nuxt;
   const Root = defineComponent({
-    name: "DogumentorPreview",
+    name: "VeteerPreview",
     setup: () => () =>
       h(Suspense, { onResolve: () => nuxt?.callHook("app:suspense:resolve") }, { default: () => h(Comp, { ...listeners, ...props }) }),
   });

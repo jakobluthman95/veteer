@@ -9,13 +9,14 @@ const outcomeText: Record<RenderOutcome, string> = {
   renders: "The current inputs render.",
   blank: "The current inputs produce a blank preview.",
   error: "The current inputs produce a render error.",
-  unknown: "Dogumentor could not check the current inputs.",
+  unknown: "Veteer could not check the current inputs.",
 };
 
-export function PreviewInputs({ previewCase, props, routes, page, width, height, onClose, onApply }: {
+export function PreviewInputs({ previewCase, props, routes, native, page, width, height, onClose, onApply }: {
   previewCase: PreviewCase;
   props: PropInfo[];
   routes: string[];
+  native?: boolean;
   page: string;
   width: number;
   height: number;
@@ -113,10 +114,10 @@ export function PreviewInputs({ previewCase, props, routes, page, width, height,
               )}
             </PreviewChoiceOutcomes.Provider>
           </PreviewFieldsOnly.Provider>
-          <fieldset className="grid gap-2">
+          {!native && <fieldset className="grid gap-2">
             <legend className="mb-2 font-medium">Route</legend>
             {routes.length > 0 && (
-              <select aria-label="Route pattern" className="bg-background h-8 rounded-md border px-2" value={pattern}
+              <select data-slot="native-select" aria-label="Route pattern" className="bg-background h-8 rounded-md border px-2" value={pattern}
                 onChange={(event) => { setPattern(event.target.value); setParams({}); }}>
                 <option value="">Enter a route path</option>
                 {routes.map((route) => <option key={route}>{route}</option>)}
@@ -126,6 +127,7 @@ export function PreviewInputs({ previewCase, props, routes, page, width, height,
               <label key={name} className="grid gap-1 text-xs">
                 <span>{name}{optional ? " (optional)" : ""}</span>
                 <input
+                  data-slot="input"
                   required={!optional}
                   value={params[name] ?? ""}
                   autoCapitalize="none"
@@ -137,6 +139,7 @@ export function PreviewInputs({ previewCase, props, routes, page, width, height,
               </label>
             )) : (
               <input
+                data-slot="input"
                 aria-label="Route path"
                 value={path}
                 placeholder="/"
@@ -148,13 +151,13 @@ export function PreviewInputs({ previewCase, props, routes, page, width, height,
               />
             )}
             {invalidRoute && <p className="text-destructive text-xs">Enter a path starting with a single slash.</p>}
-          </fieldset>
+          </fieldset>}
           {page && (
             <div className="text-muted-foreground grid gap-1 text-xs" aria-live="polite">
-              <p>Choice results use the other inputs, route, and current preview width ({width} px).</p>
+              <p>Choice results use the other inputs{native ? "" : ", route,"} and current preview width ({width} px).</p>
               {currentOutcome && <p>{outcomeText[currentOutcome]}</p>}
               {checking && <p>Checking which inputs render…</p>}
-              {!checks.size && <p>Fill in the route and remaining required inputs to check rendering.</p>}
+              {!checks.size && <p>Fill in the {native ? "" : "route and "}remaining required inputs to check rendering.</p>}
             </div>
           )}
           <div className="flex justify-end gap-2">

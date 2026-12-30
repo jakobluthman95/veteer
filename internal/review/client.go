@@ -32,7 +32,7 @@ func socketClient(docsDir string, timeout time.Duration) *http.Client {
 
 // Running reports whether the desktop app is listening.
 func Running(docsDir string) bool {
-	resp, err := socketClient(docsDir, 2*time.Second).Get("http://dogumentor/ping")
+	resp, err := socketClient(docsDir, 2*time.Second).Get("http://veteer/ping")
 	if err != nil {
 		return false
 	}
@@ -41,14 +41,14 @@ func Running(docsDir string) bool {
 }
 
 // EnsureApp starts the desktop app when it isn't running and waits for it.
-// DGM_DESKTOP_APP names the app (.app bundle or binary) to start; without it
+// VTR_DESKTOP_APP names the app (.app bundle or binary) to start; without it
 // the app is found by its bundle identifier.
 func EnsureApp(docsDir string) error {
 	if Running(docsDir) {
 		return nil
 	}
 	var cmd *exec.Cmd
-	if app := os.Getenv("DGM_DESKTOP_APP"); app != "" {
+	if app := os.Getenv("VTR_DESKTOP_APP"); app != "" {
 		if fi, err := os.Stat(app); err == nil && fi.IsDir() {
 			cmd = exec.Command("open", "-g", app)
 		} else {
@@ -59,7 +59,7 @@ func EnsureApp(docsDir string) error {
 	}
 	cmd.Stdout, cmd.Stderr = io.Discard, io.Discard
 	if err := cmd.Start(); err != nil {
-		return fmt.Errorf("starting the Dogumentor desktop app: %w", err)
+		return fmt.Errorf("starting the Veteer desktop app: %w", err)
 	}
 	go cmd.Wait()
 	deadline := time.Now().Add(20 * time.Second)
@@ -69,7 +69,7 @@ func EnsureApp(docsDir string) error {
 			return nil
 		}
 	}
-	return errors.New("the Dogumentor desktop app did not start (build it with make desktop, or set DGM_DESKTOP_APP)")
+	return errors.New("the Veteer desktop app did not start (build it with make desktop, or set VTR_DESKTOP_APP)")
 }
 
 // Request hands a review to the app and blocks until the user decides.
@@ -81,14 +81,14 @@ func Request(docsDir string, r *Review) (*Review, error) {
 	if err != nil {
 		return nil, err
 	}
-	resp, err := socketClient(docsDir, 0).Post("http://dogumentor/reviews", "application/json", bytes.NewReader(body))
+	resp, err := socketClient(docsDir, 0).Post("http://veteer/reviews", "application/json", bytes.NewReader(body))
 	if err != nil {
-		return nil, fmt.Errorf("talking to the Dogumentor desktop app: %w", err)
+		return nil, fmt.Errorf("talking to the Veteer desktop app: %w", err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		msg, _ := io.ReadAll(resp.Body)
-		return nil, fmt.Errorf("Dogumentor desktop app: %s", bytes.TrimSpace(msg))
+		return nil, fmt.Errorf("Veteer desktop app: %s", bytes.TrimSpace(msg))
 	}
 	var out Review
 	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
@@ -97,7 +97,7 @@ func Request(docsDir string, r *Review) (*Review, error) {
 	return &out, nil
 }
 
-// AgentInfo describes a running Dogumentor MCP server, as shown in the app.
+// AgentInfo describes a running Veteer MCP server, as shown in the app.
 type AgentInfo struct {
 	ID     string `json:"id"`
 	Client string `json:"client"`
@@ -113,9 +113,9 @@ func Submit(docsDir string, r *Review) (*Review, error) {
 	if err != nil {
 		return nil, err
 	}
-	resp, err := socketClient(docsDir, 10*time.Second).Post("http://dogumentor/reviews?async=1", "application/json", bytes.NewReader(body))
+	resp, err := socketClient(docsDir, 10*time.Second).Post("http://veteer/reviews?async=1", "application/json", bytes.NewReader(body))
 	if err != nil {
-		return nil, fmt.Errorf("talking to the Dogumentor desktop app: %w", err)
+		return nil, fmt.Errorf("talking to the Veteer desktop app: %w", err)
 	}
 	return decodeReview(resp)
 }
@@ -125,13 +125,13 @@ func Wait(docsDir, id string, timeout time.Duration) (*Review, error) {
 	if !validID(id) {
 		return nil, fmt.Errorf("invalid review id %q", id)
 	}
-	url := fmt.Sprintf("http://dogumentor/reviews/%s/wait?timeout=%d", id, int(timeout.Seconds()))
+	url := fmt.Sprintf("http://veteer/reviews/%s/wait?timeout=%d", id, int(timeout.Seconds()))
 	resp, err := socketClient(docsDir, timeout+10*time.Second).Get(url)
 	if err != nil {
 		if r, lerr := Load(docsDir, id); lerr == nil && r.Decision != Open {
 			return r, nil
 		}
-		return nil, fmt.Errorf("talking to the Dogumentor desktop app: %w", err)
+		return nil, fmt.Errorf("talking to the Veteer desktop app: %w", err)
 	}
 	return decodeReview(resp)
 }
@@ -140,7 +140,7 @@ func decodeReview(resp *http.Response) (*Review, error) {
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		msg, _ := io.ReadAll(resp.Body)
-		return nil, fmt.Errorf("Dogumentor desktop app: %s", bytes.TrimSpace(msg))
+		return nil, fmt.Errorf("Veteer desktop app: %s", bytes.TrimSpace(msg))
 	}
 	var out Review
 	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
@@ -156,7 +156,7 @@ func Attach(ctx context.Context, docsDir string, info AgentInfo, wake <-chan str
 	body, _ := json.Marshal(info)
 	client := socketClient(docsDir, 0)
 	for {
-		req, err := http.NewRequestWithContext(ctx, http.MethodPost, "http://dogumentor/agents", bytes.NewReader(body))
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, "http://veteer/agents", bytes.NewReader(body))
 		if err == nil {
 			if resp, err := client.Do(req); err == nil {
 				if resp.StatusCode == http.StatusOK {
@@ -186,14 +186,14 @@ func Call(docsDir, path string, in, out any, timeout time.Duration) error {
 	if err != nil {
 		return err
 	}
-	resp, err := socketClient(docsDir, timeout).Post("http://dogumentor"+path, "application/json", bytes.NewReader(body))
+	resp, err := socketClient(docsDir, timeout).Post("http://veteer"+path, "application/json", bytes.NewReader(body))
 	if err != nil {
-		return fmt.Errorf("talking to the Dogumentor desktop app: %w", err)
+		return fmt.Errorf("talking to the Veteer desktop app: %w", err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		msg, _ := io.ReadAll(resp.Body)
-		return fmt.Errorf("Dogumentor desktop app: %s", bytes.TrimSpace(msg))
+		return fmt.Errorf("Veteer desktop app: %s", bytes.TrimSpace(msg))
 	}
 	return json.NewDecoder(resp.Body).Decode(out)
 }

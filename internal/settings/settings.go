@@ -1,5 +1,5 @@
 // Package settings keeps the desktop app's settings in
-// ~/.config/dogumentor/settings.json: the repos listed for code review and
+// ~/.config/veteer/settings.json: the repos listed for code review and
 // the base-branch rules per repo.
 package settings
 
@@ -11,8 +11,9 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/jakobluthman95/dogumentor/internal/codereview"
-	"github.com/jakobluthman95/dogumentor/internal/setup"
+	"github.com/jakobluthman95/veteer/internal/codereview"
+	"github.com/jakobluthman95/veteer/internal/setup"
+	"github.com/jakobluthman95/veteer/internal/terminal"
 )
 
 type Settings struct {
@@ -22,6 +23,41 @@ type Settings struct {
 	SetupDone bool `json:"setupDone,omitempty"`
 	// PRWatch says which review requests the app checks for.
 	PRWatch PRWatch `json:"prWatch"`
+	// Terminal is how the app's terminals look and which shell they start.
+	Terminal Terminal `json:"terminal,omitzero"`
+}
+
+// Terminal holds the choices for the app's terminals.
+type Terminal struct {
+	// Look is copied from the user's own terminal app; nil follows the theme.
+	Look *terminal.Look `json:"look,omitempty"`
+	// Chosen: a look was picked, so none is copied on the first start.
+	Chosen bool `json:"chosen,omitempty"`
+	// FontSize overrides the look's size; 0 keeps it.
+	FontSize float64 `json:"fontSize,omitempty"`
+	// Shell is the path of the shell to start; "" is the login shell.
+	Shell string `json:"shell,omitempty"`
+	// Last is the agent started last, to start it again with one click.
+	Last *TerminalStart `json:"last,omitempty"`
+	// Quiet turns off notifications about agents in the terminals.
+	Quiet bool `json:"quiet,omitempty"`
+	// Still turns off the glow around a terminal that shows what its agent does.
+	Still bool `json:"still,omitempty"`
+	// Snippets are the saved prompts; nil means the ones Veteer comes with.
+	Snippets []Snippet `json:"snippets,omitzero"`
+}
+
+// Snippet is a saved prompt. {project}, {branch} and {ticket} in its text are
+// filled in when it's used.
+type Snippet struct {
+	Name string `json:"name"`
+	Text string `json:"text"`
+}
+
+// TerminalStart is an agent and the folder it was started in.
+type TerminalStart struct {
+	Agent string `json:"agent"`
+	Dir   string `json:"dir"`
 }
 
 // PRWatch is which pull requests the app tells the user about when they're

@@ -10,7 +10,7 @@ import (
 func TestMigrateConfigMovesOnceAndRenamesKeys(t *testing.T) {
 	base := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", base)
-	t.Setenv("DGM_ENV_FILE", "")
+	t.Setenv("VTR_ENV_FILE", "")
 	oldFile := filepath.Join(base, "mdv", ".env")
 	if err := os.MkdirAll(filepath.Dir(oldFile), 0o700); err != nil {
 		t.Fatal(err)
@@ -25,7 +25,7 @@ func TestMigrateConfigMovesOnceAndRenamesKeys(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := string(b); got != "DGM_DIR=~/docs\nexport DGM_REPOS_DIR=~/src\nNOTION_API_TOKEN=x\n" {
+	if got := string(b); got != "VTR_DIR=~/docs\nexport VTR_REPOS_DIR=~/src\nNOTION_API_TOKEN=x\n" {
 		t.Fatalf("moved file:\n%s", got)
 	}
 	if _, err := os.Stat(filepath.Join(base, "mdv")); !os.IsNotExist(err) {
@@ -39,10 +39,10 @@ func TestMigrateConfigMovesOnceAndRenamesKeys(t *testing.T) {
 func TestMigrateConfigNeverOverwrites(t *testing.T) {
 	base := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", base)
-	t.Setenv("DGM_ENV_FILE", "")
+	t.Setenv("VTR_ENV_FILE", "")
 	for p, content := range map[string]string{
-		filepath.Join(base, "mdv", ".env"):        "MDV_DIR=old\n",
-		filepath.Join(base, "dogumentor", ".env"): "DGM_DIR=new\n",
+		filepath.Join(base, "mdv", ".env"):    "MDV_DIR=old\n",
+		filepath.Join(base, "veteer", ".env"): "VTR_DIR=new\n",
 	} {
 		_ = os.MkdirAll(filepath.Dir(p), 0o700)
 		if err := os.WriteFile(p, []byte(content), 0o600); err != nil {
@@ -52,7 +52,7 @@ func TestMigrateConfigNeverOverwrites(t *testing.T) {
 	if notes := MigrateConfig(); len(notes) != 0 {
 		t.Fatalf("should leave both alone: %v", notes)
 	}
-	if b, _ := os.ReadFile(filepath.Join(base, "dogumentor", ".env")); string(b) != "DGM_DIR=new\n" {
+	if b, _ := os.ReadFile(filepath.Join(base, "veteer", ".env")); string(b) != "VTR_DIR=new\n" {
 		t.Fatalf("new file changed: %q", b)
 	}
 }
@@ -72,11 +72,11 @@ func TestMigrateDocsDirMovesDataAndDropsSockets(t *testing.T) {
 		t.Fatalf("notes = %v", notes)
 	}
 	for _, p := range []string{"history/a.md/v1.md", "reviews/r1.json"} {
-		if _, err := os.Stat(filepath.Join(dir, ".dogumentor", p)); err != nil {
+		if _, err := os.Stat(filepath.Join(dir, ".veteer", p)); err != nil {
 			t.Errorf("%s not moved: %v", p, err)
 		}
 	}
-	if _, err := os.Stat(filepath.Join(dir, ".dogumentor", "desktop.sock")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(dir, ".veteer", "desktop.sock")); !os.IsNotExist(err) {
 		t.Error("the old socket should not be moved")
 	}
 	if _, err := os.Stat(old); !os.IsNotExist(err) {
@@ -90,7 +90,7 @@ func TestMigrateDocsDirMovesDataAndDropsSockets(t *testing.T) {
 func TestLegacyEnvVars(t *testing.T) {
 	t.Setenv("MDV_DIR", "x")
 	got := LegacyEnvVars()
-	if len(got) == 0 || !strings.Contains(strings.Join(got, ","), "MDV_DIR (now DGM_DIR)") {
+	if len(got) == 0 || !strings.Contains(strings.Join(got, ","), "MDV_DIR (now VTR_DIR)") {
 		t.Fatalf("got %v", got)
 	}
 }

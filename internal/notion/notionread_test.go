@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jakobluthman95/dogumentor/internal/docs"
+	"github.com/jakobluthman95/veteer/internal/docs"
 )
 
 func TestDescribeSchema(t *testing.T) {
@@ -62,12 +62,12 @@ func TestDescribePage(t *testing.T) {
 	if !info.CreatedByUs || info.Doc != "doc.md" || info.ParentID != testDocID || info.SyncState != "✓ synced" {
 		t.Fatalf("got %+v", info)
 	}
-	if !strings.Contains(info.String(), "created by   Dogumentor, from doc.md") {
+	if !strings.Contains(info.String(), "created by   Veteer, from doc.md") {
 		t.Errorf("output: %s", info.String())
 	}
 
 	other := describePage(dir, p, State{})
-	if other.CreatedByUs || !strings.Contains(other.String(), "not Dogumentor") {
+	if other.CreatedByUs || !strings.Contains(other.String(), "not Veteer") {
 		t.Errorf("unowned page: %+v", other)
 	}
 }

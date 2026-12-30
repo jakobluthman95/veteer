@@ -9,13 +9,13 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/jakobluthman95/dogumentor/internal/docs"
-	"github.com/jakobluthman95/dogumentor/internal/term"
+	"github.com/jakobluthman95/veteer/internal/docs"
+	"github.com/jakobluthman95/veteer/internal/term"
 )
 
 const findUsage = `Usage:
-  dgm find [terms…] [flags]   find docs by agent index and text, best match first (read-only)
-  dgm find --unindexed        list docs without an agent index
+  vtr find [terms…] [flags]   find docs by agent index and text, best match first (read-only)
+  vtr find --unindexed        list docs without an agent index
 
   --ticket <T>   only docs for ticket T (or that list it under related)
   --repo <R>     only docs for repo R
@@ -300,7 +300,7 @@ func Run(dir string, args []string) error {
 	return nil
 }
 
-// Query is a search like dgm find's: free-text terms plus filters.
+// Query is a search like vtr find's: free-text terms plus filters.
 type Query struct {
 	Terms  []string
 	Ticket string
@@ -310,10 +310,10 @@ type Query struct {
 	Path   string
 }
 
-// Result is one match, as dgm find --json prints it.
+// Result is one match, as vtr find --json prints it.
 type Result = findResult
 
-// Find runs the same search as dgm find and returns at most limit results.
+// Find runs the same search as vtr find and returns at most limit results.
 func Find(dir string, q Query, limit int) []Result {
 	out := findDocs(dir, findQuery{
 		terms:  q.Terms,

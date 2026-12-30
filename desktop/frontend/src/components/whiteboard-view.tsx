@@ -12,7 +12,17 @@ import {
 } from "@excalidraw/excalidraw";
 import "@excalidraw/excalidraw/index.css";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
-import { Download, Ellipsis, FileImage, FolderSearch, Loader2, PenLine, Save, Send, Trash2 } from "lucide-react";
+import {
+  AddToDocIcon,
+  DeleteIcon,
+  DownloadIcon,
+  FolderOpenIcon,
+  LoadingIcon,
+  MoreIcon,
+  RenameIcon,
+  SaveIcon,
+  SendIcon,
+} from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -266,14 +276,14 @@ export default function WhiteboardView({ boardRef, docs, folders, onRefChange, o
         <div className="ml-auto flex shrink-0 items-center gap-1">
           {draft && (
             <Button size="sm" onClick={() => setDialog("save")}>
-              <Save />
+              <SaveIcon />
               Save
             </Button>
           )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button size="sm" variant="outline">
-                <Download />
+                <DownloadIcon />
                 Export
               </Button>
             </DropdownMenuTrigger>
@@ -290,33 +300,33 @@ export default function WhiteboardView({ boardRef, docs, folders, onRefChange, o
             </DropdownMenuContent>
           </DropdownMenu>
           <Button size="sm" variant="outline" onClick={() => setDialog("doc")}>
-            <FileImage />
+            <AddToDocIcon />
             Add to doc
           </Button>
           <Button size="sm" variant="outline" onClick={() => setDialog("send")}>
-            <Send />
+            <SendIcon />
             Send to agent
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button size="icon" variant="ghost" className="size-8" aria-label="More">
-                <Ellipsis />
+                <MoreIcon />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               {!draft && (
                 <DropdownMenuItem onSelect={() => setDialog("rename")}>
-                  <PenLine />
+                  <RenameIcon />
                   Rename or move
                 </DropdownMenuItem>
               )}
               <DropdownMenuItem onSelect={() => BoardService.Reveal(refRef.current).catch((e) => toast.error(errorMessage(e)))}>
-                <FolderSearch />
+                <FolderOpenIcon />
                 Reveal in Finder
               </DropdownMenuItem>
               {draft && (
                 <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={discard}>
-                  <Trash2 />
+                  <DeleteIcon />
                   Discard draft
                 </DropdownMenuItem>
               )}
@@ -324,7 +334,7 @@ export default function WhiteboardView({ boardRef, docs, folders, onRefChange, o
           </DropdownMenu>
         </div>
       </div>
-      <div className="dgm-board relative min-h-0 flex-1">
+      <div className="vtr-board relative min-h-0 flex-1">
         {initial ? (
           <Canvas
             initial={initial}
@@ -335,7 +345,7 @@ export default function WhiteboardView({ boardRef, docs, folders, onRefChange, o
           />
         ) : (
           <div className="flex h-full items-center justify-center">
-            <Loader2 className="text-muted-foreground size-5 animate-spin" />
+            <LoadingIcon className="text-muted-foreground size-5 animate-spin" />
           </div>
         )}
       </div>

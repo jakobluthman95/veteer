@@ -5,12 +5,12 @@ version: '3'
 
 # This information is used to generate the build assets.
 info:
-  companyName: "Dogumentor" # The name of the company
-  productName: "Dogumentor" # The name of the application
+  companyName: "Veteer" # The name of the company
+  productName: "Veteer" # The name of the application
   productIdentifier: "com.github.jakobluthman95.dogumentor" # The unique product identifier
   description: "Markdown docs viewer with Notion sync" # The application description
   copyright: "(c) 2026, Jakob Luthman" # Copyright text
-  comments: "Dogumentor" # Comments
+  comments: "Veteer" # Comments
   version: "0.0.1" # The application version
   # cfBundleIconName: "appicon" # The macOS icon name in Assets.car icon bundles (optional)
   #                               # Should match the name of your .icon file without the extension
@@ -28,7 +28,7 @@ info:
 #   # The company/organisation name for templates and project settings
 #   company: "My Company"
 #   # Additional comments to embed in Info.plist metadata
-#   comments: "Dogumentor"
+#   comments: "Veteer"
 
 # Dev mode configuration
 dev_mode:

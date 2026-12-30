@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { MultiFileDiff, type FileDiffOptions } from "@pierre/diffs/react";
 import { useTheme } from "next-themes";
-import { Columns2, Rows2 } from "lucide-react";
+import { InlineIcon, SideBySideIcon } from "@/components/icons";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { diffThemes, diffThemeType } from "@/lib/diff-theme";
 
@@ -47,15 +47,15 @@ export default function MarkdownDiff({ original, modified, originalLabel, modifi
           onValueChange={(v) => v && setLayout(v as "split" | "inline")}
         >
           <ToggleGroupItem value="split" aria-label="Side by side">
-            <Columns2 />
+            <SideBySideIcon />
           </ToggleGroupItem>
           <ToggleGroupItem value="inline" aria-label="Inline">
-            <Rows2 />
+            <InlineIcon />
           </ToggleGroupItem>
         </ToggleGroup>
       </div>
       {note && <p className="text-muted-foreground border-b px-4 py-2 text-xs">{note}</p>}
-      <div className="dgm-diff dgm-diff-doc min-h-0 flex-1 overflow-auto">
+      <div className="vtr-diff vtr-diff-doc min-h-0 flex-1 overflow-auto">
         <MultiFileDiff oldFile={{ name: "doc.md", contents: original }} newFile={{ name: "doc.md", contents: modified }} options={options} />
       </div>
     </div>

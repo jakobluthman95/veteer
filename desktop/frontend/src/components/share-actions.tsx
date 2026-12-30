@@ -1,7 +1,13 @@
 import { useImperativeHandle, useState } from "react";
 import { Browser, Clipboard } from "@wailsio/runtime";
 import { toast } from "sonner";
-import { Copy, Link2, Link2Off, Loader2, RefreshCw } from "lucide-react";
+import {
+  CopyIcon,
+  LoadingIcon,
+  RefreshIcon,
+  ShareLinkIcon,
+  StopSharingIcon,
+} from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -97,21 +103,21 @@ export function ShareActions({ rel, entry, buttonsClassName, ref }: Props) {
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button variant="ghost" size="icon-sm" onClick={() => copy(entry.url)} aria-label="Copy share link">
-                  <Copy />
+                  <CopyIcon />
                 </Button>
               </TooltipTrigger>
               <TooltipContent>Copy share link</TooltipContent>
             </Tooltip>
             {entry.changed && (
               <Button variant="outline" size="sm" onClick={review} disabled={busy}>
-                {busy ? <Loader2 className="animate-spin" /> : <RefreshCw />}
+                {busy ? <LoadingIcon className="animate-spin" /> : <RefreshIcon />}
                 Update link
               </Button>
             )}
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button variant="ghost" size="icon-sm" onClick={() => setConfirmUnshare(true)} aria-label="Stop sharing">
-                  <Link2Off />
+                  <StopSharingIcon />
                 </Button>
               </TooltipTrigger>
               <TooltipContent>Stop sharing</TooltipContent>
@@ -119,7 +125,7 @@ export function ShareActions({ rel, entry, buttonsClassName, ref }: Props) {
           </>
         ) : (
           <Button variant="outline" size="sm" onClick={review} disabled={busy}>
-            {busy ? <Loader2 className="animate-spin" /> : <Link2 />}
+            {busy ? <LoadingIcon className="animate-spin" /> : <ShareLinkIcon />}
             Share link
           </Button>
         )}
@@ -142,7 +148,7 @@ export function ShareActions({ rel, entry, buttonsClassName, ref }: Props) {
                 apply();
               }}
             >
-              {busy && <Loader2 className="animate-spin" />}
+              {busy && <LoadingIcon className="animate-spin" />}
               {plan?.kind === "create" ? "Share" : "Update"}
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -167,7 +173,7 @@ export function ShareActions({ rel, entry, buttonsClassName, ref }: Props) {
                 unshare();
               }}
             >
-              {busy && <Loader2 className="animate-spin" />}
+              {busy && <LoadingIcon className="animate-spin" />}
               Delete link
             </AlertDialogAction>
           </AlertDialogFooter>

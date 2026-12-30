@@ -1,4 +1,4 @@
-import { ArrowDownToLine, Loader2 } from "lucide-react";
+import { LoadingIcon, UpdateAppIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ProgressBar, stepLabel, UpdateSteps } from "@/components/update-progress";
@@ -12,7 +12,7 @@ export function UpdateButton() {
     return (
       <div className="no-drag flex shrink-0 items-center">
         <Button size="sm" disabled className="relative overflow-hidden disabled:opacity-90">
-          <Loader2 className="animate-spin" />
+          <LoadingIcon className="animate-spin" />
           <span className="tabular-nums">{stepLabel(state)}</span>
           {state.step === "download" && state.progress > 0 && (
             <ProgressBar value={state.progress} className="absolute inset-x-0 bottom-0 rounded-none" />
@@ -31,12 +31,12 @@ export function UpdateButton() {
       <Tooltip>
         <TooltipTrigger asChild>
           <Button size="sm" onClick={install}>
-            <ArrowDownToLine />
+            <UpdateAppIcon />
             Update to v{state.latest}
           </Button>
         </TooltipTrigger>
         <TooltipContent>
-          Downloads v{state.latest}, {state.managesCli ? "updates dgm too, " : ""}and restarts the app. Release notes are
+          Downloads v{state.latest}, {state.managesCli ? "updates vtr too, " : ""}and restarts the app. Release notes are
           in Settings → Updates.
         </TooltipContent>
       </Tooltip>

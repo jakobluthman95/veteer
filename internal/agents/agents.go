@@ -1,4 +1,4 @@
-// Package agents is the one list of coding agents Dogumentor works with:
+// Package agents is the one list of coding agents Veteer works with:
 // where each keeps skills, MCP servers and hooks, and what it supports. Other
 // packages ask this list instead of naming agents themselves.
 package agents
@@ -15,8 +15,8 @@ import (
 // convention), relative to the home folder.
 const SharedSkills = ".agents/skills"
 
-// SkillName is the folder name of Dogumentor's skill.
-const SkillName = "dogumentor"
+// SkillName is the folder name of Veteer's skill.
+const SkillName = "veteer"
 
 type MCPFormat string
 
@@ -59,7 +59,7 @@ type Agent struct {
 	// SkillManual explains how to add the skill when it can't be a file.
 	SkillManual string
 	MCP         MCP
-	// PlanHook: Dogumentor can open the agent's plans in the app
+	// PlanHook: Veteer can open the agent's plans in the app
 	// automatically. Delivery: how reviews sent from the app reach it.
 	PlanHook        bool
 	Delivery        Delivery
@@ -84,6 +84,8 @@ type Agent struct {
 	Queue []string
 	// Sessions is the agent's own record of its sessions, when it keeps one.
 	Sessions *SessionStore
+	// Terminal is how the agent runs in a terminal; nil when it doesn't.
+	Terminal *Terminal
 	// RepoInstructions are the instruction files the agent reads from a
 	// repo's root, which code review also reads as review instructions.
 	RepoInstructions []string
@@ -98,6 +100,27 @@ type SessionStore struct {
 	// Lock is a file the agent holds a lock on while session {id} is open.
 	Lock string
 }
+
+// Terminal describes an agent's command. The marks are the characters its
+// window title can start with in each state, for agents that show it there.
+type Terminal struct {
+	Command string
+	Working string
+	Ready   string
+	Waiting string
+	// Hooks is the kind of file that adds hooks for one launch, which report
+	// the agent's state, and HookFlag the flag that takes it.
+	Hooks    HookFile
+	HookFlag string
+}
+
+// HookFile is a kind of file with hooks.
+type HookFile string
+
+const (
+	HookSettings  HookFile = "settings"  // JSON with a hooks section
+	HookExtension HookFile = "extension" // an OMP extension
+)
 
 // SharedRepoInstructions is the instruction file most agents read.
 const SharedRepoInstructions = "AGENTS.md"
@@ -119,6 +142,7 @@ func RepoInstructionFiles() []string {
 var list = []Agent{
 	{
 		ID: "claude-code", Label: "Claude Code",
+		Terminal:    &Terminal{Command: "claude", Working: "◐◑", Ready: "✳", Hooks: HookSettings, HookFlag: "--settings"},
 		ClientNames: []string{"claude-code"},
 		Commands:    []string{"claude"}, Dirs: []string{".claude"},
 		SkillDir: ".claude/skills",
@@ -132,6 +156,7 @@ var list = []Agent{
 	},
 	{
 		ID: "codex", Label: "Codex",
+		Terminal:    &Terminal{Command: "codex"},
 		ClientNames: []string{"codex-mcp-client", "codex"},
 		Commands:    []string{"codex"}, Apps: []string{"Codex.app"}, Dirs: []string{".codex"},
 		Bundled:     []string{"ChatGPT.app/Contents/Resources/codex-cli/bin/codex"},
@@ -147,6 +172,7 @@ var list = []Agent{
 	},
 	{
 		ID: "cursor", Label: "Cursor", Note: "also Grok Build",
+		Terminal:         &Terminal{Command: "cursor-agent"},
 		RepoInstructions: []string{".cursorrules"},
 		ClientNames:      []string{"cursor-vscode", "cursor"},
 		Commands:         []string{"cursor-agent", "cursor"}, Apps: []string{"Cursor.app"}, Dirs: []string{".cursor"},
@@ -156,6 +182,7 @@ var list = []Agent{
 	},
 	{
 		ID: "gemini", Label: "Gemini CLI",
+		Terminal:    &Terminal{Command: "gemini", Working: "✦⏲", Ready: "◇", Waiting: "✋"},
 		ClientNames: []string{"gemini-cli-mcp-client", "gemini-cli"},
 		Commands:    []string{"gemini"},
 		ReadsShared: true,
@@ -165,6 +192,7 @@ var list = []Agent{
 	},
 	{
 		ID: "antigravity", Label: "Antigravity",
+		Terminal:    &Terminal{Command: "agy"},
 		ClientNames: []string{"antigravity", "google antigravity"},
 		Commands:    []string{"agy", "antigravity"}, Apps: []string{"Antigravity.app"}, Dirs: []string{".gemini/config", ".gemini/antigravity"},
 		SkillDir: ".gemini/config/skills",
@@ -190,6 +218,7 @@ var list = []Agent{
 	},
 	{
 		ID: "omp", Label: "OMP (oh-my-pi)",
+		Terminal:    &Terminal{Command: "omp", Hooks: HookExtension, HookFlag: "-e"},
 		ClientNames: []string{"omp", "omp-coding-agent", "oh-my-pi", "pi"},
 		Commands:    []string{"omp"}, Dirs: []string{".omp/agent"},
 		ReadsShared: true,
@@ -200,7 +229,7 @@ var list = []Agent{
 		ID: "claude-desktop", Label: "Claude Desktop",
 		ClientNames: []string{"claude-ai"},
 		Apps:        []string{"Claude.app"}, Dirs: []string{"Library/Application Support/Claude"},
-		SkillManual: "Claude Desktop takes skills as a ZIP upload in its settings (Capabilities → Skills). Zip the dogumentor folder from ~/.agents/skills and upload it there.",
+		SkillManual: "Claude Desktop takes skills as a ZIP upload in its settings (Capabilities → Skills). Zip the veteer folder from ~/.agents/skills and upload it there.",
 		MCP: MCP{Format: MCPJSON, Section: "mcpServers",
 			Files: []string{"Library/Application Support/Claude/claude_desktop_config.json"}},
 		Delivery: DeliverNotes,
@@ -215,6 +244,7 @@ var list = []Agent{
 	},
 	{
 		ID: "opencode", Label: "opencode",
+		Terminal:    &Terminal{Command: "opencode"},
 		ClientNames: []string{"opencode"},
 		Commands:    []string{"opencode"}, Dirs: []string{".config/opencode"},
 		ReadsShared: true,
@@ -310,10 +340,44 @@ func (a Agent) Executables(home string) []string {
 	return out
 }
 
-// SharedSkillDir is where the shared copy of Dogumentor's skill lives.
+// InTerminal returns the agent a program's command line belongs to. Agents
+// written in a scripting language run as an argument of its interpreter.
+func InTerminal(args string) (Agent, bool) {
+	fields := strings.Fields(args)
+	if len(fields) > 1 && slices.Contains([]string{"node", "bun", "deno", "python3"}, filepath.Base(fields[0])) {
+		fields = fields[1:]
+	}
+	if len(fields) == 0 {
+		return Agent{}, false
+	}
+	name := filepath.Base(fields[0])
+	name = strings.TrimSuffix(name, filepath.Ext(name))
+	for _, a := range list {
+		if a.Terminal != nil && a.Terminal.Command == name {
+			return a, true
+		}
+	}
+	return Agent{}, false
+}
+
+// Terminals lists the agents whose terminal command is on this computer.
+func Terminals() []Agent {
+	var out []Agent
+	for _, a := range list {
+		if a.Terminal == nil {
+			continue
+		}
+		if _, err := exec.LookPath(a.Terminal.Command); err == nil {
+			out = append(out, a)
+		}
+	}
+	return out
+}
+
+// SharedSkillDir is where the shared copy of Veteer's skill lives.
 func SharedSkillDir(home string) string { return filepath.Join(home, SharedSkills, SkillName) }
 
-// SkillPath is where this agent finds Dogumentor's skill, or "" when it
+// SkillPath is where this agent finds Veteer's skill, or "" when it
 // can't read one from a file.
 func (a Agent) SkillPath(home string) string {
 	switch {

@@ -6,12 +6,12 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/jakobluthman95/dogumentor/internal/search"
-	"github.com/jakobluthman95/dogumentor/internal/term"
+	"github.com/jakobluthman95/veteer/internal/search"
+	"github.com/jakobluthman95/veteer/internal/term"
 )
 
 const impactUsage = `Usage:
-  dgm impact <ticket|doc> [--json]   list the docs that build on a doc (read-only)
+  vtr impact <ticket|doc> [--json]   list the docs that build on a doc (read-only)
 
 Shows every doc whose builds_on points at it, directly or through other docs,
 as a tree, then the docs that only list it under related. A ticket with

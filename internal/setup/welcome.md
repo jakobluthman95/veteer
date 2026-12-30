@@ -1,12 +1,12 @@
-# 👋 Welcome to Dogumentor
+# 👋 Welcome to Veteer
 
-This folder is where your docs live: findings, plans and summaries, written by you or your coding agent. Dogumentor shows them here and in the desktop app, and publishes them to Notion or a secret link only when you approve.
+This folder is where your docs live: findings, plans and summaries, written by you or your coding agent. Veteer shows them here and in the desktop app, and publishes them to Notion or a secret link only when you approve.
 
 ## Next steps
 
-1. **Check your setup:** run `dgm doctor` in a terminal, or open **Setup** in the desktop app.
-2. **Connect your agent:** `dgm connect <your agent>`. The app's **Setup** page does this with one click.
-3. **Ask your agent** to write something down: "write up these findings in Dogumentor".
+1. **Check your setup:** run `vtr doctor` in a terminal, or open **Setup** in the desktop app.
+2. **Connect your agent:** `vtr connect <your agent>`. The app's **Setup** page does this with one click.
+3. **Ask your agent** to write something down: "write up these findings in Veteer".
 
 ## Getting around
 
@@ -15,6 +15,6 @@ This folder is where your docs live: findings, plans and summaries, written by y
 
 ## Learn more
 
-`dgm help` lists the guides (setup, agents, Notion, sharing, the app and more). In the app, they're under **Help**.
+`vtr help` lists the guides (setup, agents, Notion, sharing, the app and more). In the app, they're under **Help**.
 
 You can delete this doc whenever you like.

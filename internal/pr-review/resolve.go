@@ -274,7 +274,7 @@ const (
 func withRule(ri *RepoInstructions, rule, old string) string {
 	text := strings.TrimRight(ri.Text, "\n")
 	if !ri.Exists {
-		text = fmt.Sprintf("# Review instructions for %s\n\nThese build on Dogumentor's review guide and the repo's own instruction files, which still apply in full. When they disagree, these win.", ri.Repo)
+		text = fmt.Sprintf("# Review instructions for %s\n\nThese build on Veteer's review guide and the repo's own instruction files, which still apply in full. When they disagree, these win.", ri.Repo)
 	}
 	if hasRule(text, old) {
 		return strings.Replace(text+"\n", old+"\n", rule+"\n", 1)

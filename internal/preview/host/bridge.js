@@ -30,7 +30,7 @@
   const isProbe = query.has("pv-probe");
   let resolveProbe;
   const probeReady = isProbe ? new Promise((resolve) => { resolveProbe = resolve; }) : null;
-  const storeKey = "dgm-pv:" + (query.get("pv-file") || "") + (query.get("pv-export") && query.get("pv-export") !== "default" ? "#" + query.get("pv-export") : "");
+  const storeKey = "vtr-pv:" + (query.get("pv-file") || "") + (query.get("pv-export") && query.get("pv-export") !== "default" ? "#" + query.get("pv-export") : "");
   const stored = (() => {
     if (isProbe) return null;
     try {
@@ -53,21 +53,71 @@
     if (isProbe) return true;
     const target = new URL(caseOf(name).route || "/", location.origin);
     if (target.pathname === location.pathname && (query.get("pv-case") || cases[0].name) === name) {
-      sessionStorage.removeItem("dgm-pv-hops");
+      sessionStorage.removeItem("vtr-pv-hops");
       return true;
     }
-    const hops = Number(sessionStorage.getItem("dgm-pv-hops") || 0);
+    const hops = Number(sessionStorage.getItem("vtr-pv-hops") || 0);
     if (hops >= 3) {
-      sessionStorage.removeItem("dgm-pv-hops");
+      sessionStorage.removeItem("vtr-pv-hops");
       return true;
     }
-    sessionStorage.setItem("dgm-pv-hops", String(hops + 1));
+    sessionStorage.setItem("vtr-pv-hops", String(hops + 1));
     const q = new URLSearchParams(location.search);
     target.searchParams.forEach((v, k) => q.set(k, v));
     q.set("pv-case", name);
     location.replace(target.pathname + "?" + q.toString());
     return false;
   }
+  // Variables the component reads from its environment, but that aren't set.
+  // Packages look for many of their own in process.env, so there only the
+  // names that the project's source reads count.
+  const asked = new Set();
+  const maybe = new Set();
+  const inSource = new Set();
+  const hints = { first: {}, cases: {}, values: {}, types: {}, enums: {} };
+  const optionsOf = (n) => {
+    const text = (v) => {
+      const [type, member] = v.split(".");
+      return hints.enums[type] ? hints.enums[type][member] : v;
+    };
+    const known = (list) => (list || []).map(text).filter((v) => v && !/^[A-Z]\w*\.\w+$/.test(v));
+    // A value that's only compared with may switch on something special, so
+    // it's suggested, but not a sample.
+    const usual = [...known(hints.first[n]), ...(hints.types[n] || []).flatMap((t) => Object.values(hints.enums[t] || {})), ...known(hints.cases[n])];
+    return { values: [...new Set([...usual, ...known(hints.values[n])])], sample: usual[0] };
+  };
+  const ownEnv = /^(NODE_ENV|MODE|DEV|PROD|SSR|JEST_WORKER_ID|EXPO_OS|APP_MANIFEST)$/;
+  let envTimer = 0;
+  const tellEnv = () => {
+    if (isProbe) return;
+    clearTimeout(envTimer);
+    envTimer = setTimeout(() => {
+      const missing = [...new Set([...asked, ...[...maybe].filter((n) => inSource.has(n))])].sort();
+      if (missing.length) post({ type: "pv-env", missing, options: Object.fromEntries(missing.map((n) => [n, optionsOf(n)])) });
+    }, 150);
+  };
+  const watched = (values, names) => new Proxy(values, {
+    get(t, k) {
+      if (typeof k === "string" && !(k in t) && /^[A-Z][A-Z0-9_]+$/.test(k) && !ownEnv.test(k) && !names.has(k)) {
+        names.add(k);
+        tellEnv();
+      }
+      return t[k];
+    },
+  });
+  window.__pvMeta = (env) => watched(env, asked);
+  window.__pvEnvUse = (use) => {
+    for (const n of use.names || []) inSource.add(n);
+    Object.assign(hints.enums, use.enums);
+    for (const kind of ["first", "cases", "values", "types"]) {
+      for (const [n, list] of Object.entries(use[kind] || {})) hints[kind][n] = [...(hints[kind][n] || []), ...list];
+    }
+    if (asked.size || maybe.size) tellEnv();
+  };
+  window.__pvSetEnv = (values, own) => {
+    window.__pvEnv = watched({ ...values }, asked);
+    return watched({ ...values, ...own }, maybe);
+  };
   let readyResolve;
   const ready = new Promise((r) => (readyResolve = r));
 
@@ -145,9 +195,10 @@
     if (!own && !document.getElementById("pv-error-hint")) {
       const hint = document.createElement("div");
       hint.setAttribute("style", "font:12px/1.5 system-ui,sans-serif;color:#7f1d1d;margin-top:8px");
-      hint.textContent = "The page is at " + location.pathname + ". If the component reads the URL, set a Route for this case in the Props panel. If it needs a provider or plugin the app adds around it, add that in the app's preview setup file.";
+      hint.textContent = window.__pvEnv ? "If the component needs data, fill in its props in the Props panel. If it needs a provider or a route the app gives it, add that in the app's preview setup file." : "The page is at " + location.pathname + ". If the component reads the URL, set a Route for this case in the Props panel. If it needs a provider or plugin the app adds around it, add that in the app's preview setup file.";
       box.after(hint);
       hint.id = "pv-error-hint";
+      hintPlugins();
     }
     box.textContent = (box.textContent ? box.textContent + "\n\n" : "") + message;
     post({ type: "pv-error", message });
@@ -169,7 +220,90 @@
     showError(describe(e.reason));
   });
 
+  // An app plugin that fails, such as one that needs a key from a missing
+  // .env, doesn't stop the component. It's told apart from the component's
+  // own errors, and named with them since it may be why they happen.
+  // missingVars are the CSS variables that rules for the component use, with
+  // no fallback, but nothing sets: often a theme the app applies as it runs.
+  function missingVars() {
+    const out = new Set();
+    const known = new Map();
+    const base = [document.documentElement, document.body];
+    const lacks = (el, name) => {
+      if (!known.has(el)) known.set(el, getComputedStyle(el));
+      return !known.get(el).getPropertyValue(name).trim();
+    };
+    const visit = (rules) => {
+      for (const r of rules) {
+        if (r.media && !matchMedia(r.media.mediaText).matches) continue;
+        if (r.selectorText && r.style && r.cssText.includes("var(")) {
+          const names = new Set();
+          for (const d of r.style.cssText.split(";")) {
+            if (d.trim().startsWith("--")) continue;
+            for (const m of d.matchAll(/var\(\s*(--[\w-]+)\s*\)/g)) if (!m[1].startsWith("--tw-") && !out.has(m[1])) names.add(m[1]);
+          }
+          if (names.size) {
+            let els = [];
+            try {
+              els = [...base.filter((el) => el.matches(r.selectorText)), ...inAreas(r.selectorText)];
+            } catch {}
+            for (const n of names) if (els.some((el) => lacks(el, n))) out.add(n);
+          }
+        }
+        if (r.cssRules) visit(r.cssRules);
+      }
+    };
+    for (const s of document.styleSheets) {
+      try {
+        visit(s.cssRules);
+      } catch {}
+    }
+    return [...out].sort();
+  }
+  function checkVars() {
+    if (!isProbe) setTimeout(() => post({ type: "pv-vars", missing: missingVars() }), 600);
+  }
+
+  const failedPlugins = [];
+  function pluginFailed(message) {
+    if (failedPlugins.includes(message)) return;
+    failedPlugins.push(message);
+    post({ type: "pv-plugins", failed: failedPlugins });
+    hintPlugins();
+  }
+  window.__pvPlugin = pluginFailed;
+  window.__pvFail = (message) => showError(message, true);
+
+  // What a React Native preview draws instead of a phone's own parts, and
+  // the settings it looked for and didn't find.
+  const standIns = new Set();
+  let standInsQueued = false;
+  window.__pvStandIn = (name) => {
+    if (!mounting || standIns.has(name)) return;
+    standIns.add(name);
+    if (standInsQueued) return;
+    standInsQueued = true;
+    setTimeout(() => {
+      standInsQueued = false;
+      post({ type: "pv-standins", names: [...standIns].sort() });
+    }, 200);
+  };
+  let mounting = false;
+  function hintPlugins() {
+    const hint = document.getElementById("pv-error-hint");
+    if (!hint || !failedPlugins.length) return;
+    let el = document.getElementById("pv-error-plugins");
+    if (!el) {
+      el = document.createElement("p");
+      el.id = "pv-error-plugins";
+      el.style.margin = "8px 0 0";
+      hint.append(el);
+    }
+    el.textContent = "Part of the app didn't start, which may be why: " + failedPlugins.join("; ");
+  }
+
   function report(kind, a, b) {
+    if (kind === "plugin") pluginFailed(String(a));
     if (kind === "error") showError(describe(a));
     if (kind === "event") post({ type: "pv-event", name: a, args: (() => { try { return JSON.parse(JSON.stringify(b)); } catch { return []; } })() });
   }
@@ -202,12 +336,14 @@
       }
       const initialSetup = { ...setup, props: clone(caseOf(current).props) };
       watchPortals();
+      mounting = true;
       mounted = await mount(host, Comp, initialSetup, report, hints, context || []);
       setAppTheme = setup.setTheme;
       updateTheme();
       setAppTheme?.(theme);
       watchEmpty();
       applyCase(current);
+      checkVars();
       post({ type: "pv-mounted", schema: mounted.schema || null, context: (context || []).map((c) => ({ name: c.name, from: c.from, partial: c.partial })) });
     } catch (e) {
       showError(describe(e));

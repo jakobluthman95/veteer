@@ -3,15 +3,15 @@ package share
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/jakobluthman95/dogumentor/internal/github"
+	"github.com/jakobluthman95/veteer/internal/github"
 	"net/http"
 	"os/exec"
 	"strings"
 
-	"github.com/jakobluthman95/dogumentor/internal/term"
+	"github.com/jakobluthman95/veteer/internal/term"
 )
 
-// CheckAccess reports whether dgm share can work with the current settings.
+// CheckAccess reports whether vtr share can work with the current settings.
 // GitHub is optional: without a token or the gh CLI it is not set up.
 func CheckAccess() (term.Access, string) {
 	if github.Token() != "" {
@@ -26,7 +26,7 @@ func CheckAccess() (term.Access, string) {
 		return term.AccessOK, fmt.Sprintf("GITHUB_TOKEN works (%s); it needs gist read/write access", u.Login)
 	}
 	if _, err := exec.LookPath("gh"); err != nil {
-		return term.NotSetUp, "not set up (optional, only for dgm share)"
+		return term.NotSetUp, "not set up (optional, only for vtr share)"
 	}
 	out, err := exec.Command("gh", "auth", "status").CombinedOutput()
 	if err != nil {

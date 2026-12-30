@@ -66,12 +66,12 @@ func TestInlineURLs(t *testing.T) {
 }
 
 func TestBuildCSSOnRealRepo(t *testing.T) {
-	root := os.Getenv("DGM_PREVIEW_REPO")
+	root := os.Getenv("VTR_PREVIEW_REPO")
 	if root == "" {
-		t.Skip("set DGM_PREVIEW_REPO to a repo with Tailwind installed")
+		t.Skip("set VTR_PREVIEW_REPO to a repo with Tailwind installed")
 	}
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	st, err := FindStyles(root, os.Getenv("DGM_PREVIEW_FILE"))
+	st, err := FindStyles(root, os.Getenv("VTR_PREVIEW_FILE"))
 	if err != nil || st == nil {
 		t.Fatalf("styles: %+v %v", st, err)
 	}

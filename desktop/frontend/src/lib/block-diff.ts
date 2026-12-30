@@ -96,7 +96,7 @@ export function changedRanges(prev: string, next: string): [number, number][] {
 export function blockElements(root: Element): HTMLElement[] {
   const out: HTMLElement[] = [];
   for (const child of Array.from(root.children) as HTMLElement[]) {
-    if (child.dataset.dgmUi !== undefined) continue;
+    if (child.dataset.vtrUi !== undefined) continue;
     const tag = child.tagName;
     if (tag === "UL" || tag === "OL") {
       out.push(...(Array.from(child.children) as HTMLElement[]).filter((c) => c.tagName === "LI"));

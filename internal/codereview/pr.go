@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/jakobluthman95/dogumentor/internal/github"
+	"github.com/jakobluthman95/veteer/internal/github"
 )
 
 // PR is the open pull request for a branch.

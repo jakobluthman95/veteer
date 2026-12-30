@@ -1,6 +1,7 @@
 // Package preview renders changed UI components old and new: built and
-// served by the reviewed project's own Vite or Nuxt, or, for plain HTML
-// files, as they are with the project's CSS.
+// served by the reviewed project's own Vite or Nuxt, by Veteer's own
+// tools for React Native, or, for plain HTML files, as they are with the
+// project's CSS.
 package preview
 
 import (
@@ -21,6 +22,29 @@ type Rendered struct {
 	Routes []string `json:"routes,omitempty"`
 	// SetupFile is the app's preview setup file, for editing.
 	SetupFile string `json:"setupFile,omitempty"`
+	// Install is set, without targets, when the app's packages have to be
+	// installed first.
+	Install *Install `json:"install,omitempty"`
+	// Changed are the packages whose version the change moves, for the old
+	// version to run with those of then.
+	Changed []DepChange `json:"changed,omitempty"`
+	// OldInstall is what the old version needs installed first, and
+	// OldProblem why it can't be shown.
+	OldInstall *Install `json:"oldInstall,omitempty"`
+	OldProblem string   `json:"oldProblem,omitempty"`
+	// EnvNames are variables the app's own config reads, or its example env
+	// file has: names only.
+	EnvNames []string `json:"envNames,omitempty"`
+	// Problem is why the app couldn't start, when variables it reads aren't
+	// set.
+	Problem string `json:"problem,omitempty"`
+	// Native is set for a React Native app.
+	Native *NativeView `json:"native,omitempty"`
+}
+
+// NativeView is what the preview dialog offers for a React Native app.
+type NativeView struct {
+	App string `json:"app"`
 }
 
 // TargetView is one target's two pages ("" when that version has none).

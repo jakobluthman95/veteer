@@ -14,7 +14,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/setup"
+	"github.com/jakobluthman95/veteer/internal/envfile"
+	"github.com/jakobluthman95/veteer/internal/setup"
 )
 
 // A folder that isn't a git repo is compared with a snapshot of it, taken
@@ -81,7 +82,8 @@ func FolderRoot(dir string) (string, error) {
 }
 
 // TakeSnapshot saves the folder's current files as the baseline for code
-// review, replacing an earlier snapshot.
+// review, replacing an earlier snapshot. Env files are only remembered by
+// their hash, never copied.
 func TakeSnapshot(root string) (SnapshotInfo, error) {
 	files, err := walkFolder(root)
 	if err != nil {
@@ -98,7 +100,7 @@ func TakeSnapshot(root string) (SnapshotInfo, error) {
 		}
 		sum := sha256.Sum256(b)
 		e := fileEntry{Size: int64(len(b)), Hash: hex.EncodeToString(sum[:]), Binary: isBinary(b)}
-		if !e.Binary && len(b) <= MaxFileBytes {
+		if !e.Binary && len(b) <= MaxFileBytes && !envfile.Is(rel) {
 			p := filepath.Join(tmp, "files", rel)
 			if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
 				return SnapshotInfo{}, err
@@ -138,6 +140,13 @@ func loadManifest(root string) (manifest, bool) {
 	b, err := os.ReadFile(filepath.Join(snapshotDir(root), "manifest.json"))
 	if err != nil || json.Unmarshal(b, &m) != nil || m.Root != root {
 		return manifest{}, false
+	}
+	for rel, e := range m.Files {
+		if e.Stored && envfile.Is(rel) {
+			_ = os.Remove(filepath.Join(snapshotDir(root), "files", rel))
+			e.Stored = false
+			m.Files[rel] = e
+		}
 	}
 	return m, true
 }
@@ -267,7 +276,7 @@ type ignores []string
 
 func loadIgnores(root string) ignores {
 	var out ignores
-	for _, name := range []string{".gitignore", ".dogumentorignore"} {
+	for _, name := range []string{".gitignore", ".veteerignore", ".dogumentorignore"} {
 		f, err := os.Open(filepath.Join(root, name))
 		if err != nil {
 			continue

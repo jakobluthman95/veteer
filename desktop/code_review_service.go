@@ -12,11 +12,11 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
-	"github.com/jakobluthman95/dogumentor/internal/codereview"
-	"github.com/jakobluthman95/dogumentor/internal/pr-review"
-	"github.com/jakobluthman95/dogumentor/internal/preview"
-	"github.com/jakobluthman95/dogumentor/internal/review"
-	"github.com/jakobluthman95/dogumentor/internal/settings"
+	"github.com/jakobluthman95/veteer/internal/codereview"
+	"github.com/jakobluthman95/veteer/internal/pr-review"
+	"github.com/jakobluthman95/veteer/internal/preview"
+	"github.com/jakobluthman95/veteer/internal/review"
+	"github.com/jakobluthman95/veteer/internal/settings"
 )
 
 // CodeReviewService backs code review in the app: which repos are listed,
@@ -28,6 +28,9 @@ type CodeReviewService struct {
 
 	hostsOnce sync.Once
 	hosts     *preview.Hosts
+
+	installsOnce sync.Once
+	installs     *preview.Installs
 }
 
 // RepoStatus is a listed repo as the sidebar shows it.

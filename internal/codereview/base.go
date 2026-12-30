@@ -11,7 +11,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/jakobluthman95/dogumentor/internal/github"
+	"github.com/jakobluthman95/veteer/internal/github"
 )
 
 // Rule sends branches whose name matches Pattern (a glob such as
@@ -28,7 +28,11 @@ type BaseChoice struct {
 	Reason string `json:"reason"`
 }
 
-const rememberKey = "dogumentorBase"
+const (
+	rememberKey = "veteerBase"
+	// oldRememberKey is from when Veteer was called Dogumentor.
+	oldRememberKey = "dogumentorBase"
+)
 
 // RememberBase stores the base for a branch in the repo's local git config.
 func RememberBase(root, branch, base string) error {
@@ -43,8 +47,12 @@ func rememberedBase(root, branch string) string {
 	if branch == "" {
 		return ""
 	}
-	b, _ := git(root, "config", "--local", "--get", "branch."+branch+"."+rememberKey)
-	return b
+	for _, key := range []string{rememberKey, oldRememberKey} {
+		if b, _ := git(root, "config", "--local", "--get", "branch."+branch+"."+key); b != "" {
+			return b
+		}
+	}
+	return ""
 }
 
 // remoteRef turns a branch name into the ref to compare with, preferring

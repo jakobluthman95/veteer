@@ -10,12 +10,13 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/jakobluthman95/dogumentor/internal/a11y"
-	"github.com/jakobluthman95/dogumentor/internal/codereview"
-	"github.com/jakobluthman95/dogumentor/internal/gitx"
+	"github.com/jakobluthman95/veteer/internal/a11y"
+	"github.com/jakobluthman95/veteer/internal/codereview"
+	"github.com/jakobluthman95/veteer/internal/envfile"
+	"github.com/jakobluthman95/veteer/internal/gitx"
 )
 
-// StaticFinding is something Dogumentor's own checks found in the added
+// StaticFinding is something Veteer's own checks found in the added
 // lines, before any agent looks. The agent confirms or dismisses each one.
 type StaticFinding struct {
 	ID       string `json:"id"`
@@ -117,7 +118,7 @@ func hunkStart(h string) int {
 	return n
 }
 
-// Static runs Dogumentor's own checks on what changed since mergeBase.
+// Static runs Veteer's own checks on what changed since mergeBase.
 func Static(root, mergeBase string, files []codereview.FileChange) []StaticFinding {
 	diff, _ := gitx.Git(root, "diff", "-U0", "--no-color", "--no-ext-diff", mergeBase, "--")
 	out := CheckLines(AddedLines(diff))
@@ -193,7 +194,7 @@ func CheckLines(lines []AddedLine) []StaticFinding {
 			if r.id == "secret" || r.id == "private-key" || r.id == "hardcoded-secret" {
 				code = redact(code)
 			}
-			out = append(out, StaticFinding{Rule: r.id, Severity: r.severity, File: l.File, Line: l.Line, Message: r.message, Code: code})
+			out = append(out, StaticFinding{Rule: r.id, Severity: r.severity, File: l.File, Line: l.Line, Message: r.message, Code: envfile.MaskIn(l.File, code)})
 		}
 	}
 	return out

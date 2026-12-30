@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useState } from "react";
-import { PenTool, Plus } from "lucide-react";
+import { AddIcon, WhiteboardIcon } from "@/components/icons";
 import {
   SidebarGroup,
   SidebarGroupAction,
@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/sidebar";
 import { BoardService, type BoardInfo, type BoardList as List } from "@/lib/api";
 import { relativeTime } from "@/lib/format";
+import { dragProps } from "@/lib/terminal-context";
 
 type Props = {
   list: List;
@@ -37,7 +38,7 @@ export function BoardList({ list, selected, onSelect, onNew }: Props) {
       <SidebarGroup>
         <SidebarGroupLabel>{drafts.length > 0 ? "Unsaved" : "Whiteboards"}</SidebarGroupLabel>
         <SidebarGroupAction title="New whiteboard" onClick={onNew}>
-          <Plus />
+          <AddIcon />
           <span className="sr-only">New whiteboard</span>
         </SidebarGroupAction>
         <SidebarGroupContent>
@@ -49,7 +50,7 @@ export function BoardList({ list, selected, onSelect, onNew }: Props) {
               <>
                 <SidebarMenuItem>
                   <SidebarMenuButton onClick={onNew} className="text-muted-foreground">
-                    <Plus />
+                    <AddIcon />
                     <span>New whiteboard</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -97,13 +98,13 @@ const BoardItem = memo(function BoardItem({
     };
   }, [board.ref, board.modified]);
   return (
-    <SidebarMenuItem>
+    <SidebarMenuItem {...dragProps({ kind: "board", ref: board.ref })}>
       <SidebarMenuButton isActive={active} onClick={() => onSelect(board.ref)} title={board.draft ? board.name : board.ref} className="h-auto py-1.5">
         {thumb ? (
           <img src={thumb} alt="" className="bg-background size-8 shrink-0 rounded border object-contain" />
         ) : (
           <span className="flex size-8 shrink-0 items-center justify-center rounded border">
-            <PenTool className="text-muted-foreground size-3.5" />
+            <WhiteboardIcon className="text-muted-foreground size-3.5" />
           </span>
         )}
         <span className="grid min-w-0">

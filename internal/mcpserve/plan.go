@@ -9,11 +9,11 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/jakobluthman95/dogumentor/internal/agents"
-	"github.com/jakobluthman95/dogumentor/internal/docs"
-	"github.com/jakobluthman95/dogumentor/internal/gitx"
-	"github.com/jakobluthman95/dogumentor/internal/jsonedit"
-	"github.com/jakobluthman95/dogumentor/internal/term"
+	"github.com/jakobluthman95/veteer/internal/agents"
+	"github.com/jakobluthman95/veteer/internal/docs"
+	"github.com/jakobluthman95/veteer/internal/gitx"
+	"github.com/jakobluthman95/veteer/internal/jsonedit"
+	"github.com/jakobluthman95/veteer/internal/term"
 )
 
 // Plan kinds: what applying an install does.
@@ -21,10 +21,10 @@ const (
 	PlanUpToDate = "up-to-date" // nothing to do
 	PlanFile     = "file"       // write a config file (with a backup)
 	PlanCommand  = "command"    // run the client's own CLI
-	PlanManual   = "manual"     // Dogumentor can't do it; Snippet says how
+	PlanManual   = "manual"     // Veteer can't do it; Snippet says how
 )
 
-// InstallPlan is what dgm mcp install would do, checked but not applied.
+// InstallPlan is what vtr mcp install would do, checked but not applied.
 type InstallPlan struct {
 	Client       string   `json:"client"`
 	Label        string   `json:"label"`
@@ -37,11 +37,11 @@ type InstallPlan struct {
 	old, new     []byte
 	oldHash      string
 	replace      bool
-	removeLegacy bool
+	removeLegacy []string
 	remove       bool
 }
 
-// PlanInstall works out how to add Dogumentor to a client, without writing.
+// PlanInstall works out how to add Veteer to a client, without writing.
 func PlanInstall(name, exe, home string, force bool) (*InstallPlan, error) {
 	c, err := findClient(name)
 	if err != nil {
@@ -51,7 +51,7 @@ func PlanInstall(name, exe, home string, force bool) (*InstallPlan, error) {
 	switch {
 	case c.print != nil:
 		p.Kind = PlanManual
-		p.Note = "Dogumentor can't edit " + c.label + "'s config safely; add it by hand."
+		p.Note = "Veteer can't edit " + c.label + "'s config safely; add it by hand."
 		return p, nil
 	case c.kind == agents.MCPCommand:
 		return planClaudeCode(p, exe, force)
@@ -78,7 +78,7 @@ func PlanInstall(name, exe, home string, force bool) (*InstallPlan, error) {
 	}
 	if !changed {
 		p.Kind = PlanUpToDate
-		p.Note = c.label + " already starts Dogumentor (" + term.Tildify(p.Path) + ")."
+		p.Note = c.label + " already starts Veteer (" + term.Tildify(p.Path) + ")."
 		return p, nil
 	}
 	diff, err := gitx.Diff("current", "new", filepath.Base(p.Path), old, updated)
@@ -90,15 +90,16 @@ func PlanInstall(name, exe, home string, force bool) (*InstallPlan, error) {
 }
 
 func appendCodex(old []byte, exe string) ([]byte, bool, error) {
+	old, renamed := renameCodexServer(old, exe)
 	block := codexBlock(exe)
 	if bytes.Contains(old, []byte(block)) {
-		return old, false, nil
+		return old, renamed, nil
 	}
-	if bytes.Contains(old, []byte("[mcp_servers.dogumentor]")) {
-		return nil, false, errors.New("it already has a different [mcp_servers.dogumentor]; replace it by hand")
+	if bytes.Contains(old, []byte("[mcp_servers.veteer]")) {
+		return nil, false, errors.New("it already has a different [mcp_servers.veteer]; replace it by hand")
 	}
 	if bytes.Contains(old, []byte("[mcp_servers.mdv]")) {
-		return nil, false, errors.New("it still has mdv's [mcp_servers.mdv] (Dogumentor's old name); remove that block by hand, then run this again")
+		return nil, false, errors.New("it still has mdv's [mcp_servers.mdv] (Veteer's old name); remove that block by hand, then run this again")
 	}
 	updated := append([]byte{}, old...)
 	if len(updated) > 0 && !bytes.HasSuffix(updated, []byte("\n")) {
@@ -110,6 +111,32 @@ func appendCodex(old []byte, exe string) ([]byte, bool, error) {
 	return append(updated, block...), true, nil
 }
 
+// renameCodexServer turns Dogumentor's server into Veteer's where it stands,
+// so its settings, such as approved tools, are kept.
+func renameCodexServer(old []byte, exe string) ([]byte, bool) {
+	const from, to = "[mcp_servers.dogumentor", "[mcp_servers.veteer"
+	s := string(old)
+	if !strings.Contains(s, from+"]") || strings.Contains(s, to+"]") {
+		return old, false
+	}
+	lines := strings.Split(s, "\n")
+	main := false
+	for i, l := range lines {
+		t := strings.TrimSpace(l)
+		if strings.HasPrefix(t, "[") {
+			main = t == from+"]"
+			if main || strings.HasPrefix(t, from+".") {
+				lines[i] = strings.Replace(l, from, to, 1)
+			}
+			continue
+		}
+		if key, _, ok := strings.Cut(t, "="); main && ok && strings.TrimSpace(key) == "command" {
+			lines[i] = fmt.Sprintf("command = %q", exe)
+		}
+	}
+	return []byte(strings.Join(lines, "\n")), true
+}
+
 func planClaudeCode(p *InstallPlan, exe string, force bool) (*InstallPlan, error) {
 	claude, err := exec.LookPath("claude")
 	if err != nil {
@@ -117,14 +144,18 @@ func planClaudeCode(p *InstallPlan, exe string, force bool) (*InstallPlan, error
 		p.Note = "The claude CLI isn't on PATH."
 		return p, nil
 	}
-	p.removeLegacy = exec.Command(claude, "mcp", "get", legacyServerKey).Run() == nil
+	for _, k := range legacyServerKeys {
+		if exec.Command(claude, "mcp", "get", k).Run() == nil {
+			p.removeLegacy = append(p.removeLegacy, k)
+		}
+	}
 	if exec.Command(claude, "mcp", "get", ServerKey).Run() == nil {
-		if !force && !p.removeLegacy {
+		if !force && len(p.removeLegacy) == 0 {
 			p.Kind = PlanUpToDate
-			p.Note = "Claude Code already has the Dogumentor server (claude mcp get " + ServerKey + " shows it). Use --force to replace it."
+			p.Note = "Claude Code already has the Veteer server (claude mcp get " + ServerKey + " shows it). Use --force to replace it."
 			return p, nil
 		}
-		p.replace = force
+		p.replace = true
 	}
 	p.Kind = PlanCommand
 	p.Command = []string{claude, "mcp", "add", "--scope", "user", ServerKey, "--", exe, "mcp"}
@@ -138,8 +169,8 @@ func ApplyInstall(p *InstallPlan) (string, error) {
 	case PlanUpToDate, PlanManual:
 		return p.Note, nil
 	case PlanCommand:
-		if p.removeLegacy {
-			_ = exec.Command(p.Command[0], "mcp", "remove", "--scope", "user", legacyServerKey).Run()
+		for _, k := range p.removeLegacy {
+			_ = exec.Command(p.Command[0], "mcp", "remove", "--scope", "user", k).Run()
 		}
 		if p.replace {
 			_ = exec.Command(p.Command[0], "mcp", "remove", "--scope", "user", ServerKey).Run()
@@ -149,9 +180,9 @@ func ApplyInstall(p *InstallPlan) (string, error) {
 			return "", fmt.Errorf("%s: %s", err, bytes.TrimSpace(out))
 		}
 		if p.remove {
-			return "Removed Dogumentor from " + p.Label + ".", nil
+			return "Removed Veteer from " + p.Label + ".", nil
 		}
-		return "Added Dogumentor to " + p.Label + ". Start a new session to load it.", nil
+		return "Added Veteer to " + p.Label + ". Start a new session to load it.", nil
 	}
 	cur, err := os.ReadFile(p.Path)
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
@@ -163,15 +194,15 @@ func ApplyInstall(p *InstallPlan) (string, error) {
 	if err := os.MkdirAll(filepath.Dir(p.Path), 0o755); err != nil {
 		return "", err
 	}
-	msg := "Added Dogumentor to " + p.Label + ". Restart it (or start a new session) to load it."
+	msg := "Added Veteer to " + p.Label + ". Restart it (or start a new session) to load it."
 	if p.remove {
-		msg = "Removed Dogumentor from " + p.Label + "."
+		msg = "Removed Veteer from " + p.Label + "."
 	}
 	if p.old != nil {
-		if err := os.WriteFile(p.Path+".dogumentor-backup", p.old, 0o600); err != nil {
+		if err := os.WriteFile(p.Path+".veteer-backup", p.old, 0o600); err != nil {
 			return "", err
 		}
-		msg += " The previous file is in " + term.Tildify(p.Path+".dogumentor-backup") + "."
+		msg += " The previous file is in " + term.Tildify(p.Path+".veteer-backup") + "."
 	}
 	if err := os.WriteFile(p.Path, p.new, 0o644); err != nil {
 		return "", err
@@ -179,7 +210,7 @@ func ApplyInstall(p *InstallPlan) (string, error) {
 	return msg, nil
 }
 
-// Install is dgm mcp install: preview, confirm, apply.
+// Install is vtr mcp install: preview, confirm, apply.
 func Install(c client, exe, home string, yes, force bool) error {
 	p, err := PlanInstall(c.name, exe, home, force)
 	if err != nil {
@@ -193,8 +224,8 @@ func Install(c client, exe, home string, yes, force bool) error {
 		fmt.Printf("%s\n\n%s", p.Note, p.Snippet)
 		return nil
 	case PlanCommand:
-		if p.removeLegacy {
-			fmt.Println("Will run: claude mcp remove --scope user " + legacyServerKey + "   (mdv's old entry)")
+		for _, k := range p.removeLegacy {
+			fmt.Println("Will run: claude mcp remove --scope user " + k + "   (from before the app was called Veteer)")
 		}
 		if p.replace {
 			fmt.Println("Will run: claude mcp remove --scope user " + ServerKey)
@@ -225,7 +256,7 @@ type ClientStatus struct {
 	Manual    bool   `json:"manual"`
 }
 
-// Statuses lists every client and whether it already starts this Dogumentor.
+// Statuses lists every client and whether it already starts this Veteer.
 func Statuses(exe, home string) []ClientStatus {
 	var out []ClientStatus
 	for _, c := range allClients() {
@@ -252,7 +283,7 @@ func shellJoin(args []string) string {
 	return b.String()
 }
 
-// PlanUninstall works out how to remove Dogumentor from a client's MCP
+// PlanUninstall works out how to remove Veteer from a client's MCP
 // config, without writing. Other servers are left as they are.
 func PlanUninstall(name, home string) (*InstallPlan, error) {
 	c, err := findClient(name)
@@ -267,7 +298,7 @@ func PlanUninstall(name, home string) (*InstallPlan, error) {
 	case agents.MCPCommand:
 		claude, err := exec.LookPath("claude")
 		if err != nil || exec.Command(claude, "mcp", "get", ServerKey).Run() != nil {
-			p.Kind, p.Note = PlanUpToDate, c.label+" doesn't start Dogumentor."
+			p.Kind, p.Note = PlanUpToDate, c.label+" doesn't start Veteer."
 			return p, nil
 		}
 		p.Kind, p.Command = PlanCommand, []string{claude, "mcp", "remove", "--scope", "user", ServerKey}
@@ -276,7 +307,7 @@ func PlanUninstall(name, home string) (*InstallPlan, error) {
 	p.Path = c.file(home)
 	old, err := os.ReadFile(p.Path)
 	if errors.Is(err, os.ErrNotExist) {
-		p.Kind, p.Note = PlanUpToDate, c.label+" doesn't start Dogumentor."
+		p.Kind, p.Note = PlanUpToDate, c.label+" doesn't start Veteer."
 		return p, nil
 	}
 	if err != nil {
@@ -292,7 +323,7 @@ func PlanUninstall(name, home string) (*InstallPlan, error) {
 			p.Kind, p.Note = PlanManual, term.Tildify(p.Path)+" isn't plain JSON; remove the "+ServerKey+" server by hand."
 			return p, nil
 		}
-		if servers, serr := jsonedit.Parse(top.Get(c.section)); serr == nil && servers.Remove(ServerKey) {
+		if servers, serr := jsonedit.Parse(top.Get(c.section)); serr == nil && removeServers(servers) {
 			top.Set(c.section, servers.Marshal())
 			updated, err = jsonedit.Indent(top.Marshal())
 			if err != nil {
@@ -302,7 +333,7 @@ func PlanUninstall(name, home string) (*InstallPlan, error) {
 		}
 	}
 	if !changed {
-		p.Kind, p.Note = PlanUpToDate, c.label+" doesn't start Dogumentor."
+		p.Kind, p.Note = PlanUpToDate, c.label+" doesn't start Veteer."
 		return p, nil
 	}
 	diff, err := gitx.Diff("current", "new", filepath.Base(p.Path), old, updated)
@@ -310,8 +341,16 @@ func PlanUninstall(name, home string) (*InstallPlan, error) {
 		return nil, err
 	}
 	p.Kind, p.Diff, p.old, p.new, p.oldHash = PlanFile, diff, old, updated, docs.HashBytes(old)
-	p.Note = "Remove Dogumentor from " + term.Tildify(p.Path)
+	p.Note = "Remove Veteer from " + term.Tildify(p.Path)
 	return p, nil
+}
+
+func removeServers(servers *jsonedit.Object) bool {
+	removed := false
+	for _, k := range append([]string{ServerKey}, legacyServerKeys...) {
+		removed = servers.Remove(k) || removed
+	}
+	return removed
 }
 
 func removeTOMLTable(old []byte, header string) ([]byte, bool) {

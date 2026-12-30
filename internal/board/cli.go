@@ -12,21 +12,21 @@ import (
 )
 
 const cliUsage = `Usage:
-  dgm board list                     the boards in the docs folder, and unsaved drafts
-  dgm board new [path] [--name N] [--mermaid FILE|-] [--png FILE]
+  vtr board list                     the boards in the docs folder, and unsaved drafts
+  vtr board new [path] [--name N] [--mermaid FILE|-] [--png FILE]
                                      make a board (a draft without a path), optionally from Mermaid
-  dgm board show <ref> [--json] [--png FILE]
+  vtr board show <ref> [--json] [--png FILE]
                                      print a board's elements; --png writes an image of it
-  dgm board edit <ref> --hash H <ops.json|-> [--png FILE]
-                                     apply ops (see the update_board tool) to a board made through Dogumentor
-  dgm board export <ref> [--format png|svg|excalidraw] (-o FILE | --doc DOC)
+  vtr board edit <ref> --hash H <ops.json|-> [--png FILE]
+                                     apply ops (see the update_board tool) to a board made through Veteer
+  vtr board export <ref> [--format png|svg|excalidraw] (-o FILE | --doc DOC)
                                      export a board, or add an image of it to a doc
 
 A ref is a path in the docs folder ending in .excalidraw, or draft:<id>.
-Changes and images are made by the Dogumentor app, which starts if it isn't running.
+Changes and images are made by the Veteer app, which starts if it isn't running.
 `
 
-// Run is dgm board.
+// Run is vtr board.
 func Run(docsDir string, args []string) error {
 	if len(args) == 0 || args[0] == "-h" || args[0] == "--help" {
 		fmt.Print(cliUsage)
@@ -59,7 +59,7 @@ func Run(docsDir string, args []string) error {
 			}
 			src = string(b)
 		}
-		o, err := NewBoard(docsDir, first(path), *name, src, nil, "dgm board new", *png != "")
+		o, err := NewBoard(docsDir, first(path), *name, src, nil, "vtr board new", *png != "")
 		if err != nil {
 			return err
 		}
@@ -79,7 +79,7 @@ func Run(docsDir string, args []string) error {
 		return printOut(o, *asJSON, *png)
 	case "edit":
 		fs := flag.NewFlagSet("edit", flag.ContinueOnError)
-		hash := fs.String("hash", "", "the hash from dgm board show")
+		hash := fs.String("hash", "", "the hash from vtr board show")
 		png := fs.String("png", "", "write an image of the board here")
 		pos, err := parseWithArgs(fs, rest, 2, 2)
 		if err != nil {
@@ -118,7 +118,7 @@ func Run(docsDir string, args []string) error {
 		}
 		return nil
 	}
-	return fmt.Errorf("unknown command dgm board %s (see dgm board --help)", cmd)
+	return fmt.Errorf("unknown command vtr board %s (see vtr board --help)", cmd)
 }
 
 // parseWithArgs parses flags that may come before or after the positional
@@ -138,7 +138,7 @@ func parseWithArgs(fs *flag.FlagSet, args []string, min, max int) ([]string, err
 		args = args[1:]
 	}
 	if len(pos) < min || len(pos) > max {
-		return nil, errors.New("wrong number of arguments (see dgm board --help)")
+		return nil, errors.New("wrong number of arguments (see vtr board --help)")
 	}
 	return pos, nil
 }
@@ -160,7 +160,7 @@ func readInput(name string) ([]byte, error) {
 func printOut(o Out, asJSON bool, png string) error {
 	if png != "" {
 		if len(o.PNG) == 0 {
-			fmt.Fprintln(os.Stderr, "dgm: no image:", o.Note)
+			fmt.Fprintln(os.Stderr, "vtr: no image:", o.Note)
 		} else if err := os.WriteFile(png, o.PNG, 0o644); err != nil {
 			return err
 		}

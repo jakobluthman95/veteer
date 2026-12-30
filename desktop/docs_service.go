@@ -8,10 +8,10 @@ import (
 	"sort"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/docs"
-	"github.com/jakobluthman95/dogumentor/internal/notion"
-	"github.com/jakobluthman95/dogumentor/internal/render"
-	"github.com/jakobluthman95/dogumentor/internal/share"
+	"github.com/jakobluthman95/veteer/internal/docs"
+	"github.com/jakobluthman95/veteer/internal/notion"
+	"github.com/jakobluthman95/veteer/internal/render"
+	"github.com/jakobluthman95/veteer/internal/share"
 )
 
 type DocsService struct{ dir string }

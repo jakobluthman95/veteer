@@ -66,3 +66,12 @@ func TestNewCodeReviewAndRounds(t *testing.T) {
 		t.Fatalf("round linking: prev=%q round=%d", next.PrevID, next.Round)
 	}
 }
+
+func TestFeedbackHidesEnvValues(t *testing.T) {
+	r := &Review{Kind: Code, Repo: "/x/web", Decision: Changes, Comments: []Comment{
+		{File: "apps/web/.env.local", Side: "new", StartLine: 1, Code: "API_KEY=abc123", Body: "Remove this"},
+	}}
+	if got := Feedback(r); strings.Contains(got, "abc123") || !strings.Contains(got, "API_KEY=(hidden)") {
+		t.Errorf("feedback:\n%s", got)
+	}
+}

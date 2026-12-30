@@ -1,6 +1,6 @@
 # 🤖 Agents
 
-Dogumentor works with any coding agent. Agents write findings, plans and summaries to the docs folder, search earlier docs before new work, send plans and code to you for review, and publish only after you approve.
+Veteer works with any coding agent. Agents write findings, plans and summaries to the docs folder, search earlier docs before new work, send plans and code to you for review, and publish only after you approve.
 
 Connecting an agent sets up three things:
 
@@ -11,14 +11,14 @@ Connecting an agent sets up three things:
 | **Hooks**, where the agent has them | Plans open in the app by themselves, and reviews you send arrive in the agent by themselves |
 
 ```sh
-dgm connect                # which agents are on this Mac, and how far each is connected
-dgm connect cursor         # shows every change, asks once, backs up files it edits
-dgm disconnect cursor      # removes them again
+vtr connect                # which agents are on this Mac, and how far each is connected
+vtr connect cursor         # shows every change, asks once, backs up files it edits
+vtr disconnect cursor      # removes them again
 ```
 
 The desktop app's **Setup** page (and its first-run setup) does the same with a **Connect** button per agent.
 
-Then just talk to your agent: "write up these findings", "push that doc to Notion under the team page", "let me review the plan in Dogumentor".
+Then just talk to your agent: "write up these findings", "push that doc to Notion under the team page", "let me review the plan in Veteer".
 
 ## What each agent gets
 
@@ -26,7 +26,7 @@ Every agent with MCP can send plans, docs and code to the app, find docs and wri
 
 | Agent | Instructions | Tools | Plans open in the app by themselves | Reviews arrive by themselves |
 |---|---|---|---|---|
-| Claude Code | `~/.claude/skills` (a link to the shared copy) | ✓ | ✓ per session, after `dgm review plans app` | ✓ with your next message |
+| Claude Code | `~/.claude/skills` (a link to the shared copy) | ✓ | ✓ per session, after `vtr review plans app` | ✓ with your next message |
 | Codex | shared | ✓ | – | ✓ right away when the session is open, else with your next message (trust the new hooks once, see below) |
 | Cursor | shared | ✓ | – | when a new session starts |
 | Gemini CLI | shared | ✓ | ✓ | ✓ with your next message |
@@ -37,58 +37,77 @@ Every agent with MCP can send plans, docs and code to the app, find docs and wri
 | Zed, opencode | shared | config shown to add by hand | – | through tool results |
 | Claude Desktop | upload in its settings | ✓ | – | through tool results |
 
-- **"Shared"** is `~/.agents/skills/dogumentor`, the folder most agents read. Agents with their own folder get a link to it, so one update covers them all.
+- **"Shared"** is `~/.agents/skills/veteer`, the folder most agents read. Agents with their own folder get a link to it, so one update covers them all.
 - **"–" for plans:** the agent sends its plans with `review_plan` because the skill and the MCP server tell it to. That works, but it depends on the agent following instructions, while a hook can't be skipped.
-- **"Through tool results":** every Dogumentor tool result says when reviews are waiting, and the agent picks them up with `pending_reviews`.
-- **Plans in the app or in the agent:** for agents whose hook knows its session, choose per session with `dgm review plans app` (or `editor`). For the others, connecting turns it on for the agent, and `dgm review plans editor --agent <id>` turns it off.
-- **Another tool's plan hook** (for example Plannotator) is left in charge. `dgm connect <agent> --take-plan-hook`, or **Take over plans** in the app, lets Dogumentor handle plans instead.
+- **"Through tool results":** every Veteer tool result says when reviews are waiting, and the agent picks them up with `pending_reviews`.
+- **Plans in the app or in the agent:** for agents whose hook knows its session, choose per session with `vtr review plans app` (or `editor`). For the others, connecting turns it on for the agent, and `vtr review plans editor --agent <id>` turns it off.
+- **Another tool's plan hook** (for example Plannotator) is left in charge. `vtr connect <agent> --take-plan-hook`, or **Take over plans** in the app, lets Veteer handle plans instead.
 
 ## The skill
 
-The [dogumentor skill](https://github.com/jakobluthman95/dogumentor/blob/main/skills/dogumentor/SKILL.md) tells the agent to search earlier docs before starting work, where docs go and how to name them, to start every doc with an agent index, the Notion-ready format, and to **always ask before any write**. It uses the open `SKILL.md` format and reads fine as plain Markdown.
+The [veteer skill](https://github.com/jakobluthman95/veteer/blob/main/skills/veteer/SKILL.md) tells the agent to search earlier docs before starting work, where docs go and how to name them, to start every doc with an agent index, the Notion-ready format, and to **always ask before any write**. It uses the open `SKILL.md` format and reads fine as plain Markdown.
 
 ```sh
-dgm skill install                  # the shared copy, ~/.agents/skills/dogumentor
-dgm skill install --agent vscode   # also an agent that reads its own folder
-dgm skill diff                     # compare the installed skill with this dgm version's
-dgm skill print                    # print it, e.g. to paste into AGENTS.md
+vtr skill install                  # the shared copy, ~/.agents/skills/veteer
+vtr skill install --agent vscode   # also an agent that reads its own folder
+vtr skill diff                     # compare the installed skill with this vtr version's
+vtr skill print                    # print it, e.g. to paste into AGENTS.md
 ```
 
-- The skill is built into dgm, so it always matches your version. `dgm connect` (or the app's **Update** button) updates it after an upgrade.
-- A skill you changed is never overwritten: Dogumentor shows the difference and leaves it, unless you pass `--force`.
+- The skill is built into vtr, so it always matches your version. `vtr connect` (or the app's **Update** button) updates it after an upgrade.
+- A skill you changed is never overwritten: Veteer shows the difference and leaves it, unless you pass `--force`.
 
 ## The MCP server
 
-`dgm mcp` is a local MCP server the agent starts by itself. Its tools:
+`vtr mcp` is a local MCP server the agent starts by itself. Its tools:
 
 | Tool | Does |
 |---|---|
 | `review_doc`, `review_plan`, `review_code`, `wait_for_review` | Open a doc, a plan or the agent's code changes in the app and wait for your decision |
 | `pending_reviews` | Pick up reviews you sent from the app, with any images you attached |
-| `start_review`, `review_progress`, `submit_verdict` | Hand the agent the instructions for an agent PR review you started with **Agent review**, report its steps and phases, and finish it with a verdict in Dogumentor's template |
+| `start_review`, `review_progress`, `submit_verdict` | Hand the agent the instructions for an agent PR review you started with **Agent review**, report its steps and phases, and finish it with a verdict in Veteer's template |
 | `find_docs`, `read_doc`, `check_doc` | Search, read and check docs (read-only); `find_docs` also finds whiteboards |
 | `open_in_app` | Show a doc or a whiteboard in the app, for when the agent has something for you to look at |
-| `new_doc`, `update_doc` | Start a doc from its template, and update docs created through Dogumentor |
+| `new_doc`, `update_doc` | Start a doc from its template, and update docs created through Veteer |
 | `new_board`, `read_board`, `update_board`, `export_board` | Make, look at, change and export whiteboards; each returns a picture of the board so the agent can check its drawing |
+| `browser_open`, `browser_look`, `browser_act` | Open a page in the app's browser, read it, and click, type and scroll in it |
 
 - **Writing docs through the tools** means the agent doesn't need access to the docs folder.
-- `update_doc` and `update_board` refuse docs and boards that weren't created through Dogumentor, since they may be someone else's. `dgm docs own <file>` lets agents update one of yours.
+- `update_doc` and `update_board` refuse docs and boards that weren't created through Veteer, since they may be someone else's. `vtr docs own <file>` lets agents update one of yours.
 - It never writes to Notion or gists.
 
-`dgm mcp install --client <agent>` sets up only the tools, and `dgm mcp config` prints the config to add by hand.
+`vtr mcp install --client <agent>` sets up only the tools, and `vtr mcp config` prints the config to add by hand.
 
-Agents without MCP can do the same from a shell: `dgm review <doc>`, `dgm review plan <file>`, `dgm review code`, `dgm review inbox`, `dgm board …`, `dgm new` and `dgm find`.
+Agents without MCP can do the same from a shell: `vtr review <doc>`, `vtr review plan <file>`, `vtr review code`, `vtr review inbox`, `vtr board …`, `vtr browser …`, `vtr new` and `vtr find`.
+
+### The browser
+
+Agents can use the app's **Browser** (⌘7), for example to try a change in a project's dev server. Ask for it by name, such as "check the cart in Veteer's browser".
+
+- **What the agent gets:** the page as text, with a number for each part it can click or type in, the errors in the console, and a picture. Passwords in fields stay hidden.
+- **Watch:** the app says when an agent starts, and **Watch** takes you there. A ring shows where it clicks. You share one page, so you can click and type in it too.
+- **Stop** keeps all agents out of the browser until you choose **Let agents use it**.
+- **Other sites:** agents can open addresses on this computer (`localhost` and the like). For any other site the app asks you first. **Allow** covers that site until you quit the app. Links and redirects to sites you haven't allowed are blocked while an agent uses the page.
+- **No server there?** When nothing answers at an address, the agent hears which servers do run. It starts a dev server in its own shell, or you [start one in the app](app.md#browser).
+- The browser needs Chrome, Edge, Brave or Chromium on your computer. It has its own profile, apart from the one you browse with.
 
 ### Reviews that arrive right away
 
 A review you send to a running **Claude Code** or **Codex** session arrives at once, even when the session is idle, and the agent starts on it. **Send to** says "right away" for those sessions. The same goes for agent reviews, requests to write a preview setup file and **Ask an agent to fix…**.
 
-- **Claude Code** (v2.1.224 or later) takes messages in the session's inbox. It tells Dogumentor about the inbox through the session hook, so connect it again (`dgm connect claude-code`, or **Update** under **Setup**) after updating Dogumentor. A session that runs without permission prompts holds messages for your approval. To let Dogumentor's reviews in without asking, add `"crossSessionInbound": "accept"` to `~/.claude/settings.json`.
-- **Codex** gets messages through its own `codex queue` command, which needs no hooks. Dogumentor uses the `codex` on your `PATH` or the one inside the ChatGPT app. Tested with sessions in the ChatGPT app (Codex 0.178.0). If your version doesn't have the command, reviews wait as described below.
-- A closed session gets the review with your next message there. For Codex that takes the hooks, and Codex only runs hooks you trust: after connecting it, open **Settings → Hooks** in the ChatGPT app, or run `/hooks` in Codex in a terminal, and trust Dogumentor's. **Setup** reminds you until it's done.
-- Other agents that wake up when a background command finishes can keep `dgm review watch` running: it exits when a review arrives, which wakes the agent.
+- **Claude Code** (v2.1.224 or later) takes messages in the session's inbox. It tells Veteer about the inbox through the session hook, so connect it again (`vtr connect claude-code`, or **Update** under **Setup**) after updating Veteer. A session that runs without permission prompts holds messages for your approval. To let Veteer's reviews in without asking, add `"crossSessionInbound": "accept"` to `~/.claude/settings.json`.
+- **Codex** gets messages through its own `codex queue` command, which needs no hooks. Veteer uses the `codex` on your `PATH` or the one inside the ChatGPT app. Tested with sessions in the ChatGPT app (Codex 0.178.0). If your version doesn't have the command, reviews wait as described below.
+- A closed session gets the review with your next message there. For Codex that takes the hooks, and Codex only runs hooks you trust: after connecting it, open **Settings → Hooks** in the ChatGPT app, or run `/hooks` in Codex in a terminal, and trust Veteer's. **Setup** reminds you until it's done.
+- Other agents that wake up when a background command finishes can keep `vtr review watch` running: it exits when a review arrives, which wakes the agent.
 
-If Codex imported its hooks from another agent, **Setup** shows that Codex needs an update. **Update** (or `dgm connect codex`) replaces Dogumentor's copied hooks with the right ones and leaves other tools' hooks alone.
+If Codex imported its hooks from another agent, **Setup** shows that Codex needs an update. **Update** (or `vtr connect codex`) replaces Veteer's copied hooks with the right ones and leaves other tools' hooks alone.
+
+### Following an agent in the terminal
+
+**Follow**, in **Changes** beside the app's terminal, shows the file an agent is at (see [The desktop app](app.md#terminal)). How much it can show depends on the agent:
+
+- **Claude Code** and **OMP** tell Veteer what they read, edit, run and search for, when you start them from **+** in the sidebar. Veteer adds hooks for that one launch, so your own settings stay as they are. Restart an agent that was already running when you updated Veteer. Steps taken by subagents aren't shown one by one, as several can run at once.
+- **Other agents** don't tell their steps. Veteer opens the project file that changed last while they work.
 
 ### Orca
 
@@ -102,25 +121,25 @@ The skill tells the agent to ask before every write, but that's an instruction, 
 |---|---|
 | Write and update docs it created | Your normal doc rules |
 | Run read-only commands (`status`, `diff`, `schema`, `info`, `find`, `check`, `doctor`…) | None |
-| Create pages, or update pages and gists Dogumentor created | **Required** |
-| Touch anything Dogumentor didn't create, call `ntn` / `gh gist` directly, or edit `.notion.json` / `.share.json` | Never |
+| Create pages, or update pages and gists Veteer created | **Required** |
+| Touch anything Veteer didn't create, call `ntn` / `gh gist` directly, or edit `.notion.json` / `.share.json` | Never |
 
-**Ask before these commands:** `dgm … --yes`, `dgm notion push`, `dgm share rm`, `ntn` and `gh gist`. How depends on the agent:
+**Ask before these commands:** `vtr … --yes`, `vtr notion push`, `vtr share rm`, `ntn` and `gh gist`. How depends on the agent:
 
 | Agent | Where |
 |---|---|
-| Claude Code | `~/.claude/settings.json`: `"permissions": { "ask": ["Bash(dgm *--yes*)", "Bash(dgm notion push *)", "Bash(dgm share rm *)", "Bash(ntn *)", "Bash(gh gist *)"] }` |
+| Claude Code | `~/.claude/settings.json`: `"permissions": { "ask": ["Bash(vtr *--yes*)", "Bash(vtr notion push *)", "Bash(vtr share rm *)", "Bash(ntn *)", "Bash(gh gist *)"] }` |
 | Codex | its approval policy (`approval_policy` in `~/.codex/config.toml`) |
 | Cursor | its command allowlist; leave these commands off it |
 | Others | their "ask before running commands" setting |
 
-Rules like these match how a command is written, so `./dgm …` or `cd x && dgm …` can slip past them. The [Dogumentor guard](https://github.com/jakobluthman95/dogumentor/blob/main/contrib/hooks/dogumentor-guard.sh) catches those too (needs `jq`). It answers in Claude Code's format by default and in Cursor's with the argument `cursor`:
+Rules like these match how a command is written, so `./vtr …` or `cd x && vtr …` can slip past them. The [Veteer guard](https://github.com/jakobluthman95/veteer/blob/main/contrib/hooks/veteer-guard.sh) catches those too (needs `jq`). It answers in Claude Code's format by default and in Cursor's with the argument `cursor`:
 
 ```sh
-mkdir -p ~/.config/dogumentor/hooks && curl -fsSL https://raw.githubusercontent.com/jakobluthman95/dogumentor/main/contrib/hooks/dogumentor-guard.sh -o ~/.config/dogumentor/hooks/dogumentor-guard.sh && chmod +x ~/.config/dogumentor/hooks/dogumentor-guard.sh
+mkdir -p ~/.config/veteer/hooks && curl -fsSL https://raw.githubusercontent.com/jakobluthman95/veteer/main/contrib/hooks/veteer-guard.sh -o ~/.config/veteer/hooks/veteer-guard.sh && chmod +x ~/.config/veteer/hooks/veteer-guard.sh
 ```
 
 | Agent | Register it as |
 |---|---|
-| Claude Code | `~/.claude/settings.json`: `{ "hooks": { "PreToolUse": [{ "matcher": "Bash", "hooks": [{ "type": "command", "command": "~/.config/dogumentor/hooks/dogumentor-guard.sh" }] }] } }` |
-| Cursor | `~/.cursor/hooks.json`: `{ "version": 1, "hooks": { "beforeShellExecution": [{ "command": "~/.config/dogumentor/hooks/dogumentor-guard.sh cursor" }] } }` |
+| Claude Code | `~/.claude/settings.json`: `{ "hooks": { "PreToolUse": [{ "matcher": "Bash", "hooks": [{ "type": "command", "command": "~/.config/veteer/hooks/veteer-guard.sh" }] }] } }` |
+| Cursor | `~/.cursor/hooks.json`: `{ "version": 1, "hooks": { "beforeShellExecution": [{ "command": "~/.config/veteer/hooks/veteer-guard.sh cursor" }] } }` |

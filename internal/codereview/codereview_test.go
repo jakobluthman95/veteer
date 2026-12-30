@@ -129,7 +129,7 @@ func TestDetectBaseOrder(t *testing.T) {
 	if got := DetectBase(dir, "feature", nil, rules); got.Ref != "main" || got.Reason != "remembered for this branch" {
 		t.Errorf("remembered base should beat rules: %+v", got)
 	}
-	run(t, dir, "config", "--unset", "branch.feature.dogumentorBase")
+	run(t, dir, "config", "--unset", "branch.feature.veteerBase")
 	got := DetectBase(dir, "feature", nil, []Rule{{Pattern: "*nomatch*", Base: "staging"}})
 	if got.Ref != DefaultBranch(dir) {
 		t.Errorf("a tie between main and staging should go to the default branch: %+v", got)

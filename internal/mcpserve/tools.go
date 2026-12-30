@@ -12,10 +12,10 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/jakobluthman95/dogumentor/internal/board"
-	"github.com/jakobluthman95/dogumentor/internal/docs"
-	"github.com/jakobluthman95/dogumentor/internal/review"
-	"github.com/jakobluthman95/dogumentor/internal/search"
+	"github.com/jakobluthman95/veteer/internal/board"
+	"github.com/jakobluthman95/veteer/internal/docs"
+	"github.com/jakobluthman95/veteer/internal/review"
+	"github.com/jakobluthman95/veteer/internal/search"
 )
 
 const maxDocBytes = 512 << 10
@@ -84,7 +84,7 @@ type ReadOut struct {
 	Title    string `json:"title"`
 	Content  string `json:"content" jsonschema:"the whole file, agent index (frontmatter) included"`
 	Hash     string `json:"hash" jsonschema:"pass to update_doc as base_hash"`
-	Editable bool   `json:"editable" jsonschema:"whether update_doc accepts this doc (created through Dogumentor)"`
+	Editable bool   `json:"editable" jsonschema:"whether update_doc accepts this doc (created through Veteer)"`
 	Note     string `json:"note,omitempty"`
 }
 
@@ -93,12 +93,12 @@ type Empty struct{}
 func (s *Server) register(srv *mcp.Server) {
 	mcp.AddTool(srv, &mcp.Tool{
 		Name: "review_doc",
-		Description: "Open a doc in the Dogumentor desktop app for the user to review. Returns a review ID at once; " +
+		Description: "Open a doc in the Veteer desktop app for the user to review. Returns a review ID at once; " +
 			"call wait_for_review to get the decision and comments.",
 	}, learn(s, s.reviewDoc))
 	mcp.AddTool(srv, &mcp.Tool{
 		Name: "review_plan",
-		Description: "Show a plan in the Dogumentor desktop app for the user to approve or comment on, before you start " +
+		Description: "Show a plan in the Veteer desktop app for the user to approve or comment on, before you start " +
 			"the work. Returns a review ID at once; call wait_for_review to get the decision.",
 	}, learn(s, s.reviewPlan))
 	mcp.AddTool(srv, &mcp.Tool{
@@ -110,16 +110,16 @@ func (s *Server) register(srv *mcp.Server) {
 		Name: "review_code",
 		Description: "Open your code changes (the working tree compared with the base branch, like a pull request; a folder " +
 			"that isn't a git repo is compared with the snapshot taken when its plan was approved) in the " +
-			"Dogumentor app for the user to review line by line. Returns a review ID at once; call wait_for_review " +
+			"Veteer app for the user to review line by line. Returns a review ID at once; call wait_for_review " +
 			"for the decision and the comments, each with file, lines and the code it refers to.",
 	}, learn(s, s.reviewCode))
 	mcp.AddTool(srv, &mcp.Tool{
 		Name:        "pending_reviews",
-		Description: "Get the reviews the user sent from the Dogumentor desktop app to you (or to any agent), and mark them delivered.",
+		Description: "Get the reviews the user sent from the Veteer desktop app to you (or to any agent), and mark them delivered.",
 	}, learn(s, s.pendingReviews))
 	mcp.AddTool(srv, &mcp.Tool{
 		Name: "find_docs",
-		Description: "Search the user's docs folder, the same as dgm find: ranked results with why they matched, " +
+		Description: "Search the user's docs folder, the same as vtr find: ranked results with why they matched, " +
 			"and each doc's summary, status, PR and caveats. Whiteboards that match, by title, path and the text on " +
 			"them, come under boards (left out when filtering by status or path). Read-only.",
 	}, learn(s, s.findDocs))
@@ -130,12 +130,13 @@ func (s *Server) register(srv *mcp.Server) {
 	}, learn(s, s.readDoc))
 	mcp.AddTool(srv, &mcp.Tool{
 		Name: "open_in_app",
-		Description: "Show a doc or a whiteboard in the Dogumentor desktop app and bring its window to the front, " +
+		Description: "Show a doc or a whiteboard in the Veteer desktop app and bring its window to the front, " +
 			"starting the app if it isn't running. Use it when you've written or changed something the user should " +
 			"look at, or when they ask to see it. Changes nothing.",
 	}, learn(s, s.openInApp))
 	s.registerDocTools(srv)
 	s.registerBoardTools(srv)
+	s.registerBrowserTools(srv)
 	s.registerPRTools(srv)
 }
 
@@ -267,7 +268,7 @@ func (s *Server) start(ctx context.Context, r *review.Review) (*mcp.CallToolResu
 	return nil, StartedOut{
 		ReviewID: got.ID,
 		Status:   "waiting",
-		Note:     joinNotes("The review is open in the Dogumentor app. Call wait_for_review with this review_id.", s.note()),
+		Note:     joinNotes("The review is open in the Veteer app. Call wait_for_review with this review_id.", s.note()),
 	}, nil
 }
 

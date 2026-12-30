@@ -14,10 +14,10 @@ type Op struct {
 
 // Request is what the app is asked to do with a board.
 type Request struct {
-	Kind  string `json:"kind"`
-	Ref   string `json:"ref"`
-	Name  string `json:"name,omitempty"`
-	Ops   []Op   `json:"ops,omitempty"`
+	Kind   string `json:"kind"`
+	Ref    string `json:"ref"`
+	Name   string `json:"name,omitempty"`
+	Ops    []Op   `json:"ops,omitempty"`
 	Image  bool   `json:"image,omitempty"`
 	Format string `json:"format,omitempty"`
 }

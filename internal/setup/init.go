@@ -11,11 +11,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/docs"
-	"github.com/jakobluthman95/dogumentor/internal/ghcli"
-	"github.com/jakobluthman95/dogumentor/internal/notion"
-	"github.com/jakobluthman95/dogumentor/internal/share"
-	"github.com/jakobluthman95/dogumentor/internal/term"
+	"github.com/jakobluthman95/veteer/internal/docs"
+	"github.com/jakobluthman95/veteer/internal/ghcli"
+	"github.com/jakobluthman95/veteer/internal/notion"
+	"github.com/jakobluthman95/veteer/internal/share"
+	"github.com/jakobluthman95/veteer/internal/term"
 	xterm "golang.org/x/term"
 )
 
@@ -23,8 +23,8 @@ var envTemplate string
 
 func SetEnvTemplate(t string) { envTemplate = t }
 
-// initKeys are the settings dgm init asks about, in order.
-var initKeys = []string{"DGM_DIR", "NOTION_API_TOKEN", "GITHUB_TOKEN"}
+// initKeys are the settings vtr init asks about, in order.
+var initKeys = []string{"VTR_DIR", "NOTION_API_TOKEN", "GITHUB_TOKEN"}
 
 func Init(args []string) error {
 	path := ConfigEnvFile()
@@ -36,10 +36,10 @@ func Init(args []string) error {
 			fmt.Println(initUsage)
 			return nil
 		}
-		return fmt.Errorf("unknown argument %q (see dgm init --help)", args[0])
+		return fmt.Errorf("unknown argument %q (see vtr init --help)", args[0])
 	}
 	if !xterm.IsTerminal(int(os.Stdin.Fd())) {
-		return errors.New("dgm init asks questions and needs a terminal; use dgm init --edit, or copy .env.example by hand")
+		return errors.New("vtr init asks questions and needs a terminal; use vtr init --edit, or copy .env.example by hand")
 	}
 
 	current, order, err := parseEnvFile(path)
@@ -59,7 +59,7 @@ func Init(args []string) error {
 		}
 	}
 
-	fmt.Println("Dogumentor works fully without Notion or GitHub. Connecting them is optional and")
+	fmt.Println("Veteer works fully without Notion or GitHub. Connecting them is optional and")
 	fmt.Println("only lets you push or share single docs later. Nothing is uploaded now.")
 	fmt.Println()
 	if exists {
@@ -73,23 +73,23 @@ func Init(args []string) error {
 	}
 
 	// Docs folder
-	def := current["DGM_DIR"]
+	def := current["VTR_DIR"]
 	if def == "" {
 		def = "~/dev/md"
 	}
 	fmt.Printf("Docs folder [%s]: ", def)
 	if dir := readLine(); dir != "" {
-		values["DGM_DIR"] = dir
-	} else if current["DGM_DIR"] != "" {
-		values["DGM_DIR"] = current["DGM_DIR"]
+		values["VTR_DIR"] = dir
+	} else if current["VTR_DIR"] != "" {
+		values["VTR_DIR"] = current["VTR_DIR"]
 	}
-	if fromShell["DGM_DIR"] {
-		fmt.Println(term.DimStyle.Render("  note: DGM_DIR is also set in your shell, which takes priority over the file"))
+	if fromShell["VTR_DIR"] {
+		fmt.Println(term.DimStyle.Render("  note: VTR_DIR is also set in your shell, which takes priority over the file"))
 	}
 
 	askPublishing(values, current, fromShell, publishing{
 		name:     "Notion",
-		question: "Connect Notion, so you can push docs to it later with dgm notion? (optional)",
+		question: "Connect Notion, so you can push docs to it later with vtr notion? (optional)",
 		key:      "NOTION_API_TOKEN",
 		intro:    "Notion: paste an integration token (https://www.notion.so/profile/integrations)",
 		cli:      "ntn",
@@ -97,7 +97,7 @@ func Init(args []string) error {
 	})
 	askPublishing(values, current, fromShell, publishing{
 		name:     "GitHub",
-		question: "Connect GitHub, so you can share docs by secret link later with dgm share? (optional)",
+		question: "Connect GitHub, so you can share docs by secret link later with vtr share? (optional)",
 		key:      "GITHUB_TOKEN",
 		intro:    "GitHub: paste a token with gist read/write access (https://github.com/settings/personal-access-tokens)",
 		cli:      "gh",
@@ -117,23 +117,23 @@ func Init(args []string) error {
 		return err
 	}
 	fmt.Printf("Wrote %s (only readable by you).\n", term.Tildify(path))
-	if dir, err := docs.ExpandPath(values["DGM_DIR"]); err == nil && values["DGM_DIR"] != "" {
+	if dir, err := docs.ExpandPath(values["VTR_DIR"]); err == nil && values["VTR_DIR"] != "" {
 		_ = EnsureDocsDir(dir)
 	}
 	fmt.Println(term.DimStyle.Render(`
 Next:
-  dgm connect         list your agents; dgm connect <agent> sets one up
-  dgm doctor          check everything`))
+  vtr connect         list your agents; vtr connect <agent> sets one up
+  vtr doctor          check everything`))
 	return nil
 }
 
 const initUsage = `Usage:
-  dgm init          set up ~/.config/dogumentor/.env interactively (docs folder,
+  vtr init          set up ~/.config/veteer/.env interactively (docs folder,
                     Notion token, GitHub token); tokens are checked right away
-  dgm init --edit   open the settings file in $EDITOR (created from the
+  vtr init --edit   open the settings file in $EDITOR (created from the
                     built-in template if it doesn't exist)
 
-Dogumentor works fully without Notion or GitHub. Connecting them is optional: init
+Veteer works fully without Notion or GitHub. Connecting them is optional: init
 asks whether to connect each one, and only then how (a token, or the ntn / gh
 CLI). Connecting uploads nothing; you push or share single docs later, and
 every push or share asks first.
@@ -151,7 +151,7 @@ func askYesNo(question string) bool {
 }
 
 // ghNotice says that some features need the GitHub CLI itself, whatever
-// token dgm share uses, and how gh stands now.
+// token vtr share uses, and how gh stands now.
 func ghNotice() {
 	fmt.Println()
 	fmt.Println("GitHub CLI: " + ghcli.Features + " in the desktop app work only through the gh CLI; a token isn't enough.")
@@ -183,7 +183,7 @@ func askPublishing(values, current map[string]string, fromShell map[string]bool,
 	}
 	if !askYesNo(p.question) {
 		delete(values, p.key)
-		fmt.Println(term.DimStyle.Render("  · " + p.name + " skipped. Run dgm init again any time to set it up."))
+		fmt.Println(term.DimStyle.Render("  · " + p.name + " skipped. Run vtr init again any time to set it up."))
 		return
 	}
 	askToken(values, current, fromShell, p.key, p.intro, "use the "+p.cli+" CLI instead", p.check)
@@ -272,7 +272,7 @@ func sameValues(a, b map[string]string) bool {
 }
 
 // writeEnvFile renders the built-in template with the values filled in.
-// Settings Dogumentor doesn't know are kept at the end. An existing file is backed
+// Settings Veteer doesn't know are kept at the end. An existing file is backed
 // up to <file>.bak first, since its comments are replaced by the template's.
 func writeEnvFile(path string, values map[string]string, order []string, exists bool) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
@@ -311,7 +311,7 @@ func renderEnv(values map[string]string, order []string) string {
 		}
 		return line
 	})
-	out = "# Written by dgm init on " + time.Now().Format("2006-01-02") + ".\n" + out
+	out = "# Written by vtr init on " + time.Now().Format("2006-01-02") + ".\n" + out
 	var extra []string
 	for _, key := range order {
 		if !known[key] {

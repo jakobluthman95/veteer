@@ -14,8 +14,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/gitx"
-	"github.com/jakobluthman95/dogumentor/internal/setup"
+	"github.com/jakobluthman95/veteer/internal/gitx"
+	"github.com/jakobluthman95/veteer/internal/setup"
 )
 
 // JobOpen is how long an agent review accepts progress and a verdict.
@@ -37,7 +37,7 @@ const (
 )
 
 // Job is an agent review the user started in the app: what to review, what
-// Dogumentor's own checks found, the agent's steps as it goes, and its verdict.
+// Veteer's own checks found, the agent's steps as it goes, and its verdict.
 type Job struct {
 	ID        string `json:"id"`
 	Root      string `json:"root"`
@@ -88,6 +88,8 @@ type Job struct {
 	// Checks are the questions for a person, this review's and earlier ones.
 	Checks   []Check   `json:"checks,omitempty"`
 	Approval *Approval `json:"approval,omitempty"`
+	// Unread: the verdict is in, but the user hasn't opened the review yet.
+	Unread bool `json:"unread,omitempty"`
 }
 
 // Instruction is one review instruction file and the paths it applies to
@@ -124,7 +126,7 @@ type Step struct {
 	Note      string    `json:"note,omitempty"`
 }
 
-// Verdict is the agent's conclusion, in the shape of Dogumentor's template:
+// Verdict is the agent's conclusion, in the shape of Veteer's template:
 // a recommendation, what the change does, how risky it is, the findings,
 // and which files it reviewed.
 type Verdict struct {
@@ -208,7 +210,7 @@ type Suggestion struct {
 	After  string `json:"after,omitempty"`
 }
 
-// StaticNote is the agent's call on one of Dogumentor's static findings.
+// StaticNote is the agent's call on one of Veteer's static findings.
 type StaticNote struct {
 	ID      string `json:"id"`
 	Verdict string `json:"verdict"`
@@ -302,6 +304,33 @@ func Jobs(root string) []*Job {
 	return out
 }
 
+// Unread lists the finished reviews the user hasn't opened yet, newest first.
+func Unread() []*Job {
+	var out []*Job
+	for _, j := range Jobs("") {
+		if j.Unread {
+			out = append(out, j)
+		}
+	}
+	return out
+}
+
+// MarkRead records that the user has opened the reviews of root. It reports
+// whether any of them was unread.
+func MarkRead(root string) (bool, error) {
+	read := false
+	for _, j := range Jobs(root) {
+		if !j.Unread {
+			continue
+		}
+		if _, err := UpdateJob(j.ID, func(j *Job) error { j.Unread = false; return nil }); err != nil {
+			return read, err
+		}
+		read = true
+	}
+	return read, nil
+}
+
 // UpdateJob changes an agent review under a file lock, so the agent and
 // the app can both write it.
 func UpdateJob(id string, fn func(*Job) error) (*Job, error) {
@@ -343,7 +372,7 @@ func DeleteJob(id string) error {
 
 // ErrNotRequested is returned for progress or a verdict on a review the
 // user didn't start in the app.
-var ErrNotRequested = errors.New("there's no open agent review with that id: Dogumentor only takes progress and verdicts for reviews the user started with Review with agent in the app")
+var ErrNotRequested = errors.New("there's no open agent review with that id: Veteer only takes progress and verdicts for reviews the user started with Review with agent in the app")
 
 func open(j *Job, now time.Time) error {
 	if (j.Status != Requested && j.Status != Reviewing) || now.Sub(j.Requested) > JobOpen {
@@ -452,7 +481,7 @@ func SubmitVerdict(id, agent string, v Verdict, now time.Time) (*Job, error) {
 		}
 		v.Submitted = now
 		j.Verdict = &v
-		j.Status, j.Finished = Done, now
+		j.Status, j.Finished, j.Unread = Done, now, true
 		j.finish(now)
 		if j.Started.IsZero() {
 			j.Started = now
@@ -675,7 +704,7 @@ func checkVerdict(j *Job, v *Verdict) []string {
 	}
 	for _, n := range v.Static {
 		if !known[n.ID] {
-			bad("static note %s doesn't match any of Dogumentor's findings", n.ID)
+			bad("static note %s doesn't match any of Veteer's findings", n.ID)
 		}
 		if n.Verdict != "confirmed" && n.Verdict != "dismissed" {
 			bad("static note %s: verdict must be confirmed or dismissed", n.ID)

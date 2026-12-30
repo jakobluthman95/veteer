@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type WheelEvent } from "react";
-import { Maximize, Minus, Plus, X } from "lucide-react";
+import { AddIcon, CrossIcon, FitIcon, MinusIcon } from "@/components/icons";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { center, fit, zoomAt, type View } from "@/lib/zoom";
@@ -109,19 +109,19 @@ export function ImageViewer({ image, onClose }: { image: ViewerImage | null; onC
         <div className="flex shrink-0 items-center gap-1 border-t border-white/10 bg-black/60 px-3 py-2 text-sm text-white/80">
           <span className="min-w-0 flex-1 truncate">{image?.alt}</span>
           <Button variant="ghost" size="icon-sm" className="text-white hover:bg-white/10" onClick={() => zoomBy(1 / 1.25)} aria-label="Zoom out">
-            <Minus />
+            <MinusIcon />
           </Button>
           <button type="button" className="w-14 text-center tabular-nums hover:text-white" onClick={actualSize} title="Actual size">
             {Math.round(view.scale * 100)}%
           </button>
           <Button variant="ghost" size="icon-sm" className="text-white hover:bg-white/10" onClick={() => zoomBy(1.25)} aria-label="Zoom in">
-            <Plus />
+            <AddIcon />
           </Button>
           <Button variant="ghost" size="icon-sm" className="text-white hover:bg-white/10" onClick={toFit} aria-label="Fit to window">
-            <Maximize />
+            <FitIcon />
           </Button>
           <Button variant="ghost" size="icon-sm" className="text-white hover:bg-white/10" onClick={onClose} aria-label="Close">
-            <X />
+            <CrossIcon />
           </Button>
         </div>
       </DialogContent>

@@ -1,6 +1,13 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Bot, Loader2, PencilLine, Sparkles, Trash2 } from "lucide-react";
+import {
+  AddIcon,
+  AgentIcon,
+  DeleteIcon,
+  EditInstructionsIcon,
+  LoadingIcon,
+  TemplateIcon,
+} from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
@@ -41,7 +48,7 @@ export function RepoInstructionsSummary({ root, name }: { root: string; name: st
 
   return (
     <div className="flex flex-wrap items-center gap-2 border-t pt-3">
-      <Bot className="text-muted-foreground size-4" />
+      <AgentIcon className="text-muted-foreground size-4" />
       <div className="grid min-w-0 flex-1 gap-0.5">
         <span className="font-medium">Agent review instructions</span>
         <span className="text-muted-foreground text-xs">
@@ -51,11 +58,11 @@ export function RepoInstructionsSummary({ root, name }: { root: string; name: st
               ? "Loading…"
               : info.exists
                 ? `Agents follow your instructions for ${info.repo}${info.edited ? ", edited by hand" : ""}${info.updated ? ` · changed ${relativeTime(info.updated)}` : ""}.`
-                : "None yet. Agents follow the repo's own instruction files together with Dogumentor's review guide."}
+                : "None yet. Agents follow the repo's own instruction files together with Veteer's review guide."}
         </span>
       </div>
       <Button variant="outline" size="sm" disabled={!info} onClick={() => setOpen(true)}>
-        {info?.exists ? <PencilLine /> : <Sparkles />}
+        {info?.exists ? <EditInstructionsIcon /> : <AddIcon />}
         {info?.exists ? "Edit instructions" : "Add instructions"}
       </Button>
       {info && (
@@ -167,7 +174,7 @@ export function RepoInstructionsDialog({
           <DialogTitle>Agent review instructions for {current.repo || name}</DialogTitle>
           <DialogDescription>
             Agents get these first, before the repo&apos;s own instruction files (such as{" "}
-            <code>.github/copilot-instructions.md</code>) and Dogumentor&apos;s review guide, which are used together.
+            <code>.github/copilot-instructions.md</code>) and Veteer&apos;s review guide, which are used together.
             When they disagree with yours, yours win. They apply to every agent review of {current.repo || name}: its project and the pull requests
             you import.
           </DialogDescription>
@@ -180,21 +187,21 @@ export function RepoInstructionsDialog({
 
           <TabsContent value="active" className="flex min-h-0 flex-1 flex-col gap-3">
             {!current.exists && !dirty ? (
-              <div className="text-muted-foreground grid justify-items-start gap-3 rounded-lg border border-dashed p-6 text-sm">
+              <div data-slot="card" className="text-muted-foreground grid justify-items-start gap-3 rounded-lg border border-dashed p-6 text-sm">
                 <p>
                   No instructions for this repo yet, so agents follow only the repo&apos;s own instruction files
-                  together with Dogumentor&apos;s review guide.
+                  together with Veteer&apos;s review guide.
                 </p>
                 <p>
                   Build them from the template, where you answer a few questions, or write them yourself in Markdown.
                 </p>
                 <div className="flex gap-2">
                   <Button size="sm" onClick={() => setTab("form")}>
-                    <Sparkles />
+                    <TemplateIcon />
                     Build from the template
                   </Button>
                   <Button size="sm" variant="outline" onClick={() => setText(`# Review instructions for ${current.repo}\n\n`)}>
-                    <PencilLine />
+                    <EditInstructionsIcon />
                     Write them myself
                   </Button>
                 </div>
@@ -224,14 +231,14 @@ export function RepoInstructionsDialog({
             <div className="grid gap-5 text-sm">
               <div className="text-muted-foreground grid gap-1.5">
                 <p>
-                  Each field fills a gap in Dogumentor&apos;s instructions template. Dogumentor adds a line to each
+                  Each field fills a gap in Veteer&apos;s instructions template. Veteer adds a line to each
                   telling the agent how to use it, such as &quot;a break of these is a critical or high finding&quot;.
                   Leave a field empty to leave it out; the repo&apos;s own files and the review guide cover it then.
                 </p>
                 <p>Write in plain sentences or lists. Short and specific works best.</p>
               </div>
               {current.edited && (
-                <p className="border-warning/40 bg-warning/10 text-warning rounded-md border px-3 py-2 text-xs">
+                <p data-slot="notice" className="border-warning/40 bg-warning/10 text-warning rounded-md border px-3 py-2 text-xs">
                   You edited the active instructions by hand. Building from the template replaces them, edits
                   included. Rules under &quot;Resolved findings&quot; are kept.
                 </p>
@@ -250,7 +257,7 @@ export function RepoInstructionsDialog({
         <DialogFooter className="items-center gap-2 sm:justify-start">
           {current.exists && (
             <Button variant="ghost" size="sm" disabled={!!busy} onClick={() => setConfirmRemove(true)}>
-              <Trash2 />
+              <DeleteIcon />
               Remove
             </Button>
           )}
@@ -263,7 +270,7 @@ export function RepoInstructionsDialog({
                 </Button>
               )}
               <Button size="sm" disabled={!dirty || !text.trim() || !!busy} onClick={save}>
-                {busy === "save" && <Loader2 className="animate-spin" />}
+                {busy === "save" && <LoadingIcon className="animate-spin" />}
                 Save
               </Button>
             </>
@@ -273,7 +280,7 @@ export function RepoInstructionsDialog({
                 {filled} of {fields.length} filled in
               </span>
               <Button size="sm" disabled={filled === 0 || !!busy} onClick={build}>
-                {busy === "build" ? <Loader2 className="animate-spin" /> : <Sparkles />}
+                {busy === "build" ? <LoadingIcon className="animate-spin" /> : <TemplateIcon />}
                 {current.exists ? "Rebuild instructions" : "Build instructions"}
               </Button>
             </>
@@ -285,7 +292,7 @@ export function RepoInstructionsDialog({
           <AlertDialogHeader>
             <AlertDialogTitle>Remove your instructions for {current.repo}?</AlertDialogTitle>
             <AlertDialogDescription>
-              Agents then follow only the repo&apos;s own instruction files together with Dogumentor&apos;s review guide. Reviews
+              Agents then follow only the repo&apos;s own instruction files together with Veteer&apos;s review guide. Reviews
               that already started keep their copy.
             </AlertDialogDescription>
           </AlertDialogHeader>

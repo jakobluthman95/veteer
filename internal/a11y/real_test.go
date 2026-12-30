@@ -9,9 +9,9 @@ import (
 )
 
 func TestOnRealBranch(t *testing.T) {
-	root := os.Getenv("DGM_A11Y_REPO")
+	root := os.Getenv("VTR_A11Y_REPO")
 	if root == "" {
-		t.Skip("set DGM_A11Y_REPO")
+		t.Skip("set VTR_A11Y_REPO")
 	}
 	mb, _ := exec.Command("git", "-C", root, "merge-base", "main", "HEAD").Output()
 	base := strings.TrimSpace(string(mb))
@@ -29,9 +29,9 @@ func TestOnRealBranch(t *testing.T) {
 }
 
 func TestSweep(t *testing.T) {
-	dir := os.Getenv("DGM_A11Y_SWEEP")
+	dir := os.Getenv("VTR_A11Y_SWEEP")
 	if dir == "" {
-		t.Skip("set DGM_A11Y_SWEEP")
+		t.Skip("set VTR_A11Y_SWEEP")
 	}
 	counts := map[string]int{}
 	files := 0

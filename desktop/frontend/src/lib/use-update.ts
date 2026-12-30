@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Events } from "@wailsio/runtime";
 import { toast } from "sonner";
+import { confirmStop } from "@/components/terminal-guard";
 import { errorMessage, UpdateService, type UpdateState } from "@/lib/api";
 
 export function useUpdate() {
@@ -24,6 +25,7 @@ export function useUpdate() {
   }, []);
 
   const install = useCallback(async () => {
+    if (!(await confirmStop("Update and restart Veteer?", "Update"))) return;
     try {
       const note = await UpdateService.Install();
       toast.success(note);

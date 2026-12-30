@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/docs"
-	"github.com/jakobluthman95/dogumentor/internal/history"
-	"github.com/jakobluthman95/dogumentor/internal/term"
+	"github.com/jakobluthman95/veteer/internal/docs"
+	"github.com/jakobluthman95/veteer/internal/history"
+	"github.com/jakobluthman95/veteer/internal/term"
 )
 
 // A push is split into PlanPush, which runs every check and works out what
@@ -123,7 +123,7 @@ func PlanPush(dir, arg string, opts PushOptions) (*PushPlan, error) {
 			return nil, fmt.Errorf("%s is already in Notion (%s); --parent, --private and --database only apply to new pages", rel, e.URL)
 		}
 		if len(opts.Props) > 0 && e.DataSourceID == "" {
-			return nil, fmt.Errorf("%s is not a database entry; --prop only applies to pages Dogumentor created in a database", rel)
+			return nil, fmt.Errorf("%s is not a database entry; --prop only applies to pages Veteer created in a database", rel)
 		}
 		p.entry, p.URL = e, e.URL
 		p.parentID, p.dataSourceID = e.ParentID, e.DataSourceID
@@ -395,7 +395,7 @@ func printPushResult(res *PushResult) {
 	}
 	printNotionWarnings(res.Warnings)
 	for _, problem := range res.Problems {
-		fmt.Fprintln(os.Stderr, "dgm:", problem)
+		fmt.Fprintln(os.Stderr, "vtr:", problem)
 	}
 }
 
