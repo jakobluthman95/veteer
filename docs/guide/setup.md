@@ -80,3 +80,14 @@ vtr connect <agent>
 ```
 
 It updates the skill and hooks it installed earlier. A skill you changed is left as it is and shown as a difference. Your settings and your docs are never touched by an update.
+
+### From Dogumentor
+
+Veteer was called Dogumentor, and its command was `dgm`. The first time Veteer starts, it takes over your setup:
+
+- **Settings** move from `~/.config/dogumentor` to `~/.config/veteer`. A link stays behind, so older sessions keep working.
+- **History and reviews** move from `.dogumentor` to `.veteer` in your docs folder.
+- **`DGM_` settings** still work under their old names. `vtr doctor` lists the ones to rename.
+- **`dgm`** starts `vtr` once Veteer has installed its command.
+
+Quit Dogumentor first. Then run `vtr connect <agent>` for each agent, which replaces the old tools and hooks, and start new agent sessions. Codex asks you to approve the hooks again. If you changed the `dogumentor` skill, move your changes to the `veteer` skill and delete the old folder.
