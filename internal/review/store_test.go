@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/agents"
+	"github.com/jakobluthman95/veteer/internal/agents"
 )
 
 func storeAgent(t *testing.T) agents.Agent {

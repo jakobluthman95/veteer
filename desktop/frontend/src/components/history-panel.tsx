@@ -27,7 +27,7 @@ type Props = {
 };
 
 const whyFew =
-  "History starts when Dogumentor first opens a doc. A version is saved each time the file changes while the app is running; changes made while it's closed become one version.";
+  "History starts when Veteer first opens a doc. A version is saved each time the file changes while the app is running; changes made while it's closed become one version.";
 
 export function HistoryPanel({ versions, selected, onSelect, bare = false }: Props) {
   return (

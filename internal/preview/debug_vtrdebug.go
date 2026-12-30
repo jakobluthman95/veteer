@@ -1,4 +1,4 @@
-//go:build dgmdebug
+//go:build vtrdebug
 
 package preview
 

@@ -56,7 +56,7 @@ export function SetupView({ onChecks }: { onChecks?: (checks: Check[]) => void }
             </Button>
           </div>
           <p className="text-muted-foreground text-sm">
-            The same checks as <code>dgm doctor</code>. Only the docs folder is required; Notion and GitHub are only needed
+            The same checks as <code>vtr doctor</code>. Only the docs folder is required; Notion and GitHub are only needed
             to publish.
           </p>
           {checksError && <p className="text-destructive text-sm">{checksError}</p>}
@@ -94,9 +94,9 @@ export function SetupView({ onChecks }: { onChecks?: (checks: Check[]) => void }
         <section className="grid gap-3">
           <h2 className="text-lg font-semibold">Agents</h2>
           <p className="text-muted-foreground text-sm">
-            Connecting an agent gives it Dogumentor&apos;s instructions (the skill), its tools (reviews in this app,
+            Connecting an agent gives it Veteer&apos;s instructions (the skill), its tools (reviews in this app,
             finding and writing docs) and, where the agent allows it, hooks that open plans here and deliver your
-            reviews. Dogumentor shows every change before writing anything.{" "}
+            reviews. Veteer shows every change before writing anything.{" "}
             <button type="button" className="underline underline-offset-2" onClick={() => openHelp("agents")}>
               Learn more
             </button>

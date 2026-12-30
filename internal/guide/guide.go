@@ -1,5 +1,5 @@
-// Package guide serves Dogumentor's user guides (docs/guide/*.md, embedded in the
-// binary) to dgm help and the desktop app.
+// Package guide serves Veteer's user guides (docs/guide/*.md, embedded in the
+// binary) to vtr help and the desktop app.
 package guide
 
 import (
@@ -12,21 +12,21 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"golang.org/x/term"
 
-	guidefiles "github.com/jakobluthman95/dogumentor/docs/guide"
-	"github.com/jakobluthman95/dogumentor/internal/render"
+	guidefiles "github.com/jakobluthman95/veteer/docs/guide"
+	"github.com/jakobluthman95/veteer/internal/render"
 )
 
 var guideFS fs.FS = guidefiles.FS
 
 // Order is the order topics are listed in, with a one-line description.
 var Order = []struct{ Name, Summary string }{
-	{"setup", "Installing, dgm init, checking and updating"},
+	{"setup", "Installing, vtr init, checking and updating"},
 	{"agents", "Connecting agents, what each gets, the skill, the MCP server and safety"},
-	{"docs", "Viewing, the agent index, dgm find, templates, signals and impact"},
+	{"docs", "Viewing, the agent index, vtr find, templates, signals and impact"},
 	{"notion", "Publishing to Notion, databases, connecting Notion"},
 	{"sharing", "Secret links, connecting GitHub"},
 	{"app", "Reading, publishing and reviewing in the desktop app"},
-	{"configuration", "Settings, and the files Dogumentor keeps in the docs folder"},
+	{"configuration", "Settings, and the files Veteer keeps in the docs folder"},
 	{"troubleshooting", "Common errors and fixes"},
 }
 
@@ -72,20 +72,20 @@ func Get(name string) ([]byte, error) {
 	}
 	b, err := fs.ReadFile(guideFS, name+".md")
 	if err != nil {
-		return nil, fmt.Errorf("no guide %q (dgm help lists them)", name)
+		return nil, fmt.Errorf("no guide %q (vtr help lists them)", name)
 	}
 	return b, nil
 }
 
-// Run is dgm help [topic].
+// Run is vtr help [topic].
 func Run(args []string) error {
 	if len(args) == 0 {
-		fmt.Println("Guides (dgm help <topic>):")
+		fmt.Println("Guides (vtr help <topic>):")
 		fmt.Println()
 		for _, t := range Topics() {
 			fmt.Printf("  %-16s %s\n", t.Name, t.Summary)
 		}
-		fmt.Println("\ndgm --help lists every command. The desktop app shows the same guides under Help.")
+		fmt.Println("\nvtr --help lists every command. The desktop app shows the same guides under Help.")
 		return nil
 	}
 	b, err := Get(args[0])
@@ -114,8 +114,8 @@ func Run(args []string) error {
 
 var guideLink = regexp.MustCompile(`\[([^\]]+)\]\(([a-z-]+)\.md(#[^)]*)?\)`)
 
-// linksAsTopics turns links between guides into "dgm help <topic>" hints,
+// linksAsTopics turns links between guides into "vtr help <topic>" hints,
 // since relative links mean nothing in a terminal.
 func linksAsTopics(md string) string {
-	return guideLink.ReplaceAllString(md, "$1 (`dgm help $2`)")
+	return guideLink.ReplaceAllString(md, "$1 (`vtr help $2`)")
 }

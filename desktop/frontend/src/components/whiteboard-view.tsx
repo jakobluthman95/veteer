@@ -334,7 +334,7 @@ export default function WhiteboardView({ boardRef, docs, folders, onRefChange, o
           </DropdownMenu>
         </div>
       </div>
-      <div className="dgm-board relative min-h-0 flex-1">
+      <div className="vtr-board relative min-h-0 flex-1">
         {initial ? (
           <Canvas
             initial={initial}

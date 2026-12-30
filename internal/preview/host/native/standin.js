@@ -43,7 +43,7 @@ function standIn(pkg, path, last, resolved) {
       if (own.has(k)) return own.get(k);
       if (k === "prototype") return target.prototype;
       if (k === "__esModule") return true;
-      if (k === "__dgmStandIn") return pkg;
+      if (k === "__vtrStandIn") return pkg;
       if (k === "default") return standIn(pkg, path, last, resolved);
       if (k === "displayName" || k === "name") return label;
       if (k === "length") return 0;

@@ -13,7 +13,7 @@ import (
 )
 
 // Native is the kind of a React Native app. Its components are drawn as
-// web elements by react-native-web, with tools Dogumentor keeps itself.
+// web elements by react-native-web, with tools Veteer keeps itself.
 const Native = "native"
 
 var nativeMarks = []string{"metro.config.js", "metro.config.cjs", "metro.config.ts", "app.config.js", "app.config.ts", "react-native.config.js", "eas.json"}
@@ -232,7 +232,7 @@ func NativeKit(root string, app App, file string) *Kit {
 	}
 	k.count = len(wanted) + len(tools)
 	k.manifest, _ = json.MarshalIndent(map[string]any{
-		"name": "dogumentor-preview-kit", "private": true,
+		"name": "veteer-preview-kit", "private": true,
 		"dependencies":         tools,
 		"optionalDependencies": wanted,
 		"overrides":            map[string]string{"react": "$react", "react-dom": "$react-dom"},

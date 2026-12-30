@@ -1,4 +1,4 @@
-//go:build dgmdebug
+//go:build vtrdebug
 
 package main
 
@@ -11,20 +11,20 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/codereview"
-	"github.com/jakobluthman95/dogumentor/internal/jira"
+	"github.com/jakobluthman95/veteer/internal/codereview"
+	"github.com/jakobluthman95/veteer/internal/jira"
 )
 
-// DGM_SAMPLE_TICKETS names a JSON file with a list of issues to show instead
+// VTR_SAMPLE_TICKETS names a JSON file with a list of issues to show instead
 // of Jira's, to work on the Tickets page without a login. Changes stay in
-// memory. DGM_SAMPLE_PULLS names one with pull requests by branch.
+// memory. VTR_SAMPLE_PULLS names one with pull requests by branch.
 func init() {
 	sampleTickets = func() ticketSource {
-		file := os.Getenv("DGM_SAMPLE_TICKETS")
+		file := os.Getenv("VTR_SAMPLE_TICKETS")
 		if file == "" {
 			return nil
 		}
-		if pulls := os.Getenv("DGM_SAMPLE_PULLS"); pulls != "" {
+		if pulls := os.Getenv("VTR_SAMPLE_PULLS"); pulls != "" {
 			findPulls = func(_, _ string, queries []codereview.PullQuery) (map[codereview.PullQuery]codereview.Pull, error) {
 				byBranch, out := map[string]codereview.Pull{}, map[codereview.PullQuery]codereview.Pull{}
 				b, err := os.ReadFile(pulls)

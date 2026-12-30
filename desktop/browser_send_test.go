@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jakobluthman95/dogumentor/internal/browser"
-	"github.com/jakobluthman95/dogumentor/internal/review"
+	"github.com/jakobluthman95/veteer/internal/browser"
+	"github.com/jakobluthman95/veteer/internal/review"
 )
 
 func TestSendPageComments(t *testing.T) {

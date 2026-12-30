@@ -11,7 +11,7 @@ func TestCompare(t *testing.T) {
 		{"0.7.0", "v0.7.0+dirty", 0},
 		{"v0.10.0", "v0.9.9", 1},
 		{"dev", "0.1.0", -1},
-		{"dgm v0.6.0-dirty", "0.6.0", 0},
+		{"vtr v0.6.0-dirty", "0.6.0", 0},
 	}
 	for _, c := range cases {
 		if got := Compare(c.a, c.b); got != c.want {

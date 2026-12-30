@@ -14,7 +14,7 @@ import (
 )
 
 func TestChecksumFor(t *testing.T) {
-	txt := "aaa  dogumentor_0.7.1_darwin_arm64.tar.gz\nABC123  Dogumentor-macos.zip\n"
+	txt := "aaa  veteer_0.7.1_darwin_arm64.tar.gz\nABC123  Veteer-macos.zip\n"
 	if got := checksumFor(strings.NewReader(txt), appZip); got != "abc123" {
 		t.Fatalf("got %q", got)
 	}
@@ -24,11 +24,11 @@ func TestChecksumFor(t *testing.T) {
 }
 
 func TestAppBundleOf(t *testing.T) {
-	got, err := appBundleOf("/Users/x/Applications/Dogumentor.app/Contents/MacOS/Dogumentor")
-	if err != nil || got != "/Users/x/Applications/Dogumentor.app" {
+	got, err := appBundleOf("/Users/x/Applications/Veteer.app/Contents/MacOS/Veteer")
+	if err != nil || got != "/Users/x/Applications/Veteer.app" {
 		t.Fatalf("got %q, %v", got, err)
 	}
-	if _, err := appBundleOf("/Users/x/dev/dogumentor/desktop/bin/desktop"); err == nil {
+	if _, err := appBundleOf("/Users/x/dev/veteer/desktop/bin/desktop"); err == nil {
 		t.Fatal("a bare binary should not count as an app")
 	}
 }
@@ -46,10 +46,10 @@ func TestCheckFindsNewerRelease(t *testing.T) {
 			}
 			w.Header().Set("ETag", `"v1"`)
 			fmt.Fprintf(w, `{"tag_name":"v0.7.1","html_url":"https://example/rel","assets":[
-				{"name":"Dogumentor-macos.zip","browser_download_url":"%[1]s/zip"},
+				{"name":"Veteer-macos.zip","browser_download_url":"%[1]s/zip"},
 				{"name":"checksums.txt","browser_download_url":"%[1]s/sums"}]}`, srv.URL)
 		case "/sums":
-			fmt.Fprint(w, "deadbeef  Dogumentor-macos.zip\n")
+			fmt.Fprint(w, "deadbeef  Veteer-macos.zip\n")
 		}
 	}))
 	defer srv.Close()
@@ -77,11 +77,11 @@ func TestCheckFindsNewerRelease(t *testing.T) {
 func TestReplaceApp(t *testing.T) {
 	root := t.TempDir()
 	mk := func(dir, marker string) {
-		bin := filepath.Join(dir, "Dogumentor.app", "Contents", "Resources", "bin")
+		bin := filepath.Join(dir, "Veteer.app", "Contents", "Resources", "bin")
 		if err := os.MkdirAll(bin, 0o755); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(filepath.Join(bin, "dgm"), []byte(marker), 0o755); err != nil {
+		if err := os.WriteFile(filepath.Join(bin, "vtr"), []byte(marker), 0o755); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -90,7 +90,7 @@ func TestReplaceApp(t *testing.T) {
 	build := filepath.Join(root, "build")
 	mk(build, "new")
 	zip := filepath.Join(root, appZip)
-	if out, err := exec.Command("ditto", "-c", "-k", "--keepParent", filepath.Join(build, "Dogumentor.app"), zip).CombinedOutput(); err != nil {
+	if out, err := exec.Command("ditto", "-c", "-k", "--keepParent", filepath.Join(build, "Veteer.app"), zip).CombinedOutput(); err != nil {
 		t.Fatalf("%v: %s", err, out)
 	}
 	b, _ := os.ReadFile(zip)
@@ -99,13 +99,13 @@ func TestReplaceApp(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write(b) }))
 	defer srv.Close()
 	s := &UpdateService{client: srv.Client()}
-	app := filepath.Join(installed, "Dogumentor.app")
-	dgm := filepath.Join(app, "Contents", "Resources", "bin", "dgm")
+	app := filepath.Join(installed, "Veteer.app")
+	vtr := filepath.Join(app, "Contents", "Resources", "bin", "vtr")
 
 	if _, err := s.replaceApp(app, srv.URL, strings.Repeat("0", 64)); err == nil {
 		t.Fatal("a wrong checksum should be refused")
 	}
-	if got, _ := os.ReadFile(dgm); string(got) != "old" {
+	if got, _ := os.ReadFile(vtr); string(got) != "old" {
 		t.Fatalf("app changed after a refused update: %q", got)
 	}
 
@@ -116,10 +116,10 @@ func TestReplaceApp(t *testing.T) {
 	if s.state.Step != "install" {
 		t.Fatalf("last step %q, want install", s.state.Step)
 	}
-	if got, _ := os.ReadFile(dgm); string(got) != "new" {
+	if got, _ := os.ReadFile(vtr); string(got) != "new" {
 		t.Fatalf("app not replaced: %q", got)
 	}
-	if got, _ := os.ReadFile(filepath.Join(work, "old.app", "Contents", "Resources", "bin", "dgm")); string(got) != "old" {
+	if got, _ := os.ReadFile(filepath.Join(work, "old.app", "Contents", "Resources", "bin", "vtr")); string(got) != "old" {
 		t.Fatalf("old app not kept aside: %q", got)
 	}
 }
@@ -137,7 +137,7 @@ func TestProgressWriter(t *testing.T) {
 }
 
 func TestCheckWhileReleaseIsUploading(t *testing.T) {
-	sums := "aaa  dogumentor_0.7.1_darwin_arm64.tar.gz\n"
+	sums := "aaa  veteer_0.7.1_darwin_arm64.tar.gz\n"
 	var srv *httptest.Server
 	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
@@ -148,7 +148,7 @@ func TestCheckWhileReleaseIsUploading(t *testing.T) {
 			}
 			w.Header().Set("ETag", `"v1"`)
 			fmt.Fprintf(w, `{"tag_name":"v0.7.1","assets":[
-				{"name":"Dogumentor-macos.zip","browser_download_url":"%[1]s/zip"},
+				{"name":"Veteer-macos.zip","browser_download_url":"%[1]s/zip"},
 				{"name":"checksums.txt","browser_download_url":"%[1]s/sums"}]}`, srv.URL)
 		case "/sums":
 			fmt.Fprint(w, sums)
@@ -163,7 +163,7 @@ func TestCheckWhileReleaseIsUploading(t *testing.T) {
 		t.Fatalf("half-uploaded release: %+v, next %v", st, s.nextCheck())
 	}
 
-	sums += "beef  Dogumentor-macos.zip\n"
+	sums += "beef  Veteer-macos.zip\n"
 	st, _ = s.Check()
 	if s.sum != "beef" || strings.Contains(st.Blocked, "still being published") || s.nextCheck() != checkEvery {
 		t.Fatalf("checksum not picked up after a 304: %+v (sum %q)", st, s.sum)

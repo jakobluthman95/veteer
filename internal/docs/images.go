@@ -10,7 +10,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/jakobluthman95/dogumentor/internal/term"
+	"github.com/jakobluthman95/veteer/internal/term"
 )
 
 var imageRef = regexp.MustCompile(`!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)`)

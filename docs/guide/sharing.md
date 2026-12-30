@@ -5,15 +5,15 @@ Turn a doc into a secret link anyone can read, without Notion. Optional: skip th
 ## Sharing
 
 ```sh
-dgm share doc.md         # create a secret gist and print the link
-dgm share doc.md         # after edits: updates the same link
-dgm share status         # shared docs: ✓ shared / ● changed / ✗ missing
-dgm share rm doc.md      # delete the gist; the link stops working
+vtr share doc.md         # create a secret gist and print the link
+vtr share doc.md         # after edits: updates the same link
+vtr share status         # shared docs: ✓ shared / ● changed / ✗ missing
+vtr share rm doc.md      # delete the gist; the link stops working
 ```
 
 - Local images are uploaded into the gist. Your file is never changed.
 - The gist page shows the rendered doc. Viewers don't need a GitHub account.
-- Shares are recorded in `<docs>/.share.json`. Dogumentor only updates or deletes gists listed there.
+- Shares are recorded in `<docs>/.share.json`. Veteer only updates or deletes gists listed there.
 
 In the desktop app, **Share link** does the same and copies the link.
 
@@ -21,13 +21,13 @@ In the desktop app, **Share link** does the same and copies the link.
 
 ## Connecting GitHub
 
-Pick one. Dogumentor uses the token if `GITHUB_TOKEN` is set, otherwise `gh`.
+Pick one. Veteer uses the token if `GITHUB_TOKEN` is set, otherwise `gh`.
 
 **Option A: personal access token.**
 
 1. Go to https://github.com/settings/personal-access-tokens → **Generate new token** (fine-grained).
 2. Under **Account permissions**, set **Gists** to *Read and write*. No repository access is needed.
-3. Put it in `~/.config/dogumentor/.env` as `GITHUB_TOKEN=github_pat_…` (or run `dgm init`). A classic token with only the `gist` scope works too.
+3. Put it in `~/.config/veteer/.env` as `GITHUB_TOKEN=github_pat_…` (or run `vtr init`). A classic token with only the `gist` scope works too.
 
 **Option B: the `gh` CLI.**
 

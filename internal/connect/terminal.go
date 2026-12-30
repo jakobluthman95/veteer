@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/jakobluthman95/dogumentor/internal/agents"
+	"github.com/jakobluthman95/veteer/internal/agents"
 )
 
 // statusEvents are the hooks that tell what a session is doing.
@@ -20,7 +20,7 @@ var stepHooks = map[string]string{
 	"PostToolUse": "Read|Edit|MultiEdit|Write|NotebookEdit",
 }
 
-// TerminalCommand is the command that starts an agent in Dogumentor's
+// TerminalCommand is the command that starts an agent in Veteer's
 // terminal. Where the agent can take hooks for one launch, they report its
 // state; they are written to dir, and the agent's own settings stay as they
 // are.
@@ -52,7 +52,7 @@ func TerminalCommand(a agents.Agent, exe, dir string) (string, error) {
 		name, content = a.ID+".json", b
 	case agents.HookExtension:
 		q, _ := json.Marshal(exe)
-		name, content = a.ID+".ts", []byte(strings.ReplaceAll(ompStatus, "__DGM__", string(q)))
+		name, content = a.ID+".ts", []byte(strings.ReplaceAll(ompStatus, "__VTR__", string(q)))
 	default:
 		return cmd, nil
 	}
@@ -66,10 +66,10 @@ func TerminalCommand(a agents.Agent, exe, dir string) (string, error) {
 	return cmd + " " + a.Terminal.HookFlag + " '" + strings.ReplaceAll(path, "'", `'\''`) + "'", nil
 }
 
-const ompStatus = `// Written by Dogumentor each time it starts OMP in its terminal.
+const ompStatus = `// Written by Veteer each time it starts OMP in its terminal.
 import { spawn } from "node:child_process"
 
-const DGM = __DGM__
+const VTR = __VTR__
 
 export default function (pi: any) {
   let last: Promise<void> = Promise.resolve()
@@ -83,7 +83,7 @@ export default function (pi: any) {
       () =>
         new Promise((done) => {
           try {
-            const child = spawn(DGM, ["review", "hook", "status", "--agent", "omp"], { stdio: ["pipe", "ignore", "ignore"] })
+            const child = spawn(VTR, ["review", "hook", "status", "--agent", "omp"], { stdio: ["pipe", "ignore", "ignore"] })
             child.on("error", () => done())
             child.on("close", () => done())
             child.stdin.on("error", () => {})

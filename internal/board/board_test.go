@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/docs"
+	"github.com/jakobluthman95/veteer/internal/docs"
 )
 
 const sample = `{"type":"excalidraw","version":2,"elements":[
@@ -60,7 +60,7 @@ func TestValidateAndLimit(t *testing.T) {
 }
 
 func TestPaths(t *testing.T) {
-	for _, bad := range []string{"../x.excalidraw", "/abs.excalidraw", ".dogumentor/x.excalidraw", "a/x.md", "draft:../x", "draft:A B"} {
+	for _, bad := range []string{"../x.excalidraw", "/abs.excalidraw", ".veteer/x.excalidraw", "a/x.md", "draft:../x", "draft:A B"} {
 		if _, err := Path("/docs", bad); err == nil {
 			t.Errorf("%q should be refused", bad)
 		}
@@ -144,7 +144,7 @@ func TestEditableAndStaleHash(t *testing.T) {
 	if err := Create(docsDir, "theirs.excalidraw", []byte(sample)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := Update(docsDir, "theirs.excalidraw", docs.HashBytes([]byte(sample)), []Op{{Op: "delete", IDs: []string{"a"}}}, false); err == nil || !strings.Contains(err.Error(), "wasn't made through Dogumentor") {
+	if _, err := Update(docsDir, "theirs.excalidraw", docs.HashBytes([]byte(sample)), []Op{{Op: "delete", IDs: []string{"a"}}}, false); err == nil || !strings.Contains(err.Error(), "wasn't made through Veteer") {
 		t.Errorf("boards we didn't make should be refused, got %v", err)
 	}
 	_ = Create(docsDir, "ours.excalidraw", []byte(sample))

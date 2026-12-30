@@ -29,14 +29,14 @@ func TestStateFromHooks(t *testing.T) {
 func TestStatusHookSaysNothingToTheAgent(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	for _, program := range []string{"Other", "Dogumentor"} {
+	for _, program := range []string{"Other", "Veteer"} {
 		t.Setenv("TERM_PROGRAM", program)
 		var out bytes.Buffer
 		_ = RunHook(dir, "claude-code", HookStatus, strings.NewReader(`{"hook_event_name":"Stop","session_id":"`+program+`","cwd":"/x"}`), &out, time.Now())
 		if out.Len() > 0 {
 			t.Fatalf("wrote %q", out.String())
 		}
-		if _, ok := GetSession(dir, program); ok != (program == "Dogumentor") {
+		if _, ok := GetSession(dir, program); ok != (program == "Veteer") {
 			t.Fatalf("%s: session recorded: %v", program, ok)
 		}
 	}

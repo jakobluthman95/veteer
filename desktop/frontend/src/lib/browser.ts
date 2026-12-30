@@ -9,10 +9,10 @@ export type PageComment = { id: string; url: string; box: Box; area: boolean; el
 export const browserAt = createStore<{ url: string; title: string }>({ url: "", title: "" });
 export const browserError = createStore("");
 export const pageComments = createStore<PageComment[]>([]);
-export const lastAddress = createStore("", "dgm.browserAddress");
+export const lastAddress = createStore("", "vtr.browserAddress");
 /** Who got the last comments, and the project each site's comments went to. */
-export const pageAgent = createStore("", "dgm.pageAgent");
-export const pageRoots = createStore<Record<string, string>>({}, "dgm.pageRoots");
+export const pageAgent = createStore("", "vtr.pageAgent");
+export const pageRoots = createStore<Record<string, string>>({}, "vtr.pageRoots");
 
 export const agentUse = createStore<AgentUse>({ agent: "", stopped: false, asking: "", site: "" });
 
@@ -31,7 +31,7 @@ export function followBrowserAgents(watching: () => boolean, watch: () => void) 
       const answer = (allow: boolean) => () => void BrowserService.AnswerSite(now.site, allow).catch(fail);
       toast(`${now.asking} wants to open ${now.site}`, {
         id: "browser-site",
-        description: "Allowing it lets agents use that site in Dogumentor's browser, with your sign-ins there, until you quit the app.",
+        description: "Allowing it lets agents use that site in Veteer's browser, with your sign-ins there, until you quit the app.",
         duration: Infinity,
         onDismiss: answer(false),
         action: { label: "Allow", onClick: answer(true) },

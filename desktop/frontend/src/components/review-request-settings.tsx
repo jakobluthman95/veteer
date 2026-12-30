@@ -54,7 +54,7 @@ export function ReviewRequestSettings() {
         })),
       });
       setDirty(false);
-      toast.success("Saved. Dogumentor checks for review requests now.");
+      toast.success("Saved. Veteer checks for review requests now.");
     } catch (err) {
       toast.error(errorMessage(err));
     } finally {
@@ -71,7 +71,7 @@ export function ReviewRequestSettings() {
       <div className="grid gap-1">
         <h2 className="text-base font-semibold">Review requests</h2>
         <p className="text-muted-foreground">
-          Dogumentor checks GitHub for pull requests that ask you for a review, only in the repos below and only for
+          Veteer checks GitHub for pull requests that ask you for a review, only in the repos below and only for
           the branches they&apos;re to be merged into. New ones show under Code review and as a desktop notification.
         </p>
       </div>
@@ -187,9 +187,9 @@ function ReviewGuideSettings() {
             They get <b className="text-foreground">your own copy</b> at <code className="break-all">{guide.path}</code>.
           </>
         ) : (
-          "They get the guide that comes with Dogumentor."
+          "They get the guide that comes with Veteer."
         )}{" "}
-        The verdict&apos;s format is checked by Dogumentor, so keep the field names the same when you edit it.
+        The verdict&apos;s format is checked by Veteer, so keep the field names the same when you edit it.
       </p>
       <div className="flex gap-2">
         <Button

@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/jakobluthman95/dogumentor/internal/gitx"
+	"github.com/jakobluthman95/veteer/internal/gitx"
 )
 
 // MaxFileBytes is the largest file the review loads.

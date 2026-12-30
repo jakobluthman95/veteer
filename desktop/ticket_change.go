@@ -5,7 +5,7 @@ import (
 	"errors"
 	"slices"
 
-	"github.com/jakobluthman95/dogumentor/internal/jira"
+	"github.com/jakobluthman95/veteer/internal/jira"
 )
 
 // change makes one change to a ticket and shows the ticket as Jira has it then.

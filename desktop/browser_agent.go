@@ -12,9 +12,9 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
-	"github.com/jakobluthman95/dogumentor/internal/browse"
-	"github.com/jakobluthman95/dogumentor/internal/browser"
-	"github.com/jakobluthman95/dogumentor/internal/devserver"
+	"github.com/jakobluthman95/veteer/internal/browse"
+	"github.com/jakobluthman95/veteer/internal/browser"
+	"github.com/jakobluthman95/veteer/internal/devserver"
 )
 
 const (
@@ -150,7 +150,7 @@ func (s *BrowserService) askSite(ctx context.Context, agent, site string) error 
 		}
 		return fmt.Errorf("the user didn't allow %s; don't ask for it again unless they tell you to", site)
 	case <-time.After(browse.AnswerTime):
-		return fmt.Errorf("%s isn't on this computer, so Dogumentor asked the user to allow it. They haven't answered yet: tell them that the question is in the app, and try again when they've allowed it", site)
+		return fmt.Errorf("%s isn't on this computer, so Veteer asked the user to allow it. They haven't answered yet: tell them that the question is in the app, and try again when they've allowed it", site)
 	case <-ctx.Done():
 		return ctx.Err()
 	}

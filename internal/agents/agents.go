@@ -1,4 +1,4 @@
-// Package agents is the one list of coding agents Dogumentor works with:
+// Package agents is the one list of coding agents Veteer works with:
 // where each keeps skills, MCP servers and hooks, and what it supports. Other
 // packages ask this list instead of naming agents themselves.
 package agents
@@ -15,8 +15,8 @@ import (
 // convention), relative to the home folder.
 const SharedSkills = ".agents/skills"
 
-// SkillName is the folder name of Dogumentor's skill.
-const SkillName = "dogumentor"
+// SkillName is the folder name of Veteer's skill.
+const SkillName = "veteer"
 
 type MCPFormat string
 
@@ -59,7 +59,7 @@ type Agent struct {
 	// SkillManual explains how to add the skill when it can't be a file.
 	SkillManual string
 	MCP         MCP
-	// PlanHook: Dogumentor can open the agent's plans in the app
+	// PlanHook: Veteer can open the agent's plans in the app
 	// automatically. Delivery: how reviews sent from the app reach it.
 	PlanHook        bool
 	Delivery        Delivery
@@ -229,7 +229,7 @@ var list = []Agent{
 		ID: "claude-desktop", Label: "Claude Desktop",
 		ClientNames: []string{"claude-ai"},
 		Apps:        []string{"Claude.app"}, Dirs: []string{"Library/Application Support/Claude"},
-		SkillManual: "Claude Desktop takes skills as a ZIP upload in its settings (Capabilities → Skills). Zip the dogumentor folder from ~/.agents/skills and upload it there.",
+		SkillManual: "Claude Desktop takes skills as a ZIP upload in its settings (Capabilities → Skills). Zip the veteer folder from ~/.agents/skills and upload it there.",
 		MCP: MCP{Format: MCPJSON, Section: "mcpServers",
 			Files: []string{"Library/Application Support/Claude/claude_desktop_config.json"}},
 		Delivery: DeliverNotes,
@@ -374,10 +374,10 @@ func Terminals() []Agent {
 	return out
 }
 
-// SharedSkillDir is where the shared copy of Dogumentor's skill lives.
+// SharedSkillDir is where the shared copy of Veteer's skill lives.
 func SharedSkillDir(home string) string { return filepath.Join(home, SharedSkills, SkillName) }
 
-// SkillPath is where this agent finds Dogumentor's skill, or "" when it
+// SkillPath is where this agent finds Veteer's skill, or "" when it
 // can't read one from a file.
 func (a Agent) SkillPath(home string) string {
 	switch {

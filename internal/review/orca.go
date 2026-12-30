@@ -15,7 +15,7 @@ import (
 
 const orcaAppCLI = "/Applications/Orca.app/Contents/Resources/bin/orca"
 
-// OrcaAgent is an agent running in an Orca terminal, which Dogumentor can message.
+// OrcaAgent is an agent running in an Orca terminal, which Veteer can message.
 type OrcaAgent struct {
 	SessionID string `json:"sessionId"`
 	Agent     string `json:"agent"`
@@ -27,7 +27,7 @@ type OrcaAgent struct {
 
 // OrcaCLI returns the Orca CLI, or "" when Orca isn't installed.
 func OrcaCLI() string {
-	if p := os.Getenv("DGM_ORCA_CLI"); p != "" {
+	if p := os.Getenv("VTR_ORCA_CLI"); p != "" {
 		return p
 	}
 	if _, err := os.Stat(orcaAppCLI); err == nil {
@@ -66,7 +66,7 @@ func orcaJSON(ctx context.Context, args ...string) (json.RawMessage, error) {
 
 // OrcaAgents lists the agents running in Orca terminals. Orca's chat agents
 // can't be messaged from outside, so they are left out; they pick reviews
-// up through pending_reviews or dgm review inbox.
+// up through pending_reviews or vtr review inbox.
 func OrcaAgents(ctx context.Context) ([]OrcaAgent, error) {
 	res, err := orcaJSON(ctx, "agent", "list")
 	if err != nil {
@@ -149,12 +149,12 @@ func OrcaDeliver(ctx context.Context, handle string, r *Review) error {
 		return fmt.Errorf("invalid Orca terminal handle %q", handle)
 	}
 	if r.Kind == Finding {
-		return OrcaSend(ctx, handle, fmt.Sprintf("Please fix a code review finding I sent from Dogumentor. Run `dgm review show %s` "+
-			"(or call the Dogumentor pending_reviews tool) to read it.", r.ID))
+		return OrcaSend(ctx, handle, fmt.Sprintf("Please fix a code review finding I sent from Veteer. Run `vtr review show %s` "+
+			"(or call the Veteer pending_reviews tool) to read it.", r.ID))
 	}
 	if r.Kind == Page {
-		return OrcaSend(ctx, handle, fmt.Sprintf("I left comments on a web page in Dogumentor's browser. Run `dgm review show %s` "+
-			"(or call the Dogumentor pending_reviews tool) to read them.", r.ID))
+		return OrcaSend(ctx, handle, fmt.Sprintf("I left comments on a web page in Veteer's browser. Run `vtr review show %s` "+
+			"(or call the Veteer pending_reviews tool) to read them.", r.ID))
 	}
 	what := "a plan"
 	switch r.Kind {
@@ -165,7 +165,7 @@ func OrcaDeliver(ctx context.Context, handle string, r *Review) error {
 	case Board:
 		what = "a whiteboard"
 	}
-	text := fmt.Sprintf("I left review comments on %s in Dogumentor. Run `dgm review show %s` (or call the Dogumentor "+
+	text := fmt.Sprintf("I left review comments on %s in Veteer. Run `vtr review show %s` (or call the Veteer "+
 		"pending_reviews tool) to read them, then address each comment.", what, r.ID)
 	return OrcaSend(ctx, handle, text)
 }

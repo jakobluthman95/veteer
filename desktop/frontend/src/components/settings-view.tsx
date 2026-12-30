@@ -39,7 +39,7 @@ export function BranchSettings({
         <p>
           A code review shows what your branch changes compared with the branch
           it will be merged into, its <b>base</b>, just like a pull request
-          does. Dogumentor works out the base by itself, in this order:
+          does. Veteer works out the base by itself, in this order:
         </p>
         <ol className="text-muted-foreground grid list-decimal gap-1 pl-5">
           <li>
@@ -74,7 +74,7 @@ export function BranchSettings({
           <b>Agent review instructions</b>, under each repo, tell agents how to
           review that repo: what matters most, what blocks a merge, and what to
           leave alone. They come before the repo's own instruction
-          files and Dogumentor's review guide, which are used together.
+          files and Veteer's review guide, which are used together.
         </p>
       </section>
       {!repos ? (

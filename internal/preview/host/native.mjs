@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 
 const images = /\.(png|jpe?g|gif|webp|bmp)$/i;
 const assets = /\.(png|jpe?g|gif|webp|bmp|svg|ttf|otf|woff2?|mp[34]|m4a|wav|mov|webm|riv|lottie|caf|db|pdf|html)$/i;
-const runtime = 'dogumentor-native';
+const runtime = 'veteer-native';
 const single = new Set(['react', 'react-dom', 'react-native-web', 'scheduler']);
 
 const packageOf = (spec) => spec.split('/').slice(0, spec.startsWith('@') ? 2 : 1).join('/');
@@ -248,7 +248,7 @@ export default function Svg({ style, color, accessibilityLabel, accessible, test
     }
     const scale = Number(/@(\d)x\.\w+$/.exec(use)?.[1] || 1);
     const size = imageSize(fs.readFileSync(use));
-    return `export default Object.defineProperty(${JSON.stringify({ uri: fsPath(use), ...(size ? { width: size[0] / scale, height: size[1] / scale } : {}) })}, "__dgmImage", { value: true });`;
+    return `export default Object.defineProperty(${JSON.stringify({ uri: fsPath(use), ...(size ? { width: size[0] / scale, height: size[1] / scale } : {}) })}, "__vtrImage", { value: true });`;
   }
 
   const inRepo = (id) => id.startsWith(repo + path.sep) && !id.includes('/node_modules/');
@@ -312,16 +312,16 @@ export default function Svg({ style, color, accessibilityLabel, accessible, test
 
   const there = new Map();
   const resolver = (os) => ({
-    name: 'dogumentor-native',
+    name: 'veteer-native',
     setup(build) {
       const known = new Map();
-      const stub = (args) => ({ path: args.path, namespace: 'dgm-standin', pluginData: { importer: args.importer, required: args.kind.startsWith('require') }, suffix: `?${args.importer}?${args.kind}` });
+      const stub = (args) => ({ path: args.path, namespace: 'vtr-standin', pluginData: { importer: args.importer, required: args.kind.startsWith('require') }, suffix: `?${args.importer}?${args.kind}` });
       const inside = async (args, spec, dirs) => {
         for (const dir of dirs) {
           const key = [spec, dir, args.kind].join('\0');
           if (!known.has(key)) {
-            const r = await build.resolve(spec, { importer: path.join(dir, 'index.js'), resolveDir: dir, kind: args.kind, pluginData: { dgm: true } });
-            known.set(key, r.errors.length || !r.path ? null : !path.isAbsolute(r.path) ? { path: spec, namespace: 'dgm-empty' } : { path: r.path, namespace: r.namespace, sideEffects: r.sideEffects });
+            const r = await build.resolve(spec, { importer: path.join(dir, 'index.js'), resolveDir: dir, kind: args.kind, pluginData: { vtr: true } });
+            known.set(key, r.errors.length || !r.path ? null : !path.isAbsolute(r.path) ? { path: spec, namespace: 'vtr-empty' } : { path: r.path, namespace: r.namespace, sideEffects: r.sideEffects });
           }
           if (known.get(key)) return known.get(key);
         }
@@ -330,17 +330,17 @@ export default function Svg({ style, color, accessibilityLabel, accessible, test
       };
       build.onResolve({ filter: /.*/ }, async (args) => {
         const spec = args.path;
-        if (args.pluginData?.dgm || /^(data|https?):/.test(spec)) return null;
-        if (args.kind === 'entry-point') return { path: spec, namespace: 'dgm-entry' };
-        const virtual = args.namespace.startsWith('dgm-');
+        if (args.pluginData?.vtr || /^(data|https?):/.test(spec)) return null;
+        if (args.kind === 'entry-point') return { path: spec, namespace: 'vtr-entry' };
+        const virtual = args.namespace.startsWith('vtr-');
         const own = virtual || inRepo(args.importer) || args.importer === cfg.setup;
         const pkg = packageOf(spec);
         if (spec === 'react-native') return inside(args, own ? runtime : spec, [kit]);
         if (single.has(pkg)) return inside(args, spec, [kit]);
         if (pkg === runtime) return inside(args, spec, [kit]);
-        if (spec.startsWith('virtual:')) return { path: spec, namespace: 'dgm-host' };
+        if (spec.startsWith('virtual:')) return { path: spec, namespace: 'vtr-host' };
         if (own) {
-          if (pkg === 'react-native-config' || spec === '@env') return { path: spec, namespace: 'dgm-env', pluginData: { importer: args.importer }, suffix: `?${args.importer}` };
+          if (pkg === 'react-native-config' || spec === '@env') return { path: spec, namespace: 'vtr-env', pluginData: { importer: args.importer }, suffix: `?${args.importer}` };
           let wanted = spec;
           const fromSetup = virtual || args.importer === cfg.setup;
           if (fromSetup && cfg.setupHome && cfg.setupHome !== repo && spec.startsWith(cfg.setupHome + '/')) wanted = repo + spec.slice(cfg.setupHome.length);
@@ -361,9 +361,9 @@ export default function Svg({ style, color, accessibilityLabel, accessible, test
         const dirs = own ? [virtual || args.importer === cfg.setup ? app : path.dirname(args.importer), app, kit] : args.importer.includes(`/${runtime}/`) ? [app, kit] : [args.resolveDir, kit];
         return (await inside(args, spec, dirs)) || stub(args);
       });
-      build.onLoad({ filter: /.*/, namespace: 'dgm-entry' }, (args) => entry(new URLSearchParams(args.path)).then((contents) => ({ contents, loader: 'js', resolveDir: kit })));
-      build.onLoad({ filter: /.*/, namespace: 'dgm-host' }, (args) => ({ contents: fs.readFileSync(path.join(here, args.path === 'virtual:dgm-setup' ? 'setup.js' : path.join('adapters', args.path.slice('virtual:dgm-adapter-'.length) + '.js')), 'utf8') + (args.path === 'virtual:dgm-setup' ? '\nexport default (user) => makeSetup({ i18n: null, pinia: null, user });' : ''), loader: 'js', resolveDir: kit }));
-      build.onLoad({ filter: /.*/, namespace: 'dgm-standin' }, (args) => {
+      build.onLoad({ filter: /.*/, namespace: 'vtr-entry' }, (args) => entry(new URLSearchParams(args.path)).then((contents) => ({ contents, loader: 'js', resolveDir: kit })));
+      build.onLoad({ filter: /.*/, namespace: 'vtr-host' }, (args) => ({ contents: fs.readFileSync(path.join(here, args.path === 'virtual:vtr-setup' ? 'setup.js' : path.join('adapters', args.path.slice('virtual:vtr-adapter-'.length) + '.js')), 'utf8') + (args.path === 'virtual:vtr-setup' ? '\nexport default (user) => makeSetup({ i18n: null, pinia: null, user });' : ''), loader: 'js', resolveDir: kit }));
+      build.onLoad({ filter: /.*/, namespace: 'vtr-standin' }, (args) => {
         const { importer, required } = args.pluginData;
         if (required) return { contents: `module.exports=require("${runtime}/standin").make(${JSON.stringify(args.path)});`, loader: 'js', resolveDir: kit };
         const list = namesTaken(importer, args.path);
@@ -373,8 +373,8 @@ export default function Svg({ style, color, accessibilityLabel, accessible, test
         }
         return { contents: `import {make} from "${runtime}/standin";const m=make(${JSON.stringify(args.path)});export default m;\n${list.map((n, i) => `const s${i}=m[${JSON.stringify(n)}];export{s${i} as ${n}};`).join('\n')}`, loader: 'js', resolveDir: kit };
       });
-      build.onLoad({ filter: /.*/, namespace: 'dgm-empty' }, () => ({ contents: 'module.exports={};', loader: 'js' }));
-      build.onLoad({ filter: /.*/, namespace: 'dgm-env' }, (args) => {
+      build.onLoad({ filter: /.*/, namespace: 'vtr-empty' }, () => ({ contents: 'module.exports={};', loader: 'js' }));
+      build.onLoad({ filter: /.*/, namespace: 'vtr-env' }, (args) => {
         const list = namesTaken(args.pluginData.importer, args.path).filter((n) => n !== 'Config');
         return { contents: `const env=window.__pvEnv;export default env;export const Config=env;\n${list.map((n) => `export const ${n}=env[${JSON.stringify(n)}];`).join('\n')}`, loader: 'js' };
       });
@@ -442,7 +442,7 @@ export default function Svg({ style, color, accessibilityLabel, accessible, test
       define: { global: 'globalThis', __DEV__: 'true', 'process.env.NODE_ENV': '"development"' },
       plugins: [plugins[os]],
     }).then((r) => {
-      const inputs = Object.keys(r.metafile.inputs).filter((f) => !/^dgm-/.test(f)).map((f) => path.resolve(kit, f)).filter((f) => inRepo(f) || f === cfg.setup);
+      const inputs = Object.keys(r.metafile.inputs).filter((f) => !/^vtr-/.test(f)).map((f) => path.resolve(kit, f)).filter((f) => inRepo(f) || f === cfg.setup);
       bundles.set(key, { code: r.outputFiles[0].contents, inputs, times: times(inputs) });
       while (bundles.size > 8) bundles.delete(bundles.keys().next().value);
       return r.outputFiles[0].contents;

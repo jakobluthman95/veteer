@@ -11,7 +11,7 @@ export const startingServer = createStore<StartingServer | null>(null);
 
 type Chosen = { dir: string; folder: string; command: string };
 /** What was started last in each project, to start it again with one click. */
-export const lastServers = createStore<{ project: string; chosen: Record<string, Chosen> }>({ project: "", chosen: {} }, "dgm.devServers");
+export const lastServers = createStore<{ project: string; chosen: Record<string, Chosen> }>({ project: "", chosen: {} }, "vtr.devServers");
 
 export const shortAddress = (url: string) => url.replace(/^https?:\/\//, "").replace(/\/$/, "");
 export const serverName = (s: Pick<PageServer, "name" | "folder">) => (s.folder ? `${s.name}/${s.folder}` : s.name);

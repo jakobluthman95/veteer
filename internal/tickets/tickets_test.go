@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jakobluthman95/dogumentor/internal/codereview"
-	"github.com/jakobluthman95/dogumentor/internal/jira"
+	"github.com/jakobluthman95/veteer/internal/codereview"
+	"github.com/jakobluthman95/veteer/internal/jira"
 )
 
 func repo(t *testing.T) (root string, git func(args ...string) string) {

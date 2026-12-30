@@ -19,7 +19,7 @@ func ownPagesOnly(next http.Handler) http.Handler {
 		if strings.HasPrefix(r.URL.Path, "/wails/") {
 			origin := r.Header.Get("Origin")
 			if !strings.HasPrefix(r.Header.Get("Referer"), own+"/") || (origin != "" && origin != own) {
-				http.Error(w, "only Dogumentor's own page can do this", http.StatusForbidden)
+				http.Error(w, "only Veteer's own page can do this", http.StatusForbidden)
 				return
 			}
 		}

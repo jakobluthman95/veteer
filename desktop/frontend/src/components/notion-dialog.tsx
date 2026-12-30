@@ -101,7 +101,7 @@ export function NotionDialog({ rel, page, open, onOpenChange }: Props) {
           <DialogTitle>{isNew ? "Publish to Notion" : "Push to Notion"}</DialogTitle>
           <DialogDescription>
             {isNew
-              ? "Create a Notion page from this doc. Dogumentor only ever updates pages it created."
+              ? "Create a Notion page from this doc. Veteer only ever updates pages it created."
               : "Review what changes on the Notion page before pushing."}{" "}
             <LearnMore topic="notion" />
           </DialogDescription>

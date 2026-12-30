@@ -17,12 +17,12 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/services/notifications"
 
-	"github.com/jakobluthman95/dogumentor/internal/codereview"
-	"github.com/jakobluthman95/dogumentor/internal/ghcli"
-	"github.com/jakobluthman95/dogumentor/internal/gitx"
-	"github.com/jakobluthman95/dogumentor/internal/pr-review"
-	"github.com/jakobluthman95/dogumentor/internal/review"
-	"github.com/jakobluthman95/dogumentor/internal/settings"
+	"github.com/jakobluthman95/veteer/internal/codereview"
+	"github.com/jakobluthman95/veteer/internal/ghcli"
+	"github.com/jakobluthman95/veteer/internal/gitx"
+	"github.com/jakobluthman95/veteer/internal/pr-review"
+	"github.com/jakobluthman95/veteer/internal/review"
+	"github.com/jakobluthman95/veteer/internal/settings"
 )
 
 const (
@@ -354,7 +354,7 @@ func (s *PRService) RemoveImport(repo string, number int) error {
 	return err
 }
 
-// StaticChecks runs Dogumentor's own checks on a repo's changes.
+// StaticChecks runs Veteer's own checks on a repo's changes.
 func (s *PRService) StaticChecks(root, mergeBase string) ([]prreview.StaticFinding, error) {
 	files, err := codereview.Changes(root, mergeBase)
 	if err != nil {
@@ -540,7 +540,7 @@ func (s *PRService) ResetGuide() error {
 }
 
 // AgentReviewSummary is the verdict as Markdown, for pasting into a pull
-// request comment. Dogumentor never posts it.
+// request comment. Veteer never posts it.
 func (s *PRService) AgentReviewSummary(id string) (string, error) {
 	j, err := prreview.LoadJob(id)
 	if err != nil {
@@ -709,7 +709,7 @@ func (s *PRService) notifyFinished(j *prreview.Job) {
 	if agent == "" {
 		agent = "The agent"
 	}
-	s.send(notifications.NotificationOptions{ID: "dgm-" + j.ID, ThreadID: "agent-reviews",
+	s.send(notifications.NotificationOptions{ID: "vtr-" + j.ID, ThreadID: "agent-reviews",
 		Title: agent + " finished a code review", Body: joinLabel(j.Title, filepath.Base(j.Root)), Data: map[string]any{"review": j.Root}})
 }
 
@@ -746,7 +746,7 @@ func (s *PRService) notifierReady() *notifications.NotificationService {
 	s.notifyOnce.Do(func() {
 		n := notifications.New()
 		if err := n.ServiceStartup(context.Background(), application.ServiceOptions{}); err != nil {
-			log.Printf("dgm: desktop notifications are off: %v", err)
+			log.Printf("vtr: desktop notifications are off: %v", err)
 			return
 		}
 		n.OnNotificationResponse(func(res notifications.NotificationResult) {
@@ -781,7 +781,7 @@ func (s *PRService) askToNotify() {
 	}
 	if ok, _ := n.CheckNotificationAuthorization(); !ok {
 		if _, err := n.RequestNotificationAuthorization(); err != nil {
-			log.Printf("dgm: notification permission: %v", err)
+			log.Printf("vtr: notification permission: %v", err)
 		}
 	}
 }
@@ -789,7 +789,7 @@ func (s *PRService) askToNotify() {
 // notifyTerminal tells about an agent in a terminal. A newer notification
 // about the same terminal replaces it.
 func (s *PRService) notifyTerminal(id, title, body string) {
-	s.send(notifications.NotificationOptions{ID: "dgm-terminal-" + id, ThreadID: "terminals", Title: title, Body: body, Data: map[string]any{"terminal": id}})
+	s.send(notifications.NotificationOptions{ID: "vtr-terminal-" + id, ThreadID: "terminals", Title: title, Body: body, Data: map[string]any{"terminal": id}})
 }
 
 func (s *PRService) send(opt notifications.NotificationOptions) {
@@ -801,7 +801,7 @@ func (s *PRService) send(opt notifications.NotificationOptions) {
 		return
 	}
 	if err := n.SendNotification(opt); err != nil {
-		log.Printf("dgm: notification: %v", err)
+		log.Printf("vtr: notification: %v", err)
 	}
 }
 
@@ -813,7 +813,7 @@ func (s *PRService) notify(fresh []prreview.Request) {
 	if ok, _ := n.CheckNotificationAuthorization(); !ok {
 		return
 	}
-	opt := notifications.NotificationOptions{ID: "dgm-pr-" + time.Now().Format("150405.000"), ThreadID: "review-requests"}
+	opt := notifications.NotificationOptions{ID: "vtr-pr-" + time.Now().Format("150405.000"), ThreadID: "review-requests"}
 	if len(fresh) == 1 {
 		r := fresh[0]
 		opt.Title = fmt.Sprintf("Review requested: %s#%d", r.Repo, r.Number)
@@ -830,7 +830,7 @@ func (s *PRService) notify(fresh []prreview.Request) {
 		opt.Data = map[string]any{"key": ""}
 	}
 	if err := n.SendNotification(opt); err != nil {
-		log.Printf("dgm: notification: %v", err)
+		log.Printf("vtr: notification: %v", err)
 	}
 }
 
@@ -844,11 +844,11 @@ func (s *PRService) TestNotification() error {
 	ok, _ := n.CheckNotificationAuthorization()
 	if !ok {
 		if ok, _ = n.RequestNotificationAuthorization(); !ok {
-			return errors.New("notifications are turned off for Dogumentor in System Settings → Notifications")
+			return errors.New("notifications are turned off for Veteer in System Settings → Notifications")
 		}
 	}
 	return n.SendNotification(notifications.NotificationOptions{
-		ID: "dgm-pr-test", Title: "Review requests are on", Body: "This is how Dogumentor tells you about a new review request.",
+		ID: "vtr-pr-test", Title: "Review requests are on", Body: "This is how Veteer tells you about a new review request.",
 		Data: map[string]any{"key": ""},
 	})
 }

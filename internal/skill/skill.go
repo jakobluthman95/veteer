@@ -6,7 +6,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	skillfiles "github.com/jakobluthman95/dogumentor/skills"
+	skillfiles "github.com/jakobluthman95/veteer/skills"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -14,34 +14,34 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/jakobluthman95/dogumentor/internal/agents"
-	"github.com/jakobluthman95/dogumentor/internal/docs"
-	"github.com/jakobluthman95/dogumentor/internal/gitx"
-	"github.com/jakobluthman95/dogumentor/internal/term"
-	"github.com/jakobluthman95/dogumentor/internal/version"
+	"github.com/jakobluthman95/veteer/internal/agents"
+	"github.com/jakobluthman95/veteer/internal/docs"
+	"github.com/jakobluthman95/veteer/internal/gitx"
+	"github.com/jakobluthman95/veteer/internal/term"
+	"github.com/jakobluthman95/veteer/internal/version"
 )
 
 var skillFS fs.FS = skillfiles.FS
 
 func SetFS(f fs.FS) { skillFS = f }
 
-const skillRoot = "dogumentor"
+const skillRoot = "veteer"
 
 const skillUsage = `Usage:
-  dgm skill print                 print the dogumentor agent skill bundled with this dgm
-  dgm skill diff [--dir <dir>]    compare the installed skill with the bundled one (read-only)
-  dgm skill install [--dir <dir>] [--agent <id>]
+  vtr skill print                 print the veteer agent skill bundled with this vtr
+  vtr skill diff [--dir <dir>]    compare the installed skill with the bundled one (read-only)
+  vtr skill install [--dir <dir>] [--agent <id>]
                                   install the bundled skill
 
-  --dir <dir>    the skill folder (default ~/.agents/skills/dogumentor, which most agents read)
+  --dir <dir>    the skill folder (default ~/.agents/skills/veteer, which most agents read)
   --agent <id>   also make it available to an agent that reads its own skills
-                 folder, as a link to the shared copy (dgm connect lists the agents)
-  --force      replace a skill that was changed after Dogumentor installed it
+                 folder, as a link to the shared copy (vtr connect lists the agents)
+  --force      replace a skill that was changed after Veteer installed it
   --yes        skip the confirmation prompt
 
-After upgrading Dogumentor, install updates a skill it installed earlier. It never
-overwrites a skill that was changed since (or that Dogumentor didn't install) unless
---force is given; run dgm skill diff first to see what would change.`
+After upgrading Veteer, install updates a skill it installed earlier. It never
+overwrites a skill that was changed since (or that Veteer didn't install) unless
+--force is given; run vtr skill diff first to see what would change.`
 
 type skillFile struct {
 	name string
@@ -83,7 +83,7 @@ const (
 	Customised
 )
 
-const skillMarkerFile = ".dogumentor-skill.json"
+const skillMarkerFile = ".veteer-skill.json"
 
 type skillMarker struct {
 	Version string            `json:"version"`
@@ -155,7 +155,7 @@ func Run(args []string) error {
 		fmt.Println(skillUsage)
 		return nil
 	}
-	return fmt.Errorf("unknown skill command %q (see dgm skill --help)", args[0])
+	return fmt.Errorf("unknown skill command %q (see vtr skill --help)", args[0])
 }
 
 func skillDirFlag(fs *flag.FlagSet) *string {
@@ -174,15 +174,15 @@ func skillDiffCmd(args []string) error {
 	}
 	switch state {
 	case Missing:
-		fmt.Printf("No skill installed in %s (dgm skill install)\n", term.Tildify(*dir))
+		fmt.Printf("No skill installed in %s (vtr skill install)\n", term.Tildify(*dir))
 	case Matches:
-		fmt.Printf("%s matches the skill bundled with dgm %s\n", term.Tildify(*dir), version.Get())
+		fmt.Printf("%s matches the skill bundled with vtr %s\n", term.Tildify(*dir), version.Get())
 	case Outdated:
 		fmt.Print(out)
-		fmt.Printf("The installed skill is from an older dgm and unchanged since; dgm skill install updates it.\n")
+		fmt.Printf("The installed skill is from an older vtr and unchanged since; vtr skill install updates it.\n")
 	default:
 		fmt.Print(out)
-		fmt.Printf("The installed skill was changed after Dogumentor installed it (or not installed by Dogumentor); dgm skill install --force replaces it.\n")
+		fmt.Printf("The installed skill was changed after Veteer installed it (or not installed by Veteer); vtr skill install --force replaces it.\n")
 	}
 	return nil
 }
@@ -235,7 +235,7 @@ func skillInstallCmd(args []string) error {
 	if err != nil {
 		return err
 	}
-	question := fmt.Sprintf("Install the dogumentor skill (dgm %s) into %s?", version.Get(), term.Tildify(*dir))
+	question := fmt.Sprintf("Install the veteer skill (vtr %s) into %s?", version.Get(), term.Tildify(*dir))
 	switch state {
 	case Matches:
 		if _, ok := readSkillMarker(*dir); !ok {
@@ -243,21 +243,21 @@ func skillInstallCmd(args []string) error {
 				return err
 			}
 		}
-		fmt.Printf("Already installed: %s matches dgm %s\n", term.Tildify(*dir), version.Get())
+		fmt.Printf("Already installed: %s matches vtr %s\n", term.Tildify(*dir), version.Get())
 		return tidyLegacySkill(*dir, *yes)
 	case Customised:
 		if !*force {
-			return fmt.Errorf("%s has a skill that was changed after Dogumentor installed it, or that Dogumentor didn't install (%s differs); run dgm skill diff to see how, and pass --force to replace it", term.Tildify(*dir), strings.Join(differing, ", "))
+			return fmt.Errorf("%s has a skill that was changed after Veteer installed it, or that Veteer didn't install (%s differs); run vtr skill diff to see how, and pass --force to replace it", term.Tildify(*dir), strings.Join(differing, ", "))
 		}
 		out, _, err := skillDiff(*dir)
 		if err != nil {
 			return err
 		}
 		fmt.Print(out)
-		question = fmt.Sprintf("Replace the customised skill in %s with the one from dgm %s?", term.Tildify(*dir), version.Get())
+		question = fmt.Sprintf("Replace the customised skill in %s with the one from vtr %s?", term.Tildify(*dir), version.Get())
 	case Outdated:
 		marker, _ := readSkillMarker(*dir)
-		question = fmt.Sprintf("Update the dogumentor skill in %s from dgm %s to %s (%s)?", term.Tildify(*dir), marker.Version, version.Get(), strings.Join(differing, ", "))
+		question = fmt.Sprintf("Update the veteer skill in %s from vtr %s to %s (%s)?", term.Tildify(*dir), marker.Version, version.Get(), strings.Join(differing, ", "))
 	}
 	if err := term.Confirm(question, *yes); err != nil {
 		return err
@@ -268,10 +268,24 @@ func skillInstallCmd(args []string) error {
 	return tidyLegacySkill(*dir, *yes)
 }
 
-// LegacyDir is where mdv, Dogumentor's old name, left its skill (mdv-docs,
-// next to dir), or "" when there's none. A link whose target is gone counts.
+// legacySkills are the skill folders and markers of Veteer's older names,
+// Dogumentor and mdv.
+var legacySkills = []struct{ app, dir, marker string }{
+	{"Dogumentor", "dogumentor", ".dogumentor-skill.json"},
+	{"mdv", "mdv-docs", ".mdv-skill.json"},
+}
+
+// LegacyDir is where an older name left its skill (next to dir), or "" when there's none. A link whose target is gone counts.
 func LegacyDir(dir string) string {
-	old := filepath.Join(filepath.Dir(dir), "mdv-docs")
+	for _, l := range legacySkills {
+		if old := legacyAt(filepath.Join(filepath.Dir(dir), l.dir)); old != "" {
+			return old
+		}
+	}
+	return ""
+}
+
+func legacyAt(old string) string {
 	info, err := os.Lstat(old)
 	if err != nil {
 		return ""
@@ -296,11 +310,17 @@ func danglingLink(p string) bool {
 	return err != nil
 }
 
-// legacyUnchanged reports whether mdv installed the old skill and nobody
+// legacyUnchanged reports whether an older name installed the old skill and nobody
 // changed it since.
 func legacyUnchanged(old string) bool {
 	var m skillMarker
-	b, err := os.ReadFile(filepath.Join(old, ".mdv-skill.json"))
+	marker := ""
+	for _, l := range legacySkills {
+		if l.dir == filepath.Base(old) {
+			marker = l.marker
+		}
+	}
+	b, err := os.ReadFile(filepath.Join(old, marker))
 	if err != nil || json.Unmarshal(b, &m) != nil || len(m.Files) == 0 {
 		return false
 	}
@@ -313,21 +333,28 @@ func legacyUnchanged(old string) bool {
 	return true
 }
 
-// tidyLegacySkill removes mdv's old skill when it is unchanged, so agents
+// tidyLegacySkill removes older names' skills when it is unchanged, so agents
 // don't see two skills. A changed one is left alone.
 func tidyLegacySkill(dir string, yes bool) error {
-	old := LegacyDir(dir)
-	if old == "" {
-		return nil
+	for _, l := range legacySkills {
+		if old := legacyAt(filepath.Join(filepath.Dir(dir), l.dir)); old != "" {
+			if err := tidyLegacyAt(old, dir, l.app, yes); err != nil {
+				return err
+			}
+		}
 	}
+	return nil
+}
+
+func tidyLegacyAt(old, dir, app string, yes bool) error {
 	if !danglingLink(old) && !legacyUnchanged(old) {
-		fmt.Printf("mdv's old skill in %s was changed after it was installed, so it was left in place.\n"+
-			"Agents now see two skills: move your changes into %s, then delete the old folder.\n", term.Tildify(old), term.Tildify(dir))
+		fmt.Printf("%s's old skill in %s was changed after it was installed, so it was left in place.\n"+
+			"Agents now see two skills: move your changes into %s, then delete the old folder.\n", app, term.Tildify(old), term.Tildify(dir))
 		return nil
 	}
-	question := fmt.Sprintf("Remove mdv's old skill in %s? Dogumentor's skill replaces it.", term.Tildify(old))
+	question := fmt.Sprintf("Remove %s's old skill in %s? Veteer's skill replaces it.", app, term.Tildify(old))
 	if danglingLink(old) {
-		question = fmt.Sprintf("Remove %s? It links to mdv's old skill, which no longer exists.", term.Tildify(old))
+		question = fmt.Sprintf("Remove %s? It links to %s's old skill, which no longer exists.", term.Tildify(old), app)
 	}
 	if err := term.Confirm(question, yes); err != nil {
 		fmt.Println("Left", term.Tildify(old), "in place.")
@@ -360,7 +387,7 @@ func installSkill(dir string) error {
 	if err := writeSkill(dir); err != nil {
 		return err
 	}
-	fmt.Println("Installed the dogumentor skill in", term.Tildify(dir))
+	fmt.Println("Installed the veteer skill in", term.Tildify(dir))
 	return nil
 }
 

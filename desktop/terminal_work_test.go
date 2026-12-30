@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jakobluthman95/dogumentor/internal/docs"
-	"github.com/jakobluthman95/dogumentor/internal/settings"
+	"github.com/jakobluthman95/veteer/internal/docs"
+	"github.com/jakobluthman95/veteer/internal/settings"
 )
 
 func workspace(t *testing.T) (*TerminalService, string) {

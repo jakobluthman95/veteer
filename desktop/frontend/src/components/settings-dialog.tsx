@@ -80,7 +80,7 @@ export function SettingsDialog({
       <DialogContent className="flex h-[80vh] max-h-[760px] w-[92vw] max-w-4xl gap-0 overflow-hidden p-0 sm:max-w-4xl">
         <nav className="bg-muted/40 flex w-52 shrink-0 flex-col gap-0.5 border-r p-3">
           <DialogTitle className="px-2 pt-1 pb-3 text-base">Settings</DialogTitle>
-          <DialogDescription className="sr-only">Dogumentor's settings</DialogDescription>
+          <DialogDescription className="sr-only">Veteer's settings</DialogDescription>
           {sections.map((s) => (
             <button
               data-slot="list-item"
@@ -150,7 +150,7 @@ function AccessibilitySettings() {
   });
   const groups: { title: string; note: string; rules: RuleInfo[] }[] = [
     { title: "In the code", note: "Checked on the changed lines of every UI file, without a preview.", rules: shown.filter((r) => r.source === "code") },
-    { title: "In the preview, Dogumentor's own", note: "Checked on the rendered preview.", rules: shown.filter((r) => r.source === "preview") },
+    { title: "In the preview, Veteer's own", note: "Checked on the rendered preview.", rules: shown.filter((r) => r.source === "preview") },
     { title: `In the preview, axe-core ${axeVersion}`, note: "Checked on the rendered preview, with the project's CSS.", rules: shown.filter((r) => r.source === "axe") },
   ];
   const option = (key: keyof A11ySettings, label: string, hint: string) => (
@@ -321,7 +321,7 @@ function GeneralSettings({ onRunSetup }: { onRunSetup: () => void }) {
             Where your docs live. Change it with Run setup again below.
           </Row>
           <Row title="Settings file" path={loc.envFile} onReveal={() => reveal("config")}>
-            {loc.envFileFound ? "Tokens and options for dgm and the app." : "Not created yet; dgm init creates it."}
+            {loc.envFileFound ? "Tokens and options for vtr and the app." : "Not created yet; vtr init creates it."}
           </Row>
           <Row title="App settings" path={loc.settingsFile} onReveal={() => reveal("config")}>
             The repos and folders listed in Code, and their base-branch rules.
@@ -385,7 +385,7 @@ function UpdateSettings() {
               )}
             </span>
             <span className="text-muted-foreground text-xs">
-              Dogumentor looks for a new release every 10 minutes{ago && `, last at ${ago}`}. Updating also updates the dgm
+              Veteer looks for a new release every 10 minutes{ago && `, last at ${ago}`}. Updating also updates the vtr
               command the app installed, then restarts the app.
             </span>
             {state.error && <span className="text-destructive text-xs">{state.error}</span>}

@@ -17,7 +17,7 @@ function SyncTheme({ theme, storageKey }) {
 export function ThemeProvider({ children, ...props }) {
   const preview = window.__pvTheme;
   const override = useSyncExternalStore(preview.subscribe, preview.get);
-  const [storageKey] = useState(() => `dgm-pv-theme:${crypto.randomUUID()}`);
+  const [storageKey] = useState(() => `vtr-pv-theme:${crypto.randomUUID()}`);
   const appDefault = props.defaultTheme ?? (props.enableSystem === false ? "light" : "system");
   const forcedTheme = override ?? props.forcedTheme;
   useLayoutEffect(preview.useProvider, [preview]);

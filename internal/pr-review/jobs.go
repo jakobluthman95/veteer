@@ -14,8 +14,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/gitx"
-	"github.com/jakobluthman95/dogumentor/internal/setup"
+	"github.com/jakobluthman95/veteer/internal/gitx"
+	"github.com/jakobluthman95/veteer/internal/setup"
 )
 
 // JobOpen is how long an agent review accepts progress and a verdict.
@@ -37,7 +37,7 @@ const (
 )
 
 // Job is an agent review the user started in the app: what to review, what
-// Dogumentor's own checks found, the agent's steps as it goes, and its verdict.
+// Veteer's own checks found, the agent's steps as it goes, and its verdict.
 type Job struct {
 	ID        string `json:"id"`
 	Root      string `json:"root"`
@@ -126,7 +126,7 @@ type Step struct {
 	Note      string    `json:"note,omitempty"`
 }
 
-// Verdict is the agent's conclusion, in the shape of Dogumentor's template:
+// Verdict is the agent's conclusion, in the shape of Veteer's template:
 // a recommendation, what the change does, how risky it is, the findings,
 // and which files it reviewed.
 type Verdict struct {
@@ -210,7 +210,7 @@ type Suggestion struct {
 	After  string `json:"after,omitempty"`
 }
 
-// StaticNote is the agent's call on one of Dogumentor's static findings.
+// StaticNote is the agent's call on one of Veteer's static findings.
 type StaticNote struct {
 	ID      string `json:"id"`
 	Verdict string `json:"verdict"`
@@ -372,7 +372,7 @@ func DeleteJob(id string) error {
 
 // ErrNotRequested is returned for progress or a verdict on a review the
 // user didn't start in the app.
-var ErrNotRequested = errors.New("there's no open agent review with that id: Dogumentor only takes progress and verdicts for reviews the user started with Review with agent in the app")
+var ErrNotRequested = errors.New("there's no open agent review with that id: Veteer only takes progress and verdicts for reviews the user started with Review with agent in the app")
 
 func open(j *Job, now time.Time) error {
 	if (j.Status != Requested && j.Status != Reviewing) || now.Sub(j.Requested) > JobOpen {
@@ -704,7 +704,7 @@ func checkVerdict(j *Job, v *Verdict) []string {
 	}
 	for _, n := range v.Static {
 		if !known[n.ID] {
-			bad("static note %s doesn't match any of Dogumentor's findings", n.ID)
+			bad("static note %s doesn't match any of Veteer's findings", n.ID)
 		}
 		if n.Verdict != "confirmed" && n.Verdict != "dismissed" {
 			bad("static note %s: verdict must be confirmed or dismissed", n.ID)

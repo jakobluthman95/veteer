@@ -20,8 +20,8 @@ type TerminalReport struct {
 	At    time.Time `json:"at,omitzero"`
 }
 
-// InTerminal reports whether this runs in one of Dogumentor's terminals.
-func InTerminal() bool { return os.Getenv("TERM_PROGRAM") == "Dogumentor" }
+// InTerminal reports whether this runs in one of Veteer's terminals.
+func InTerminal() bool { return os.Getenv("TERM_PROGRAM") == "Veteer" }
 
 // Finished tells the app that an agent review has its verdict. PID is a
 // process the agent started: the app finds the terminal it belongs to.
@@ -46,7 +46,7 @@ func tell(dir, path string, in any) error {
 	if err != nil {
 		return err
 	}
-	resp, err := socketClient(dir, 3*time.Second).Post("http://dogumentor"+path, "application/json", bytes.NewReader(body))
+	resp, err := socketClient(dir, 3*time.Second).Post("http://veteer"+path, "application/json", bytes.NewReader(body))
 	if err != nil {
 		return err
 	}

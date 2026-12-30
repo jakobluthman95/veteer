@@ -110,7 +110,7 @@ type View = "preview" | "notion" | "version";
 
 function savedSection(): Section {
   try {
-    const v = localStorage.getItem("dgm.section");
+    const v = localStorage.getItem("vtr.section");
     return v === "reviews" || v === "code" || v === "boards" || v === "terminal" || v === "tickets" || v === "browser" ? v : "docs";
   } catch {
     return "docs";
@@ -150,7 +150,7 @@ export default function App() {
   const setSection = useCallback((next: Section) => {
     setSectionState(next);
     try {
-      localStorage.setItem("dgm.section", next);
+      localStorage.setItem("vtr.section", next);
     } catch {
       return;
     }
@@ -788,7 +788,7 @@ export default function App() {
               </div>
             </>
           ) : (
-            <span className="text-muted-foreground mr-auto text-sm">Dogumentor</span>
+            <span className="text-muted-foreground mr-auto text-sm">Veteer</span>
           )}
           <UpdateButton />
         </header>
@@ -877,7 +877,7 @@ export default function App() {
               </EmptyMedia>
               <EmptyTitle>No doc open</EmptyTitle>
               <EmptyDescription>
-                Pick a doc in the sidebar. New here? Check your setup and connect your coding agent, or read how Dogumentor works.
+                Pick a doc in the sidebar. New here? Check your setup and connect your coding agent, or read how Veteer works.
               </EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
@@ -888,7 +888,7 @@ export default function App() {
                 </Button>
                 <Button size="sm" variant="outline" onClick={() => setScreen({ kind: "help", target: { topic: "app" } })}>
                   <HelpIcon />
-                  How Dogumentor works
+                  How Veteer works
                 </Button>
               </div>
             </EmptyContent>

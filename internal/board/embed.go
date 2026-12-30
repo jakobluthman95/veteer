@@ -5,12 +5,12 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/jakobluthman95/dogumentor/internal/docs"
+	"github.com/jakobluthman95/veteer/internal/docs"
 )
 
-// ErrNotOurs is returned for docs that weren't created through Dogumentor,
+// ErrNotOurs is returned for docs that weren't created through Veteer,
 // which only change after the user agrees.
-var ErrNotOurs = errors.New("not-ours: this doc wasn't created through Dogumentor, so ask the user before adding the board to it")
+var ErrNotOurs = errors.New("not-ours: this doc wasn't created through Veteer, so ask the user before adding the board to it")
 
 type EmbedResult struct {
 	Image string `json:"image"`

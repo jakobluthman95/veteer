@@ -11,7 +11,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/jakobluthman95/dogumentor/internal/review"
+	"github.com/jakobluthman95/veteer/internal/review"
 )
 
 func connect(t *testing.T, dir string) (*mcp.ClientSession, *Server) {

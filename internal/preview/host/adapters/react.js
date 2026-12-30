@@ -1,6 +1,6 @@
 import { Component, createElement } from "react";
 import { createRoot } from "react-dom/client";
-import { samples, withTypes } from "virtual:dgm-adapter-common";
+import { samples, withTypes } from "virtual:vtr-adapter-common";
 
 const unwrap = (c) => {
   for (let i = 0; i < 4 && c && typeof c === "object"; i++) c = c.type || c.render || null;

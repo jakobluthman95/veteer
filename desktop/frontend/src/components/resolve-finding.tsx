@@ -105,7 +105,7 @@ export function ResolveControls({ job, finding: f, onChanged, before }: { job: A
           />
           <span className="text-muted-foreground text-xs">
             {needsComment && `A ${f.severity} finding needs a reason, unless you apply the suggested change. `}
-            Next, Dogumentor asks if agents should follow this in later reviews of the repo.
+            Next, Veteer asks if agents should follow this in later reviews of the repo.
           </span>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" size="sm" className="h-7" disabled={busy} onClick={() => setWriting("")}>
@@ -251,7 +251,7 @@ function RuleDialog({
           </DialogTitle>
           <DialogDescription>
             {creates
-              ? "The finding is resolved. This repo has no review instructions of its own yet. Dogumentor can create them, based on its review guide, with your explanation as the first rule. Agents still get the whole guide, and follow your rules first."
+              ? "The finding is resolved. This repo has no review instructions of its own yet. Veteer can create them, based on its review guide, with your explanation as the first rule. Agents still get the whole guide, and follow your rules first."
               : "The finding is resolved. With your explanation in the repo's instructions, agents won't report this again in later reviews."}
           </DialogDescription>
         </DialogHeader>

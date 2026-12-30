@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/jira"
-	"github.com/jakobluthman95/dogumentor/internal/setup"
+	"github.com/jakobluthman95/veteer/internal/jira"
+	"github.com/jakobluthman95/veteer/internal/setup"
 )
 
 // Task is what the agent should do with the tickets.
@@ -88,7 +88,7 @@ func and(list []string) string {
 func requestMarkdown(r *Request, dir string) string {
 	var b strings.Builder
 	title := map[Task]string{Investigate: "Investigate", Plan: "Plan", Work: "Work on"}[r.Task]
-	fmt.Fprintf(&b, "# %s %s\n\nThe user sent you this from Dogumentor.\n", title, and(r.Keys))
+	fmt.Fprintf(&b, "# %s %s\n\nThe user sent you this from Veteer.\n", title, and(r.Keys))
 	if r.Note != "" {
 		fmt.Fprintf(&b, "\n## From the user\n\nThis comes before everything below.\n\n%s\n", r.Note)
 	}
@@ -109,18 +109,18 @@ func requestMarkdown(r *Request, dir string) string {
 		b.WriteString("- This is a git worktree of its own. Files that git ignores aren't there, such as installed packages and env files. Install packages if you need them. If you need an env file, ask the user.\n")
 	}
 	b.WriteString("- Work in this folder only, and follow its own instruction files.\n")
-	b.WriteString("- Look for earlier docs about the tickets with Dogumentor's find_docs, if you have that tool.\n")
+	b.WriteString("- Look for earlier docs about the tickets with Veteer's find_docs, if you have that tool.\n")
 	b.WriteString("\n## What to do\n\n")
 	switch r.Task {
 	case Investigate:
 		b.WriteString("Find out what the tickets are about in the code. Don't change any code.\n\n1. Find the code involved, and how it works today.\n2. For a bug, find the cause, and say how sure you are. For anything else, find what has to change and what it affects.\n3. Tell the user what you found: the answer first, then the evidence with file names and lines, the risks, the open questions, and what you suggest.\n")
 		if r.Doc {
-			b.WriteString("4. Write the findings as a doc of the type investigation with Dogumentor's new_doc, with the ticket's number, and show it with open_in_app. The user asked for this doc, so you don't have to ask again.\n")
+			b.WriteString("4. Write the findings as a doc of the type investigation with Veteer's new_doc, with the ticket's number, and show it with open_in_app. The user asked for this doc, so you don't have to ask again.\n")
 		} else {
 			b.WriteString("\nDon't write a doc unless the user asks for one.\n")
 		}
 	case Plan:
-		b.WriteString("Write a plan for the work. Don't change any code.\n\n1. Read the code involved.\n2. Write the plan: the goal, the steps with the files they touch, how to test it, the risks, and the questions only the user can answer.\n3. Send it with Dogumentor's review_plan and wait with wait_for_review. On changes, revise the plan and send it again. If you don't have those tools, show the plan here and wait for an answer.\n4. When it's approved, stop and tell the user. Don't start the work until they ask you to.\n")
+		b.WriteString("Write a plan for the work. Don't change any code.\n\n1. Read the code involved.\n2. Write the plan: the goal, the steps with the files they touch, how to test it, the risks, and the questions only the user can answer.\n3. Send it with Veteer's review_plan and wait with wait_for_review. On changes, revise the plan and send it again. If you don't have those tools, show the plan here and wait for an answer.\n4. When it's approved, stop and tell the user. Don't start the work until they ask you to.\n")
 	default:
 		b.WriteString("Do the work the tickets describe.\n\n1. Read the code involved. If something important is unclear, ask the user before you change anything.\n2. Make the change, and keep to what the tickets ask for.\n3. Run the tests and checks the project has for what you changed.\n4. Tell the user what you changed, what you tested, and what's left.\n")
 	}

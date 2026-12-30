@@ -6,7 +6,7 @@ const allSteps = [
   { id: "download", label: "Download" },
   { id: "verify", label: "Check the download" },
   { id: "install", label: "Install the app" },
-  { id: "cli", label: "Update dgm" },
+  { id: "cli", label: "Update vtr" },
   { id: "restart", label: "Restart" },
 ];
 
@@ -23,7 +23,7 @@ export function stepLabel(state: UpdateState) {
     case "install":
       return "Installing…";
     case "cli":
-      return "Updating dgm…";
+      return "Updating vtr…";
     case "restart":
       return "Restarting…";
     default:

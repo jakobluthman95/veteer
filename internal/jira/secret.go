@@ -11,7 +11,9 @@ import (
 )
 
 const (
-	keychainService = "Dogumentor Jira"
+	keychainService = "Veteer Jira"
+	// oldKeychainService is from when Veteer was called Dogumentor.
+	oldKeychainService = "Dogumentor Jira"
 	// chunk is how much of the login goes in one keychain item: macOS takes
 	// about 4 KB at a time, and Atlassian's tokens can be longer.
 	chunk = 2000
@@ -25,7 +27,7 @@ type login struct {
 	TokenURL     string           `json:"tokenUrl"`
 	AuthStyle    oauth2.AuthStyle `json:"authStyle"`
 	RefreshToken string           `json:"refreshToken"`
-	// Write is set when the user let Dogumentor change tickets.
+	// Write is set when the user let Veteer change tickets.
 	Write bool `json:"write,omitempty"`
 }
 
@@ -48,8 +50,23 @@ func saveLogin(l login) error {
 
 // loadLogin reads the login, or gives ErrSignedOut when there is none.
 func loadLogin() (login, error) {
+	l, err := loadLoginFrom(keychainService)
+	if !errors.Is(err, ErrSignedOut) {
+		return l, err
+	}
+	old, oldErr := loadLoginFrom(oldKeychainService)
+	if oldErr != nil {
+		return l, err
+	}
+	if saveLogin(old) == nil {
+		_ = deleteLoginFrom(oldKeychainService)
+	}
+	return old, nil
+}
+
+func loadLoginFrom(service string) (login, error) {
 	var l login
-	count, err := keyring.Get(keychainService, "parts")
+	count, err := keyring.Get(service, "parts")
 	if errors.Is(err, keyring.ErrNotFound) {
 		return l, ErrSignedOut
 	}
@@ -59,7 +76,7 @@ func loadLogin() (login, error) {
 	n, _ := strconv.Atoi(count)
 	var b []byte
 	for i := range n {
-		part, err := keyring.Get(keychainService, "part-"+strconv.Itoa(i))
+		part, err := keyring.Get(service, "part-"+strconv.Itoa(i))
 		if errors.Is(err, keyring.ErrNotFound) {
 			return l, ErrSignedOut
 		}
@@ -75,7 +92,11 @@ func loadLogin() (login, error) {
 }
 
 func deleteLogin() error {
-	count, err := keyring.Get(keychainService, "parts")
+	return errors.Join(deleteLoginFrom(keychainService), deleteLoginFrom(oldKeychainService))
+}
+
+func deleteLoginFrom(service string) error {
+	count, err := keyring.Get(service, "parts")
 	if errors.Is(err, keyring.ErrNotFound) {
 		return nil
 	}
@@ -84,9 +105,9 @@ func deleteLogin() error {
 	}
 	n, _ := strconv.Atoi(count)
 	for i := range n {
-		if err := keyring.Delete(keychainService, "part-"+strconv.Itoa(i)); err != nil && !errors.Is(err, keyring.ErrNotFound) {
+		if err := keyring.Delete(service, "part-"+strconv.Itoa(i)); err != nil && !errors.Is(err, keyring.ErrNotFound) {
 			return err
 		}
 	}
-	return keyring.Delete(keychainService, "parts")
+	return keyring.Delete(service, "parts")
 }

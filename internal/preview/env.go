@@ -13,7 +13,7 @@ var envLine = regexp.MustCompile(`^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=
 var exampleFiles = []string{".env.example", ".env.sample", ".env.template", ".env.dist"}
 
 // ExampleEnv returns the values of the app's example env file, and its name.
-// It's the only env file Dogumentor reads. Values that the environment sets
+// It's the only env file Veteer reads. Values that the environment sets
 // are left out.
 func ExampleEnv(dir string) (map[string]string, string) {
 	for _, name := range exampleFiles {

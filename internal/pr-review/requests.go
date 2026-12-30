@@ -16,9 +16,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/ghcli"
-	"github.com/jakobluthman95/dogumentor/internal/settings"
-	"github.com/jakobluthman95/dogumentor/internal/setup"
+	"github.com/jakobluthman95/veteer/internal/ghcli"
+	"github.com/jakobluthman95/veteer/internal/settings"
+	"github.com/jakobluthman95/veteer/internal/setup"
 )
 
 // Request is an open pull request the user is asked to review.

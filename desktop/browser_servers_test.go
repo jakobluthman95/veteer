@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/settings"
+	"github.com/jakobluthman95/veteer/internal/settings"
 )
 
 func serverService(t *testing.T) (*BrowserService, string) {

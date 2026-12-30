@@ -43,10 +43,10 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
     return (
       <div className="bg-background text-foreground grid min-h-screen place-items-center p-8">
         <div className="grid max-w-xl gap-3 text-sm">
-          <h1 className="text-lg font-semibold">Something went wrong in Dogumentor</h1>
+          <h1 className="text-lg font-semibold">Something went wrong in Veteer</h1>
           <p className="text-muted-foreground">
             The window hit an error and couldn't show the page. Your docs, reviews and comments are saved. The details are
-            written to app.log in Dogumentor's settings folder.
+            written to app.log in Veteer's settings folder.
           </p>
           <pre className="bg-muted max-h-64 overflow-auto rounded-md p-3 text-xs whitespace-pre-wrap">{details}</pre>
           <div className="flex gap-2">

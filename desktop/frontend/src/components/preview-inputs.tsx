@@ -9,7 +9,7 @@ const outcomeText: Record<RenderOutcome, string> = {
   renders: "The current inputs render.",
   blank: "The current inputs produce a blank preview.",
   error: "The current inputs produce a render error.",
-  unknown: "Dogumentor could not check the current inputs.",
+  unknown: "Veteer could not check the current inputs.",
 };
 
 export function PreviewInputs({ previewCase, props, routes, native, page, width, height, onClose, onApply }: {

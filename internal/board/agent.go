@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/docs"
-	"github.com/jakobluthman95/dogumentor/internal/history"
-	"github.com/jakobluthman95/dogumentor/internal/review"
+	"github.com/jakobluthman95/veteer/internal/docs"
+	"github.com/jakobluthman95/veteer/internal/history"
+	"github.com/jakobluthman95/veteer/internal/review"
 )
 
 // Out is what agents get back for a board.
@@ -45,7 +45,7 @@ func Editable(docsDir, ref string) error {
 		return err
 	}
 	if !docs.IsCreated(docsDir, rel) {
-		return fmt.Errorf("%s wasn't made through Dogumentor, so it may belong to someone else; ask the user before changing it", ref)
+		return fmt.Errorf("%s wasn't made through Veteer, so it may belong to someone else; ask the user before changing it", ref)
 	}
 	return nil
 }
@@ -128,7 +128,7 @@ func Read(docsDir, ref string, full, image bool) (Out, error) {
 		o.image(docsDir)
 	}
 	if err == nil && Editable(docsDir, ref) != nil {
-		o.Note = joinNote(o.Note, "This board wasn't made through Dogumentor: read it, but ask the user before changing it.")
+		o.Note = joinNote(o.Note, "This board wasn't made through Veteer: read it, but ask the user before changing it.")
 	}
 	return o, err
 }
@@ -269,7 +269,7 @@ func Export(docsDir, ref, format, file, doc string) (ExportOut, error) {
 			return o, err
 		}
 		o.Image, o.Added = res.Image, res.Added
-		o.Note = "The image is exported again whenever the board changes while the Dogumentor app is open."
+		o.Note = "The image is exported again whenever the board changes while the Veteer app is open."
 		return o, nil
 	}
 	p, err := docs.ExpandPath(file)

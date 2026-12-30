@@ -266,7 +266,7 @@ export function ReviewRequests({
           <DialogHeader>
             <DialogTitle>Import a pull request</DialogTitle>
             <DialogDescription>
-              Paste its link, or owner/name#number. Dogumentor checks it out in a worktree of its own, made from your
+              Paste its link, or owner/name#number. Veteer checks it out in a worktree of its own, made from your
               local clone under Projects, so your own checkout isn&apos;t touched.
             </DialogDescription>
           </DialogHeader>

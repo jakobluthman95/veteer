@@ -6,8 +6,8 @@ import path from 'node:path';
 // plugins), so a component previews inside the same context as in the app.
 export function defaultSetup({ app, appName, kind, framework, parseAst, setupFile, native }) {
   const head = [
-    `// Preview setup for ${appName}. Dogumentor runs this around every component`,
-    `// it previews in this app. Edit it freely; Dogumentor doesn't overwrite it.`,
+    `// Preview setup for ${appName}. Veteer runs this around every component`,
+    `// it previews in this app. Edit it freely; Veteer doesn't overwrite it.`,
     `// For a custom theme system, export setTheme(theme) and handle "light", "dark",`,
     `// or null to restore the app default.`,
   ];

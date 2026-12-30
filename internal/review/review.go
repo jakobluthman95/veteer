@@ -1,5 +1,5 @@
 // Package review stores reviews of plans and docs made in the desktop app,
-// and carries them between agent hooks, the Dogumentor CLI and the app.
+// and carries them between agent hooks, the Veteer CLI and the app.
 package review
 
 import (
@@ -9,8 +9,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/jakobluthman95/dogumentor/internal/envfile"
-	"github.com/jakobluthman95/dogumentor/internal/history"
+	"github.com/jakobluthman95/veteer/internal/envfile"
+	"github.com/jakobluthman95/veteer/internal/history"
 	"os"
 	"path/filepath"
 	"slices"
@@ -45,7 +45,7 @@ const (
 type Origin string
 
 const (
-	// FromAgent reviews were asked for by an agent (plan hook, dgm review or
+	// FromAgent reviews were asked for by an agent (plan hook, vtr review or
 	// the MCP server); the agent is waiting for the decision.
 	FromAgent Origin = "agent"
 	// FromApp reviews were started in the app; the agent fetches them, or
@@ -131,7 +131,7 @@ func SocketPath(docsDir string) string {
 		base = filepath.Join(home, ".config")
 	}
 	sum := sha256.Sum256([]byte(filepath.Clean(docsDir)))
-	return filepath.Join(base, "dogumentor", "desktop-"+hex.EncodeToString(sum[:4])+".sock")
+	return filepath.Join(base, "veteer", "desktop-"+hex.EncodeToString(sum[:4])+".sock")
 }
 
 func NewID() string {
@@ -258,17 +258,17 @@ func InboxText(reviews []*Review) string {
 	for i, r := range reviews {
 		parts[i] = Feedback(r)
 	}
-	return "Reviews the user sent from the Dogumentor desktop app. First tell the user in a sentence or two that you got " +
-		"them and what you'll change, then address each comment; the docs are in the Dogumentor docs folder (dgm --dir " +
+	return "Reviews the user sent from the Veteer desktop app. First tell the user in a sentence or two that you got " +
+		"them and what you'll change, then address each comment; the docs are in the Veteer docs folder (vtr --dir " +
 		"prints it).\n\n" + strings.Join(parts, "\n---\n\n")
 }
 
 // Target prefixes say how a review started in the app reaches its agent.
 const (
 	TargetSession = "session:"  // an agent session, through its hooks
-	TargetAgent   = "agent:"    // a running Dogumentor MCP server
+	TargetAgent   = "agent:"    // a running Veteer MCP server
 	TargetOrca    = "orca:"     // an agent in Orca, delivered at once
-	TargetTerm    = "terminal:" // an agent in one of Dogumentor's terminals
+	TargetTerm    = "terminal:" // an agent in one of Veteer's terminals
 )
 
 // LinkPlan makes a plan the next round of the plan it revises: the newest
@@ -332,16 +332,16 @@ func Feedback(r *Review) string {
 	case Page:
 		return pageFeedback(r)
 	case Board:
-		fmt.Fprintf(&b, "The user sent you the whiteboard %s from Dogumentor. Look at it with read_board (or dgm board show %s) before you answer.\n", r.Rel, r.Rel)
+		fmt.Fprintf(&b, "The user sent you the whiteboard %s from Veteer. Look at it with read_board (or vtr board show %s) before you answer.\n", r.Rel, r.Rel)
 		if note := strings.TrimSpace(r.Note); note != "" {
 			b.WriteString("\n## What they ask\n\n" + note + "\n")
 		}
 		return b.String()
 	case Finding:
-		fmt.Fprintf(&b, "The user asks you to fix a finding from a code review of %s in Dogumentor. Another agent found it.\n", r.Repo)
+		fmt.Fprintf(&b, "The user asks you to fix a finding from a code review of %s in Veteer. Another agent found it.\n", r.Repo)
 		b.WriteString("\n- Check first that it's right. If it isn't, change nothing and tell the user why.\n" +
 			"- Fix the whole problem, also in other places the finding names, and nothing else.\n" +
-			"- Don't commit or push, and don't open a review yourself: the user has your changes reviewed in Dogumentor.\n" +
+			"- Don't commit or push, and don't open a review yourself: the user has your changes reviewed in Veteer.\n" +
 			"- When you're done, tell the user in a sentence or two what you changed.\n")
 		for i, c := range r.Comments {
 			writeCodeComment(&b, i+1, c)
@@ -351,7 +351,7 @@ func Feedback(r *Review) string {
 		}
 		return b.String()
 	case Doc:
-		subject = "the doc " + r.Rel + " (in the Dogumentor docs folder)"
+		subject = "the doc " + r.Rel + " (in the Veteer docs folder)"
 	case Code:
 		subject = "the code changes in " + r.Repo
 		if r.Base != "" {
@@ -360,11 +360,11 @@ func Feedback(r *Review) string {
 	}
 	switch r.Decision {
 	case Approved:
-		fmt.Fprintf(&b, "The user approved %s in Dogumentor.\n", subject)
+		fmt.Fprintf(&b, "The user approved %s in Veteer.\n", subject)
 	case Dismissed:
-		fmt.Fprintf(&b, "The user closed the review of %s in Dogumentor without a decision.\n", subject)
+		fmt.Fprintf(&b, "The user closed the review of %s in Veteer without a decision.\n", subject)
 	default:
-		fmt.Fprintf(&b, "The user reviewed %s in Dogumentor and requested changes.\n", subject)
+		fmt.Fprintf(&b, "The user reviewed %s in Veteer and requested changes.\n", subject)
 	}
 	if len(r.Comments) > 0 {
 		b.WriteString("\n## Comments\n")

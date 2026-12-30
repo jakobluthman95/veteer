@@ -1,5 +1,5 @@
-// Package browse lets agents use the browser in the Dogumentor app, through
-// the MCP server and dgm browser.
+// Package browse lets agents use the browser in the Veteer app, through
+// the MCP server and vtr browser.
 package browse
 
 import (
@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/review"
+	"github.com/jakobluthman95/veteer/internal/review"
 )
 
 // What an agent can ask for.
@@ -59,7 +59,7 @@ func Ask(docsDir string, in Request) (*Result, error) {
 	var out Result
 	if err := review.Call(docsDir, "/browser", in, &out, AnswerTime+60*time.Second); err != nil {
 		if strings.Contains(err.Error(), "404 page not found") {
-			return nil, fmt.Errorf("this version of the Dogumentor app has no browser for agents; ask the user to update the app")
+			return nil, fmt.Errorf("this version of the Veteer app has no browser for agents; ask the user to update the app")
 		}
 		return nil, err
 	}

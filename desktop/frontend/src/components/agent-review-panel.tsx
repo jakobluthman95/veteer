@@ -267,7 +267,7 @@ function StartForm({
       } else {
         try {
           await navigator.clipboard.writeText(res.text);
-          toast.success("Copied the request. Paste it into an agent connected to Dogumentor.", { duration: 8000 });
+          toast.success("Copied the request. Paste it into an agent connected to Veteer.", { duration: 8000 });
         } catch {
           toast.info("The review is ready. Copy the request from the panel and paste it into an agent.", { duration: 8000 });
         }
@@ -297,7 +297,7 @@ function StartForm({
         verdict, and suggested changes you can apply.
       </p>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
-        <span className="font-medium">Dogumentor&apos;s own checks</span>
+        <span className="font-medium">Veteer&apos;s own checks</span>
         {checks === null ? (
           <LoadingIcon className="text-muted-foreground size-4 animate-spin" />
         ) : checks.length === 0 ? (
@@ -403,7 +403,7 @@ function JobView({
   async function copySummary() {
     try {
       await navigator.clipboard.writeText(await PRService.AgentReviewSummary(job.id));
-      toast.success("Copied the summary as Markdown. Dogumentor doesn't post it anywhere.");
+      toast.success("Copied the summary as Markdown. Veteer doesn't post it anywhere.");
     } catch (err) {
       toast.error(errorMessage(err));
     }
@@ -515,7 +515,7 @@ function JobView({
       )}
       {!job.verdict && (job.static?.length ?? 0) > 0 && (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
-          <span className="font-medium">Dogumentor&apos;s checks</span>
+          <span className="font-medium">Veteer&apos;s checks</span>
           <StaticList items={job.static!} />
         </div>
       )}
@@ -829,7 +829,7 @@ function VerdictView({
 
       {(job.static?.length ?? 0) > 0 && (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
-          <span className="font-medium">Dogumentor&apos;s checks</span>
+          <span className="font-medium">Veteer&apos;s checks</span>
           <StaticList items={job.static!} notes={notes} onJump={onJump} />
         </div>
       )}
@@ -1182,7 +1182,7 @@ function AppliedDialog({
         <DialogHeader>
           <DialogTitle>Check the applied change</DialogTitle>
           <DialogDescription>
-            Dogumentor changed <code>{r?.file}</code>
+            Veteer changed <code>{r?.file}</code>
             {r && r.endLine > r.startLine ? ` (now lines ${r.startLine}-${r.endLine})` : r && r.endLine === r.startLine ? ` (now line ${r.startLine})` : ""}. The highlighted lines
             are what changed. Check it&apos;s right, or undo it.
           </DialogDescription>

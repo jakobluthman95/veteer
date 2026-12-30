@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-// Dogumentor talks to Notion through one of two independent backends:
+// Veteer talks to Notion through one of two independent backends:
 //
 //   - NOTION_API_TOKEN set: direct HTTPS calls to the public Notion API with that
 //     token (an internal integration secret). No other tools needed.

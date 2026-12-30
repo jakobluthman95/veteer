@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/setup"
+	"github.com/jakobluthman95/veteer/internal/setup"
 )
 
 // Inbox is a running agent session's message socket (see agents.InboxEnv).

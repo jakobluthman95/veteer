@@ -14,9 +14,9 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
-	"github.com/jakobluthman95/dogumentor/internal/codereview"
-	"github.com/jakobluthman95/dogumentor/internal/devserver"
-	"github.com/jakobluthman95/dogumentor/internal/tickets"
+	"github.com/jakobluthman95/veteer/internal/codereview"
+	"github.com/jakobluthman95/veteer/internal/devserver"
+	"github.com/jakobluthman95/veteer/internal/tickets"
 )
 
 // EventBrowserServer says that a dev server the user started answers, or not.

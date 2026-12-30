@@ -53,7 +53,7 @@ export function TerminalSettings() {
         onChange={(id) => void change(TerminalService.UseLook(id === "app" ? "" : id))}
         className="grid-cols-2 sm:grid-cols-3"
       >
-        <Choice value="app" name="Dogumentor" about="Follows your theme">
+        <Choice value="app" name="Veteer" about="Follows your theme">
           <Swatch colors={own} font="var(--app-font-mono)" />
         </Choice>
         {shown.map((l) => (
@@ -126,7 +126,7 @@ export function TerminalSettings() {
         />
         <div className="grid gap-1">
           <Label htmlFor="terminal-notify">Notify me when an agent is done or waiting for me</Label>
-          <p className="text-muted-foreground text-xs">Only while Dogumentor isn&apos;t in front.</p>
+          <p className="text-muted-foreground text-xs">Only while Veteer isn&apos;t in front.</p>
         </div>
       </div>
       <div className="flex items-start gap-2">

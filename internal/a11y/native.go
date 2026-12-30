@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/jakobluthman95/dogumentor/internal/preview"
+	"github.com/jakobluthman95/veteer/internal/preview"
 )
 
 var nativeRules = []Rule{

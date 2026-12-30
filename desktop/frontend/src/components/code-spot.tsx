@@ -37,7 +37,7 @@ export function PlainCode({ path, text, spot }: { path: string; text: string; sp
   const end = spot?.end;
   const selected = useMemo<SelectedLineRange | null>(() => (start && end ? { start, end } : null), [start, end]);
   return (
-    <div className="dgm-diff">
+    <div className="vtr-diff">
       <File file={file} options={options} selectedLines={selected} />
     </div>
   );

@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	prreview "github.com/jakobluthman95/dogumentor/internal/pr-review"
-	"github.com/jakobluthman95/dogumentor/internal/preview"
+	prreview "github.com/jakobluthman95/veteer/internal/pr-review"
+	"github.com/jakobluthman95/veteer/internal/preview"
 )
 
 func TestImportedPullRequestSharesSetupFile(t *testing.T) {

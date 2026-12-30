@@ -58,7 +58,7 @@ export function RepoInstructionsSummary({ root, name }: { root: string; name: st
               ? "Loading…"
               : info.exists
                 ? `Agents follow your instructions for ${info.repo}${info.edited ? ", edited by hand" : ""}${info.updated ? ` · changed ${relativeTime(info.updated)}` : ""}.`
-                : "None yet. Agents follow the repo's own instruction files together with Dogumentor's review guide."}
+                : "None yet. Agents follow the repo's own instruction files together with Veteer's review guide."}
         </span>
       </div>
       <Button variant="outline" size="sm" disabled={!info} onClick={() => setOpen(true)}>
@@ -174,7 +174,7 @@ export function RepoInstructionsDialog({
           <DialogTitle>Agent review instructions for {current.repo || name}</DialogTitle>
           <DialogDescription>
             Agents get these first, before the repo&apos;s own instruction files (such as{" "}
-            <code>.github/copilot-instructions.md</code>) and Dogumentor&apos;s review guide, which are used together.
+            <code>.github/copilot-instructions.md</code>) and Veteer&apos;s review guide, which are used together.
             When they disagree with yours, yours win. They apply to every agent review of {current.repo || name}: its project and the pull requests
             you import.
           </DialogDescription>
@@ -190,7 +190,7 @@ export function RepoInstructionsDialog({
               <div data-slot="card" className="text-muted-foreground grid justify-items-start gap-3 rounded-lg border border-dashed p-6 text-sm">
                 <p>
                   No instructions for this repo yet, so agents follow only the repo&apos;s own instruction files
-                  together with Dogumentor&apos;s review guide.
+                  together with Veteer&apos;s review guide.
                 </p>
                 <p>
                   Build them from the template, where you answer a few questions, or write them yourself in Markdown.
@@ -231,7 +231,7 @@ export function RepoInstructionsDialog({
             <div className="grid gap-5 text-sm">
               <div className="text-muted-foreground grid gap-1.5">
                 <p>
-                  Each field fills a gap in Dogumentor&apos;s instructions template. Dogumentor adds a line to each
+                  Each field fills a gap in Veteer&apos;s instructions template. Veteer adds a line to each
                   telling the agent how to use it, such as &quot;a break of these is a critical or high finding&quot;.
                   Leave a field empty to leave it out; the repo&apos;s own files and the review guide cover it then.
                 </p>
@@ -292,7 +292,7 @@ export function RepoInstructionsDialog({
           <AlertDialogHeader>
             <AlertDialogTitle>Remove your instructions for {current.repo}?</AlertDialogTitle>
             <AlertDialogDescription>
-              Agents then follow only the repo&apos;s own instruction files together with Dogumentor&apos;s review guide. Reviews
+              Agents then follow only the repo&apos;s own instruction files together with Veteer&apos;s review guide. Reviews
               that already started keep their copy.
             </AlertDialogDescription>
           </AlertDialogHeader>

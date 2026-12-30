@@ -5,7 +5,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/jakobluthman95/dogumentor/internal/browser"
+	"github.com/jakobluthman95/veteer/internal/browser"
 )
 
 // maxListed is how many elements of a selected area an agent hears about.
@@ -60,7 +60,7 @@ func pageFeedback(r *Review) string {
 	if n := len(r.Comments); n > 1 {
 		what = fmt.Sprintf("%d comments", n)
 	}
-	fmt.Fprintf(&b, "The user left %s on a running web page, in Dogumentor's browser.\n", what)
+	fmt.Fprintf(&b, "The user left %s on a running web page, in Veteer's browser.\n", what)
 	b.WriteString("\n- Find the code behind each place. The component and its file are given when the page knows them; otherwise search for the text, classes and attributes.\n" +
 		"- Look at the picture of each place before you change anything.\n" +
 		"- Do what each comment asks and nothing else. If it's a question, answer it and change nothing.\n" +

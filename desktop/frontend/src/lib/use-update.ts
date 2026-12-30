@@ -25,7 +25,7 @@ export function useUpdate() {
   }, []);
 
   const install = useCallback(async () => {
-    if (!(await confirmStop("Update and restart Dogumentor?", "Update"))) return;
+    if (!(await confirmStop("Update and restart Veteer?", "Update"))) return;
     try {
       const note = await UpdateService.Install();
       toast.success(note);

@@ -5,7 +5,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/jakobluthman95/dogumentor/internal/browse"
+	"github.com/jakobluthman95/veteer/internal/browse"
 )
 
 type BrowserOpenIn struct {
@@ -33,18 +33,18 @@ type BrowserActIn struct {
 func (s *Server) registerBrowserTools(srv *mcp.Server) {
 	mcp.AddTool(srv, &mcp.Tool{
 		Name: "browser_open",
-		Description: "Open a page in the browser inside the Dogumentor app, where the user can watch. Use it to look at a project's " +
+		Description: "Open a page in the browser inside the Veteer app, where the user can watch. Use it to look at a project's " +
 			"running dev server or try a change. Returns the page as text with a ref for each part, errors from the console, and a " +
 			"picture. Addresses on this computer open at once; for any other site the app first asks the user.",
 	}, learn(s, s.browserOpen))
 	mcp.AddTool(srv, &mcp.Tool{
 		Name: "browser_look",
-		Description: "Look at the page that's open in the browser inside the Dogumentor app, which may be one the user opened: its " +
+		Description: "Look at the page that's open in the browser inside the Veteer app, which may be one the user opened: its " +
 			"text and controls with a ref for each, errors from the console, and a picture.",
 	}, learn(s, s.browserLook))
 	mcp.AddTool(srv, &mcp.Tool{
 		Name: "browser_act",
-		Description: "Use the page in the browser inside the Dogumentor app: click, hover, type in a field or choose from a list, " +
+		Description: "Use the page in the browser inside the Veteer app: click, hover, type in a field or choose from a list, " +
 			"press a key, scroll, go back or forward, or reload. Refs come from the latest browser result. Returns the page " +
 			"afterwards as text; ask for a picture when looks matter.",
 	}, learn(s, s.browserAct))

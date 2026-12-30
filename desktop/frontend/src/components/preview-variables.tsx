@@ -83,7 +83,7 @@ export function PreviewVariables({ wanted, others, undecided, saved, secrets, op
           )}
           <p className="text-muted-foreground flex gap-1.5 text-xs">
             <InfoIcon className="mt-0.5 size-3.5 shrink-0" />
-            <span>Dogumentor doesn&apos;t read your .env files. What you type stays on this computer and isn&apos;t shown to agents.</span>
+            <span>Veteer doesn&apos;t read your .env files. What you type stays on this computer and isn&apos;t shown to agents.</span>
           </p>
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>

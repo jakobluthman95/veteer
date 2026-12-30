@@ -15,7 +15,7 @@ type Move struct {
 	Category string `json:"category"`
 	// AsksCompleted: Jira asks for the completed story points with it.
 	AsksCompleted bool `json:"asksCompleted"`
-	// Needs names a field that Jira demands and Dogumentor can't fill in.
+	// Needs names a field that Jira demands and Veteer can't fill in.
 	Needs string `json:"needs"`
 }
 
@@ -176,7 +176,7 @@ func (c *Client) Label(ctx context.Context, site Site, key string, add, remove [
 // SetNumber sets a story point field, or clears it with nil.
 func (c *Client) SetNumber(ctx context.Context, site Site, key, field string, value *float64) error {
 	if !strings.HasPrefix(field, "customfield_") {
-		return errors.New("Dogumentor doesn't know this field in your Jira yet. Follow the ticket's board first")
+		return errors.New("Veteer doesn't know this field in your Jira yet. Follow the ticket's board first")
 	}
 	if value != nil && (*value < 0 || *value > 1000) {
 		return errors.New("story points go from 0 to 1000")

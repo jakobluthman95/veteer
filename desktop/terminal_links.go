@@ -11,12 +11,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/board"
-	"github.com/jakobluthman95/dogumentor/internal/codereview"
-	"github.com/jakobluthman95/dogumentor/internal/docs"
-	"github.com/jakobluthman95/dogumentor/internal/gitx"
-	"github.com/jakobluthman95/dogumentor/internal/pr-review"
-	"github.com/jakobluthman95/dogumentor/internal/search"
+	"github.com/jakobluthman95/veteer/internal/board"
+	"github.com/jakobluthman95/veteer/internal/codereview"
+	"github.com/jakobluthman95/veteer/internal/docs"
+	"github.com/jakobluthman95/veteer/internal/gitx"
+	"github.com/jakobluthman95/veteer/internal/pr-review"
+	"github.com/jakobluthman95/veteer/internal/search"
 )
 
 // What a piece of terminal output can point to.
@@ -51,7 +51,7 @@ type TerminalLink struct {
 	Worktree string `json:"worktree"`
 }
 
-// LinkedDoc is a doc about a ticket. Own says Dogumentor made it, so output
+// LinkedDoc is a doc about a ticket. Own says Veteer made it, so output
 // can be added to it.
 type LinkedDoc struct {
 	Rel     string `json:"rel"`

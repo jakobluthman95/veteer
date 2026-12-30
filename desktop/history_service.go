@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/history"
-	"github.com/jakobluthman95/dogumentor/internal/notion"
+	"github.com/jakobluthman95/veteer/internal/history"
+	"github.com/jakobluthman95/veteer/internal/notion"
 )
 
 type HistoryService struct{ dir string }
@@ -19,7 +19,7 @@ type Version struct {
 	Size   int64     `json:"size"`
 }
 
-// notionSnapshot is the ID of the last-push snapshot Dogumentor keeps for its Notion
+// notionSnapshot is the ID of the last-push snapshot Veteer keeps for its Notion
 // diffs, listed when the history has no push of its own yet.
 const notionSnapshot = "notion-snapshot"
 

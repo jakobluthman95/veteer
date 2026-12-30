@@ -1,6 +1,6 @@
 export type HelpTarget = { topic: string; anchor?: string };
 
-const eventName = "dgm:help";
+const eventName = "vtr:help";
 
 /** Opens a guide in the Help view, from anywhere in the app. */
 export function openHelp(topic: string, anchor?: string) {

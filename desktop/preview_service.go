@@ -15,12 +15,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/a11y"
-	"github.com/jakobluthman95/dogumentor/internal/codereview"
-	prreview "github.com/jakobluthman95/dogumentor/internal/pr-review"
-	"github.com/jakobluthman95/dogumentor/internal/preview"
-	"github.com/jakobluthman95/dogumentor/internal/review"
-	"github.com/jakobluthman95/dogumentor/internal/setup"
+	"github.com/jakobluthman95/veteer/internal/a11y"
+	"github.com/jakobluthman95/veteer/internal/codereview"
+	prreview "github.com/jakobluthman95/veteer/internal/pr-review"
+	"github.com/jakobluthman95/veteer/internal/preview"
+	"github.com/jakobluthman95/veteer/internal/review"
+	"github.com/jakobluthman95/veteer/internal/setup"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
@@ -380,7 +380,7 @@ func (s *CodeReviewService) RenderPreview(root, mergeBase string, f codereview.F
 	}
 	note := fmt.Sprintf("Built by %s's own %s with Node %s.", filepath.ToSlash(builder), tool, node)
 	if kit != nil {
-		note = "The web version of the component, drawn by Dogumentor's own tools. Sizes, fonts and shadows can differ a little from a phone."
+		note = "The web version of the component, drawn by Veteer's own tools. Sizes, fonts and shadows can differ a little from a phone."
 	}
 	names := append([]string{}, newRes.run.Missing...)
 	if example, name := preview.ExampleEnv(app.Dir); name != "" {
@@ -459,7 +459,7 @@ func (s *CodeReviewService) SetupRequest(root, path, problem string) (string, er
 	rel, _ := filepath.Rel(root, app.Dir)
 	file, _ := setupFor(root, app)
 	var b strings.Builder
-	fmt.Fprintf(&b, "Dogumentor previews components of %s on their own, outside the app (the component under review is %s). ", filepath.ToSlash(rel), path)
+	fmt.Fprintf(&b, "Veteer previews components of %s on their own, outside the app (the component under review is %s). ", filepath.ToSlash(rel), path)
 	fmt.Fprintf(&b, "Edit only this file so they render as they do in the app:\n\n%s\n\n", file)
 	if app.Kind == preview.Native {
 		b.WriteString("- This is a React Native app, drawn in a browser with react-native-web. The safe area, a navigation container with one screen, gestures and an empty Redux store are there already.\n")
@@ -475,7 +475,7 @@ func (s *CodeReviewService) SetupRequest(root, path, problem string) (string, er
 	}
 	b.WriteString("- For a custom theme system, export `setTheme(theme)` to handle \"light\", \"dark\", or `null` to restore the app default.\n")
 	b.WriteString("- Import from the app with its own aliases or absolute paths. Don't change any file in the repository.\n")
-	b.WriteString("Dogumentor reloads the preview when the file is saved.")
+	b.WriteString("Veteer reloads the preview when the file is saved.")
 	if problem = strings.TrimSpace(problem); problem != "" {
 		fmt.Fprintf(&b, "\n\nWhat's wrong in the preview now:\n\n%s", problem)
 	}

@@ -27,7 +27,7 @@ func (s *TerminalService) Pasted(drop bool) ([]PastedFile, error) {
 	if err != nil {
 		return nil, err
 	}
-	return pastedFrom(board, filepath.Join(cache, "dogumentor", "pasted"))
+	return pastedFrom(board, filepath.Join(cache, "veteer", "pasted"))
 }
 
 func pastedFrom(board, dir string) ([]PastedFile, error) {

@@ -34,7 +34,7 @@ test("what happens names the place and what the agent does", () => {
   assert.match(whatHappens({ ...plan, agent: "" })[0], /paste/);
 });
 
-test("the pill shows the furthest step, and Jira's pull requests when Dogumentor has none", () => {
+test("the pill shows the furthest step, and Jira's pull requests when Veteer has none", () => {
   const pull = { number: 1, url: "u", state: "merged", draft: false, review: "", base: "staging" };
   assert.equal(stageLook({}, null), null);
   assert.equal(stageLook({}, { stage: "merged", pull })?.text, "Merged into staging");

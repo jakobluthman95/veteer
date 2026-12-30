@@ -42,7 +42,7 @@ const oldTreeAge = 14 * 24 * time.Hour
 var oldTreeLock sync.Mutex
 
 // OldTree returns the repo in root as it was at commit, in a folder of
-// Dogumentor's own, so the old version can run with the packages of then.
+// Veteer's own, so the old version can run with the packages of then.
 // The repo itself isn't touched.
 func OldTree(root, commit string) (string, error) {
 	oldTreeLock.Lock()

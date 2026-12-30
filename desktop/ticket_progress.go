@@ -7,11 +7,11 @@ import (
 	"slices"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/codereview"
-	"github.com/jakobluthman95/dogumentor/internal/jira"
-	prreview "github.com/jakobluthman95/dogumentor/internal/pr-review"
-	"github.com/jakobluthman95/dogumentor/internal/review"
-	"github.com/jakobluthman95/dogumentor/internal/tickets"
+	"github.com/jakobluthman95/veteer/internal/codereview"
+	"github.com/jakobluthman95/veteer/internal/jira"
+	prreview "github.com/jakobluthman95/veteer/internal/pr-review"
+	"github.com/jakobluthman95/veteer/internal/review"
+	"github.com/jakobluthman95/veteer/internal/tickets"
 )
 
 const (
@@ -188,7 +188,7 @@ func (s *TicketService) addPulls(progress map[string]*tickets.Progress) string {
 }
 
 // LinkBranch picks the branch a ticket is worked on in. An empty branch lets
-// Dogumentor find it again.
+// Veteer find it again.
 func (s *TicketService) LinkBranch(key, root, branch string) error {
 	if !jira.ValidKey(key) {
 		return errors.New("that isn't a ticket number")

@@ -2,7 +2,7 @@
 
 package main
 
-import "github.com/jakobluthman95/dogumentor/internal/terminal"
+import "github.com/jakobluthman95/veteer/internal/terminal"
 
 func installedLooks() []terminal.Look { return nil }
 

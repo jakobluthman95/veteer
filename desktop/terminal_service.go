@@ -14,13 +14,13 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
-	"github.com/jakobluthman95/dogumentor/internal/agents"
-	"github.com/jakobluthman95/dogumentor/internal/connect"
-	"github.com/jakobluthman95/dogumentor/internal/review"
-	"github.com/jakobluthman95/dogumentor/internal/settings"
-	"github.com/jakobluthman95/dogumentor/internal/setup"
-	"github.com/jakobluthman95/dogumentor/internal/terminal"
-	"github.com/jakobluthman95/dogumentor/internal/version"
+	"github.com/jakobluthman95/veteer/internal/agents"
+	"github.com/jakobluthman95/veteer/internal/connect"
+	"github.com/jakobluthman95/veteer/internal/review"
+	"github.com/jakobluthman95/veteer/internal/settings"
+	"github.com/jakobluthman95/veteer/internal/setup"
+	"github.com/jakobluthman95/veteer/internal/terminal"
+	"github.com/jakobluthman95/veteer/internal/version"
 )
 
 // EventTerminalQuit asks the frontend to confirm quitting while programs run.
@@ -58,7 +58,7 @@ type TerminalService struct {
 }
 
 // newTerminalService takes the environment for the shells: the one the app
-// was started with, before Dogumentor's own tokens are added to it.
+// was started with, before Veteer's own tokens are added to it.
 func newTerminalService(env []string) *TerminalService {
 	s := &TerminalService{env: env, looks: installedLooks}
 	s.sessions = &terminal.Sessions{Dir: processDir, Changed: s.changed, Stepped: s.stepped}
@@ -148,9 +148,9 @@ func (s *TerminalService) startCommand(dir, command string) (terminal.Info, erro
 func agentCommand(id string) (string, error) {
 	a, ok := agents.Find(id)
 	if !ok || a.Terminal == nil {
-		return "", errors.New("Dogumentor can't start that agent in a terminal")
+		return "", errors.New("Veteer can't start that agent in a terminal")
 	}
-	exe, _ := dgmCLI()
+	exe, _ := vtrCLI()
 	return connect.TerminalCommand(a, exe, filepath.Join(setup.ConfigDir(), "terminal"))
 }
 
@@ -228,7 +228,7 @@ func (s *TerminalService) sendWhenStarted(id, text string, done func(error)) {
 // startable reports whether an agent can be started in a terminal.
 func startable(id string) error {
 	if a, ok := agents.Find(id); !ok || a.Terminal == nil {
-		return errors.New("Dogumentor can't start that agent in a terminal")
+		return errors.New("Veteer can't start that agent in a terminal")
 	}
 	return nil
 }

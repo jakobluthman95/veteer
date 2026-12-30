@@ -219,7 +219,7 @@ export function AddToDocDialog({
           </div>
           {confirm && (
             <p className="text-warning text-sm">
-              This doc wasn't created through Dogumentor, so it may belong to someone else. Add the image anyway?
+              This doc wasn't created through Veteer, so it may belong to someone else. Add the image anyway?
             </p>
           )}
         </div>

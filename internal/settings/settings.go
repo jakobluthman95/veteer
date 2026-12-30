@@ -1,5 +1,5 @@
 // Package settings keeps the desktop app's settings in
-// ~/.config/dogumentor/settings.json: the repos listed for code review and
+// ~/.config/veteer/settings.json: the repos listed for code review and
 // the base-branch rules per repo.
 package settings
 
@@ -11,9 +11,9 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/jakobluthman95/dogumentor/internal/codereview"
-	"github.com/jakobluthman95/dogumentor/internal/setup"
-	"github.com/jakobluthman95/dogumentor/internal/terminal"
+	"github.com/jakobluthman95/veteer/internal/codereview"
+	"github.com/jakobluthman95/veteer/internal/setup"
+	"github.com/jakobluthman95/veteer/internal/terminal"
 )
 
 type Settings struct {
@@ -43,7 +43,7 @@ type Terminal struct {
 	Quiet bool `json:"quiet,omitempty"`
 	// Still turns off the glow around a terminal that shows what its agent does.
 	Still bool `json:"still,omitempty"`
-	// Snippets are the saved prompts; nil means the ones Dogumentor comes with.
+	// Snippets are the saved prompts; nil means the ones Veteer comes with.
 	Snippets []Snippet `json:"snippets,omitzero"`
 }
 

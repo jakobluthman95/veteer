@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/envfile"
-	"github.com/jakobluthman95/dogumentor/internal/setup"
+	"github.com/jakobluthman95/veteer/internal/envfile"
+	"github.com/jakobluthman95/veteer/internal/setup"
 )
 
 // A folder that isn't a git repo is compared with a snapshot of it, taken
@@ -276,7 +276,7 @@ type ignores []string
 
 func loadIgnores(root string) ignores {
 	var out ignores
-	for _, name := range []string{".gitignore", ".dogumentorignore"} {
+	for _, name := range []string{".gitignore", ".veteerignore", ".dogumentorignore"} {
 		f, err := os.Open(filepath.Join(root, name))
 		if err != nil {
 			continue

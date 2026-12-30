@@ -3,7 +3,7 @@ package settings
 import (
 	"testing"
 
-	"github.com/jakobluthman95/dogumentor/internal/codereview"
+	"github.com/jakobluthman95/veteer/internal/codereview"
 )
 
 func TestUpdateSavesAndDedupes(t *testing.T) {

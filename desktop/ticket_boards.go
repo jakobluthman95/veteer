@@ -8,7 +8,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/jakobluthman95/dogumentor/internal/jira"
+	"github.com/jakobluthman95/veteer/internal/jira"
 )
 
 const maxBoards = 8

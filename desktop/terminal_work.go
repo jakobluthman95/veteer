@@ -9,14 +9,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/board"
-	"github.com/jakobluthman95/dogumentor/internal/codereview"
-	"github.com/jakobluthman95/dogumentor/internal/docs"
-	"github.com/jakobluthman95/dogumentor/internal/envfile"
-	"github.com/jakobluthman95/dogumentor/internal/gitx"
-	"github.com/jakobluthman95/dogumentor/internal/history"
-	"github.com/jakobluthman95/dogumentor/internal/settings"
-	"github.com/jakobluthman95/dogumentor/internal/setup"
+	"github.com/jakobluthman95/veteer/internal/board"
+	"github.com/jakobluthman95/veteer/internal/codereview"
+	"github.com/jakobluthman95/veteer/internal/docs"
+	"github.com/jakobluthman95/veteer/internal/envfile"
+	"github.com/jakobluthman95/veteer/internal/gitx"
+	"github.com/jakobluthman95/veteer/internal/history"
+	"github.com/jakobluthman95/veteer/internal/settings"
+	"github.com/jakobluthman95/veteer/internal/setup"
 )
 
 // Send types a message for the agent in a terminal, or keeps it until the
@@ -157,7 +157,7 @@ var bundledSnippets = []settings.Snippet{
 	{Name: "Where are we?", Text: "Sum up where we are: what's done, what's left, and what you need from me."},
 	{Name: "Check your work", Text: "Run the tests and type checks for what you changed in {project}, and fix what fails."},
 	{Name: "Review my changes", Text: "Review the changes on {branch} in {project}. Tell me what should be fixed before it's merged, most important first. Don't change anything yet."},
-	{Name: "Write a summary doc", Text: "Write a summary doc of what we did on {branch}, with Dogumentor's new_doc tool."},
+	{Name: "Write a summary doc", Text: "Write a summary doc of what we did on {branch}, with Veteer's new_doc tool."},
 }
 
 func snippets(t settings.Terminal) []settings.Snippet {
@@ -207,7 +207,7 @@ type OutputNote struct {
 }
 
 // SaveOutput keeps output from a terminal in a doc and returns the doc. It
-// only adds to docs that were made through Dogumentor.
+// only adds to docs that were made through Veteer.
 func (s *TerminalService) SaveOutput(n OutputNote) (string, error) {
 	title := strings.Join(strings.Fields(n.Title), " ")
 	if title == "" {
@@ -238,7 +238,7 @@ func (s *TerminalService) SaveOutput(n OutputNote) (string, error) {
 		return "", err
 	}
 	if !docs.IsCreated(s.dir, rel) {
-		return "", errors.New(rel + " wasn't made through Dogumentor, so it isn't changed")
+		return "", errors.New(rel + " wasn't made through Veteer, so it isn't changed")
 	}
 	old, err := os.ReadFile(path)
 	if err != nil {

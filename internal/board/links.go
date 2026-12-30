@@ -11,7 +11,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/jakobluthman95/dogumentor/internal/setup"
+	"github.com/jakobluthman95/veteer/internal/setup"
 )
 
 // Link is an image of a board placed in a doc. It's exported again when the
@@ -25,7 +25,7 @@ type Link struct {
 
 var linksMu sync.Mutex
 
-func linksPath(docsDir string) string { return filepath.Join(docsDir, ".dogumentor", "boards.json") }
+func linksPath(docsDir string) string { return filepath.Join(docsDir, ".veteer", "boards.json") }
 
 func loadLinks(docsDir string) map[string][]Link {
 	m := map[string][]Link{}

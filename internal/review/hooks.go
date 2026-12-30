@@ -9,15 +9,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/agents"
+	"github.com/jakobluthman95/veteer/internal/agents"
 )
 
-// Hook events Dogumentor handles, whatever the agent calls them.
+// Hook events Veteer handles, whatever the agent calls them.
 const (
 	HookPlan    = "plan"    // the agent finished a plan and waits for approval
 	HookPrompt  = "prompt"  // the user sent a message
 	HookSession = "session" // a session started
-	HookStatus  = "status"  // what the agent does now, for Dogumentor's terminal
+	HookStatus  = "status"  // what the agent does now, for Veteer's terminal
 )
 
 // hookEvent is what an adapter reads from an agent's hook input.
@@ -171,7 +171,7 @@ var adapters = map[string]adapter{
 	},
 }
 
-// HookAgents lists the agents dgm review hook has an adapter for.
+// HookAgents lists the agents vtr review hook has an adapter for.
 func HookAgents() []string {
 	var out []string
 	for _, a := range agents.All() {
@@ -286,7 +286,7 @@ func planHook(dir, agentID, label string, ev hookEvent, ad adapter, out io.Write
 	LinkPlan(dir, r, time.Now())
 	got, err := Request(dir, r)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "dgm:", err, "- showing the plan in the agent instead.")
+		fmt.Fprintln(os.Stderr, "vtr:", err, "- showing the plan in the agent instead.")
 		return nil
 	}
 	return ad.plan(&planResult{Review: got, Feedback: Feedback(got)}, out)
@@ -364,7 +364,7 @@ func claudeCodeDoing(raw map[string]any) *Doing {
 	return nil
 }
 
-// ompDoing reads a step from what Dogumentor's extension for OMP sends: the
+// ompDoing reads a step from what Veteer's extension for OMP sends: the
 // tool, its args and, for files, the details of its result.
 func ompDoing(raw map[string]any) *Doing {
 	cwd := str(raw, "cwd")
@@ -410,7 +410,7 @@ func claudeCodeLabel() string {
 	}
 }
 
-// shellAgent is the agent running this dgm command, when it says so through
+// shellAgent is the agent running this vtr command, when it says so through
 // its session variable, with its session ID.
 func shellAgent() (agents.Agent, string) {
 	for _, a := range agents.All() {

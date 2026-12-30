@@ -25,7 +25,7 @@ type Look struct {
 	OptionIsMeta bool   `json:"optionIsMeta"`
 	BrightBold   bool   `json:"brightBold"`
 
-	// Skipped names what the profile uses that Dogumentor can't copy.
+	// Skipped names what the profile uses that Veteer can't copy.
 	Skipped []string `json:"skipped"`
 }
 

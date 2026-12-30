@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/browser"
+	"github.com/jakobluthman95/veteer/internal/browser"
 )
 
 func TestPageFeedback(t *testing.T) {

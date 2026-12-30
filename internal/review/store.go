@@ -15,7 +15,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/agents"
+	"github.com/jakobluthman95/veteer/internal/agents"
 )
 
 // queueTimeout is how long an agent's command gets to queue a message.

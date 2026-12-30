@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/codereview"
-	"github.com/jakobluthman95/dogumentor/internal/gitx"
+	"github.com/jakobluthman95/veteer/internal/codereview"
+	"github.com/jakobluthman95/veteer/internal/gitx"
 )
 
 // Progress is how far the work on a ticket has come, as far as this computer
@@ -33,7 +33,7 @@ type Progress struct {
 	// aren't committed.
 	Commits     int `json:"commits"`
 	Uncommitted int `json:"uncommitted"`
-	// Reviewed is when the changes were last reviewed in Dogumentor.
+	// Reviewed is when the changes were last reviewed in Veteer.
 	Reviewed time.Time        `json:"reviewed,omitzero"`
 	Pull     *codereview.Pull `json:"pull"`
 
@@ -63,7 +63,7 @@ func links() map[string]Link {
 	return out
 }
 
-// SetLink picks the branch of a ticket, or lets Dogumentor find it again when
+// SetLink picks the branch of a ticket, or lets Veteer find it again when
 // the branch is "".
 func SetLink(key string, l Link) error {
 	if l.Branch = strings.TrimSpace(l.Branch); l.Branch != "" {

@@ -3,7 +3,7 @@ package main
 import (
 	"path/filepath"
 
-	"github.com/jakobluthman95/dogumentor/internal/notion"
+	"github.com/jakobluthman95/veteer/internal/notion"
 )
 
 type pushPlan = *notion.PushPlan

@@ -170,7 +170,7 @@ function SignIn({ waiting, error }: { waiting: boolean; error: string }) {
         </EmptyMedia>
         <EmptyTitle>See your Jira tickets here</EmptyTitle>
         <EmptyDescription>
-          Read the tickets assigned to you, and send them to an agent to investigate, plan or work on. Dogumentor only asks to read, and keeps the login in your system keychain.
+          Read the tickets assigned to you, and send them to an agent to investigate, plan or work on. Veteer only asks to read, and keeps the login in your system keychain.
         </EmptyDescription>
       </EmptyHeader>
       <EmptyContent>

@@ -1,4 +1,4 @@
-module github.com/jakobluthman95/dogumentor
+module github.com/jakobluthman95/veteer
 
 go 1.27.3
 

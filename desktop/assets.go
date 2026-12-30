@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/jakobluthman95/dogumentor/internal/render"
+	"github.com/jakobluthman95/veteer/internal/render"
 )
 
 // docAssets serves files from the docs folder under render.AssetPrefix, so

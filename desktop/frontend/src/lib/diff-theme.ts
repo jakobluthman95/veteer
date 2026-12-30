@@ -18,13 +18,13 @@ const tokenColors = [
   { scope: ["entity.other.attribute-name"], settings: { foreground: "var(--code-attribute)" } },
 ];
 
-const dark = { name: "dgm-dark", type: "dark", colors, tokenColors };
-const light = { name: "dgm-light", type: "light", colors, tokenColors };
+const dark = { name: "vtr-dark", type: "dark", colors, tokenColors };
+const light = { name: "vtr-light", type: "light", colors, tokenColors };
 
-registerCustomTheme("dgm-dark", async () => dark as never);
-registerCustomTheme("dgm-light", async () => light as never);
+registerCustomTheme("vtr-dark", async () => dark as never);
+registerCustomTheme("vtr-light", async () => light as never);
 
-export const diffThemes = { dark: "dgm-dark", light: "dgm-light" } as const;
+export const diffThemes = { dark: "vtr-dark", light: "vtr-light" } as const;
 
 export function diffThemeType(resolved: string | undefined): "dark" | "light" {
   return resolved === "light" ? "light" : "dark";

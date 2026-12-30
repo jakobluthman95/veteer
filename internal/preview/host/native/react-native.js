@@ -1,6 +1,6 @@
 const React = require("react");
 const web = require("react-native-web");
-const standin = require("dogumentor-native/standin");
+const standin = require("veteer-native/standin");
 
 const params = new URLSearchParams(typeof location === "undefined" ? "" : location.search);
 const os = params.get("pv-platform") === "android" ? "android" : "ios";

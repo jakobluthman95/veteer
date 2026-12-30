@@ -14,7 +14,7 @@ import (
 // fill puts something on a clipboard of the test's own, never the user's.
 func fill(t *testing.T, script string) string {
 	t.Helper()
-	board := "dgm-test-" + filepath.Base(t.TempDir()) + t.Name()
+	board := "vtr-test-" + filepath.Base(t.TempDir()) + t.Name()
 	js := `ObjC.import("AppKit"); const b = $.NSPasteboard.pasteboardWithName("` + board + `"); b.clearContents; ` + script
 	if out, err := exec.Command("/usr/bin/osascript", "-l", "JavaScript", "-e", js).CombinedOutput(); err != nil {
 		t.Skipf("no clipboard here: %v %s", err, out)

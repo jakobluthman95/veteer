@@ -97,7 +97,7 @@ export type Pull = { number: number; url: string; state: string; draft: boolean;
 type Known = { stage: string; pull: Pull | null };
 export type StageLook = { text: string; color: ProjectColor | null; icon: "work" | "review" | "pull" | "merged"; pull: Pull | null };
 
-/** The furthest step of the work on a ticket: what Dogumentor knows itself, else the pull requests Jira knows about. */
+/** The furthest step of the work on a ticket: what Veteer knows itself, else the pull requests Jira knows about. */
 export function stageLook(t: { pulls?: string; pullCount?: number }, p?: Known | null): StageLook | null {
   const look = (text: string, color: ProjectColor | null, icon: StageLook["icon"]) => ({ text, color, icon, pull: p?.pull ?? null });
   switch (p?.stage) {

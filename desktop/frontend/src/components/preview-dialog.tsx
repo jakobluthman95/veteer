@@ -219,7 +219,7 @@ export function PreviewDialog({
 }) {
   const [tab, setTab] = useState(0);
   const options = native ? phoneOptions : widthOptions;
-  const widthKey = native ? "dgm-pv-phone" : `dgm-pv-width:${root}:${path}`;
+  const widthKey = native ? "vtr-pv-phone" : `vtr-pv-width:${root}:${path}`;
   const defaultWidth = native ? "iphone" : "fit";
   const [width, setWidthState] = useState(() => localStorage.getItem(widthKey) ?? defaultWidth);
   const setWidth = (w: string) => {

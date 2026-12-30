@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/codereview"
+	"github.com/jakobluthman95/veteer/internal/codereview"
 )
 
 func noRules(string) []codereview.Rule { return nil }

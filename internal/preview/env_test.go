@@ -11,13 +11,13 @@ func TestExampleEnv(t *testing.T) {
 	if v, name := ExampleEnv(dir); v != nil || name != "" {
 		t.Errorf("no files: %v %q", v, name)
 	}
-	t.Setenv("DGM_TEST_SET", "mine")
+	t.Setenv("VTR_TEST_SET", "mine")
 	write(t, filepath.Join(dir, ".env.example"), `# settings
 API_KEY=abc # a comment
 export URL="https://example.com/#top"
 EMPTY=
 NOTE=# only a comment
-DGM_TEST_SET=theirs
+VTR_TEST_SET=theirs
 NODE_OPTIONS=--inspect
 FULL=${URL}/x
 `, 0o644)

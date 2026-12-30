@@ -13,13 +13,13 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
-	"github.com/jakobluthman95/dogumentor/internal/agents"
-	"github.com/jakobluthman95/dogumentor/internal/review"
+	"github.com/jakobluthman95/veteer/internal/agents"
+	"github.com/jakobluthman95/veteer/internal/review"
 )
 
 func startReviews(t *testing.T) (*ReviewService, string) {
 	t.Helper()
-	cfg, err := os.MkdirTemp("/tmp", "dgmt")
+	cfg, err := os.MkdirTemp("/tmp", "vtrt")
 	if err != nil {
 		t.Fatal(err)
 	}

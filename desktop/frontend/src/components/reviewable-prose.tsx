@@ -62,8 +62,8 @@ export function ReviewableProse({
     setChangeAt(next);
     const el = changes[next];
     el.scrollIntoView({ behavior: "smooth", block: "center" });
-    el.classList.add("dgm-change-focus");
-    window.setTimeout(() => el.classList.remove("dgm-change-focus"), 900);
+    el.classList.add("vtr-change-focus");
+    window.setTimeout(() => el.classList.remove("vtr-change-focus"), 900);
   }
 
   useEffect(() => {
@@ -102,18 +102,18 @@ export function ReviewableProse({
     }
     if (!supportsHighlights) return;
     const all = [...ranges.entries()].filter(([id]) => id !== activeId).map(([, r]) => r);
-    CSS.highlights.set("dgm-comment", new Highlight(...all));
+    CSS.highlights.set("vtr-comment", new Highlight(...all));
     const active = activeId ? ranges.get(activeId) : undefined;
-    if (active) CSS.highlights.set("dgm-comment-active", new Highlight(active));
-    else CSS.highlights.delete("dgm-comment-active");
+    if (active) CSS.highlights.set("vtr-comment-active", new Highlight(active));
+    else CSS.highlights.delete("vtr-comment-active");
   }, [html, comments, activeId, onMissing]);
 
   useEffect(
     () => () => {
       if (!supportsHighlights) return;
-      CSS.highlights.delete("dgm-comment");
-      CSS.highlights.delete("dgm-comment-active");
-      CSS.highlights.delete("dgm-pending");
+      CSS.highlights.delete("vtr-comment");
+      CSS.highlights.delete("vtr-comment-active");
+      CSS.highlights.delete("vtr-pending");
     },
     [],
   );
@@ -125,8 +125,8 @@ export function ReviewableProse({
     const el = r?.startContainer.parentElement;
     if (!el) return;
     el.scrollIntoView({ behavior: "smooth", block: "center" });
-    el.classList.add("dgm-change-focus");
-    const t = window.setTimeout(() => el.classList.remove("dgm-change-focus"), 900);
+    el.classList.add("vtr-change-focus");
+    const t = window.setTimeout(() => el.classList.remove("vtr-change-focus"), 900);
     return () => window.clearTimeout(t);
   }, [focusQuote]);
 
@@ -139,8 +139,8 @@ export function ReviewableProse({
 
   useEffect(() => {
     if (!supportsHighlights) return;
-    if (writing && selected) CSS.highlights.set("dgm-pending", new Highlight(selected.range));
-    else CSS.highlights.delete("dgm-pending");
+    if (writing && selected) CSS.highlights.set("vtr-pending", new Highlight(selected.range));
+    else CSS.highlights.delete("vtr-pending");
   }, [writing, selected]);
 
   useEffect(() => {

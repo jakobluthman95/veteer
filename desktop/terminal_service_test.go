@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/terminal"
+	"github.com/jakobluthman95/veteer/internal/terminal"
 )
 
 const itermPlist = `<?xml version="1.0" encoding="UTF-8"?>

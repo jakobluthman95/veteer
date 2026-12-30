@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jakobluthman95/dogumentor/internal/review"
+	"github.com/jakobluthman95/veteer/internal/review"
 )
 
 func opts(t *testing.T) Options {
@@ -20,7 +20,7 @@ func opts(t *testing.T) Options {
 		_ = os.Symlink(git, filepath.Join(bin, "git"))
 	}
 	t.Setenv("PATH", bin)
-	return Options{Home: home, Exe: "/opt/dgm/bin/dgm", DocsDir: filepath.Join(home, "docs")}
+	return Options{Home: home, Exe: "/opt/vtr/bin/vtr", DocsDir: filepath.Join(home, "docs")}
 }
 
 func connectAll(t *testing.T, id string, o Options) *Plan {
@@ -77,8 +77,8 @@ func TestConnectHookFiles(t *testing.T) {
 		t.Fatal("connecting an agent without a session variable should open its plans in the app")
 	}
 	connectAll(t, "omp", o)
-	b, _ = os.ReadFile(filepath.Join(o.Home, ".omp", "agent", "extensions", "dogumentor.ts"))
-	if !strings.Contains(string(b), `const DGM = "/opt/dgm/bin/dgm"`) || !strings.Contains(string(b), "plan_review_requested") {
+	b, _ = os.ReadFile(filepath.Join(o.Home, ".omp", "agent", "extensions", "veteer.ts"))
+	if !strings.Contains(string(b), `const VTR = "/opt/vtr/bin/vtr"`) || !strings.Contains(string(b), "plan_review_requested") {
 		t.Fatalf("omp extension:\n%s", b)
 	}
 }
@@ -158,7 +158,7 @@ func TestExistingClaudeHooksCount(t *testing.T) {
 	o := opts(t)
 	path := filepath.Join(o.Home, ".claude", "settings.json")
 	_ = os.MkdirAll(filepath.Dir(path), 0o755)
-	cur := `{"hooks":{"PermissionRequest":[{"matcher":"ExitPlanMode","hooks":[{"type":"command","command":"dgm review hook plan 2>/dev/null || true","timeout":86400}]}],"UserPromptSubmit":[{"hooks":[{"type":"command","command":"dgm review hook prompt 2>/dev/null || true","timeout":10}]}],"SessionStart":[{"matcher":"startup|resume","hooks":[{"type":"command","command":"dgm review hook session 2>/dev/null || true","timeout":10}]}]}}`
+	cur := `{"hooks":{"PermissionRequest":[{"matcher":"ExitPlanMode","hooks":[{"type":"command","command":"vtr review hook plan 2>/dev/null || true","timeout":86400}]}],"UserPromptSubmit":[{"hooks":[{"type":"command","command":"vtr review hook prompt 2>/dev/null || true","timeout":10}]}],"SessionStart":[{"matcher":"startup|resume","hooks":[{"type":"command","command":"vtr review hook session 2>/dev/null || true","timeout":10}]}]}}`
 	_ = os.WriteFile(path, []byte(cur), 0o644)
 	p, err := PlanConnect("claude-code", o)
 	if err != nil {
@@ -177,9 +177,9 @@ func TestCopiedHooksAreReplaced(t *testing.T) {
 	_ = os.MkdirAll(filepath.Dir(path), 0o755)
 	cur := `{"hooks":{
 "PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"guard.sh"}]}],
-"PermissionRequest":[{"matcher":"ExitPlanMode","hooks":[{"type":"command","command":"dgm review hook plan 2>/dev/null || true"}]},{"hooks":[{"type":"command","command":"other-permission"}]}],
-"SessionStart":[{"matcher":"startup|resume","hooks":[{"type":"command","command":"/x/dgm review hook session --agent claude-code 2>/dev/null || true"}]},{"hooks":[{"type":"command","command":"other-start >/dev/null 2>&1 && true"}]}],
-"UserPromptSubmit":[{"hooks":[{"type":"command","command":"dgm review hook prompt"},{"type":"command","command":"other-prompt"}]}]}}`
+"PermissionRequest":[{"matcher":"ExitPlanMode","hooks":[{"type":"command","command":"vtr review hook plan 2>/dev/null || true"}]},{"hooks":[{"type":"command","command":"other-permission"}]}],
+"SessionStart":[{"matcher":"startup|resume","hooks":[{"type":"command","command":"/x/vtr review hook session --agent claude-code 2>/dev/null || true"}]},{"hooks":[{"type":"command","command":"other-start >/dev/null 2>&1 && true"}]}],
+"UserPromptSubmit":[{"hooks":[{"type":"command","command":"vtr review hook prompt"},{"type":"command","command":"other-prompt"}]}]}}`
 	_ = os.WriteFile(path, []byte(cur), 0o644)
 	if st, _ := StatusOf("codex", o); st.Delivery != StateUpdate {
 		t.Fatalf("delivery = %s, want %s", st.Delivery, StateUpdate)
@@ -221,5 +221,42 @@ func TestCopiedHooksAreReplaced(t *testing.T) {
 	approve("user_prompt_submit:1:0")
 	if st, _ := StatusOf("codex", o); st.Delivery != StateOK || st.Approve != "" {
 		t.Fatalf("both hooks are approved: %+v", st)
+	}
+}
+
+func TestDogumentorsHooksAreReplaced(t *testing.T) {
+	o := opts(t)
+	path := filepath.Join(o.Home, ".claude", "settings.json")
+	_ = os.MkdirAll(filepath.Dir(path), 0o755)
+	cur := `{"hooks":{"PermissionRequest":[{"matcher":"ExitPlanMode","hooks":[{"type":"command","command":"dgm review hook plan 2>/dev/null || true","timeout":86400}]}],"UserPromptSubmit":[{"hooks":[{"type":"command","command":"other"},{"type":"command","command":"dgm review hook prompt"}]}],"SessionStart":[{"matcher":"startup|resume","hooks":[{"type":"command","command":"'/a b/dgm' review hook session --agent claude-code 2>/dev/null || true","timeout":10}]}]}}`
+	_ = os.WriteFile(path, []byte(cur), 0o644)
+	connectAll(t, "claude-code", o)
+	b, _ := os.ReadFile(path)
+	got := string(b)
+	if strings.Contains(got, "dgm") || strings.Count(got, `"other"`) != 1 {
+		t.Fatalf("got:\n%s", got)
+	}
+	for _, kind := range []string{"plan", "prompt", "session"} {
+		if strings.Count(got, "review hook "+kind+" --agent claude-code") != 1 {
+			t.Errorf("want one %s hook:\n%s", kind, got)
+		}
+	}
+}
+
+func TestDogumentorsNamedHooksAndExtensionAreReplaced(t *testing.T) {
+	o := opts(t)
+	path := filepath.Join(o.Home, ".gemini", "config", "hooks.json")
+	_ = os.MkdirAll(filepath.Dir(path), 0o755)
+	_ = os.WriteFile(path, []byte(`{"dogumentor":{"SessionStart":[{"type":"command","command":"dgm review hook session --agent antigravity"}]},"other":{}}`), 0o644)
+	connectAll(t, "antigravity", o)
+	if b, _ := os.ReadFile(path); strings.Contains(string(b), "dogumentor") || !strings.Contains(string(b), `"veteer"`) || !strings.Contains(string(b), `"other"`) {
+		t.Fatalf("got:\n%s", b)
+	}
+	old := filepath.Join(filepath.Dir(ompExtensionPath(o.Home)), "dogumentor.ts")
+	_ = os.MkdirAll(filepath.Dir(old), 0o755)
+	_ = os.WriteFile(old, []byte("// @dogumentor-managed\n"), 0o644)
+	connectAll(t, "omp", o)
+	if _, err := os.Stat(old); !os.IsNotExist(err) {
+		t.Fatal("the old extension should be removed")
 	}
 }

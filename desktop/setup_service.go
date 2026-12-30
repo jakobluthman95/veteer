@@ -9,14 +9,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/connect"
-	"github.com/jakobluthman95/dogumentor/internal/guide"
-	"github.com/jakobluthman95/dogumentor/internal/render"
-	"github.com/jakobluthman95/dogumentor/internal/setup"
+	"github.com/jakobluthman95/veteer/internal/connect"
+	"github.com/jakobluthman95/veteer/internal/guide"
+	"github.com/jakobluthman95/veteer/internal/render"
+	"github.com/jakobluthman95/veteer/internal/setup"
 )
 
 // SetupService backs the Setup page and first-run setup (the same checks as
-// dgm doctor, installing dgm, connecting agents as dgm connect does) and the
+// vtr doctor, installing vtr, connecting agents as vtr connect does) and the
 // Help view.
 type SetupService struct {
 	dir       string
@@ -43,25 +43,25 @@ type ConnectPlanView struct {
 
 func (s *SetupService) Checks() []setup.Check { return setup.Checks(s.dir) }
 
-// dgmCLI is the Dogumentor command agents should start. The app itself isn't it.
-func dgmCLI() (string, error) {
-	if p, err := exec.LookPath("dgm"); err == nil {
+// vtrCLI is the Veteer command agents should start. The app itself isn't it.
+func vtrCLI() (string, error) {
+	if p, err := exec.LookPath("vtr"); err == nil {
 		if abs, err := filepath.EvalSymlinks(p); err == nil {
 			return abs, nil
 		}
 		return p, nil
 	}
 	if home, err := os.UserHomeDir(); err == nil {
-		p := filepath.Join(home, ".local", "bin", "dgm")
+		p := filepath.Join(home, ".local", "bin", "vtr")
 		if _, err := os.Stat(p); err == nil {
 			return p, nil
 		}
 	}
-	return "", errors.New("the dgm command isn't installed yet; agents need it to talk to Dogumentor (Setup installs it)")
+	return "", errors.New("the vtr command isn't installed yet; agents need it to talk to Veteer (Setup installs it)")
 }
 
 func (s *SetupService) connectOptions(takePlan bool) (connect.Options, error) {
-	exe, err := dgmCLI()
+	exe, err := vtrCLI()
 	if err != nil {
 		return connect.Options{}, err
 	}
@@ -141,7 +141,7 @@ func (s *SetupService) Help(name string) (HelpPage, error) {
 	return HelpPage{Name: name, Title: title, HTML: string(html)}, nil
 }
 
-// Locations are where Dogumentor keeps things, for the settings dialog.
+// Locations are where Veteer keeps things, for the settings dialog.
 type Locations struct {
 	DocsDir      string `json:"docsDir"`
 	EnvFile      string `json:"envFile"`

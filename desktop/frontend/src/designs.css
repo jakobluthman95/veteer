@@ -548,7 +548,7 @@
   }
   .doc-prose tbody tr {
     border: 0;
-    &:hover:not(.dgm-changed-block, .dgm-added-block) {
+    &:hover:not(.vtr-changed-block, .vtr-added-block) {
       background: var(--stroke-low);
     }
   }
@@ -702,7 +702,7 @@
   .doc-prose :is(thead, tbody) tr {
     border: 0;
   }
-  .doc-prose tbody tr:not(.dgm-changed-block, .dgm-added-block) td {
+  .doc-prose tbody tr:not(.vtr-changed-block, .vtr-added-block) td {
     background: var(--muted);
   }
   .doc-prose td:first-child {

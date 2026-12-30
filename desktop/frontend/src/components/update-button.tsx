@@ -36,7 +36,7 @@ export function UpdateButton() {
           </Button>
         </TooltipTrigger>
         <TooltipContent>
-          Downloads v{state.latest}, {state.managesCli ? "updates dgm too, " : ""}and restarts the app. Release notes are
+          Downloads v{state.latest}, {state.managesCli ? "updates vtr too, " : ""}and restarts the app. Release notes are
           in Settings → Updates.
         </TooltipContent>
       </Tooltip>

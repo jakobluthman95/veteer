@@ -12,9 +12,9 @@ type Kept = { id: string; tickets: Ticket[]; total: number; complete: boolean; c
 /** The backlog that was shown last, so it's still there after opening a ticket. */
 export const keptBacklog = createStore<Kept | null>(null);
 export const backlogNarrow = createStore<Narrow>(noNarrow);
-export const backlogSort = createStore<SortBy>("rank", "dgm.backlogSort");
+export const backlogSort = createStore<SortBy>("rank", "vtr.backlogSort");
 /** Tickets that are merged but still open in Jira are left out until the user asks. */
-export const backlogMerged = createStore(false, "dgm.backlogMerged");
+export const backlogMerged = createStore(false, "vtr.backlogMerged");
 export const backlogRows = createStore(pageOfRows);
 
 export function narrowBacklog(change: Partial<Narrow>) {

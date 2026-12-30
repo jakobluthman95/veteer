@@ -26,7 +26,7 @@ func Env(base []string, version string) []string {
 	if !hasLocale {
 		out = append(out, "LANG=en_US.UTF-8")
 	}
-	return append(out, "TERM=xterm-256color", "COLORTERM=truecolor", "TERM_PROGRAM=Dogumentor", "TERM_PROGRAM_VERSION="+version)
+	return append(out, "TERM=xterm-256color", "COLORTERM=truecolor", "TERM_PROGRAM=Veteer", "TERM_PROGRAM_VERSION="+version)
 }
 
 // DefaultShell is the user's login shell.

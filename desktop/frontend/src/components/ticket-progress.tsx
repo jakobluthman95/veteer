@@ -58,7 +58,7 @@ export function ProgressPart({
       done: !!p && (p.commits > 0 || p.uncommitted > 0 || !!pull),
       detail: p ? [p.commits > 0 && (p.commits === 1 ? "1 commit" : `${p.commits} commits`), p.uncommitted > 0 && `${files(p.uncommitted)} not committed`].filter(Boolean).join(", ") : "",
     },
-    { name: "Reviewed in Dogumentor", done: !!reviewed, detail: reviewed && relativeTime(reviewed) },
+    { name: "Reviewed in Veteer", done: !!reviewed, detail: reviewed && relativeTime(reviewed) },
     {
       name: pull ? `Pull request #${pull.number}` : "Pull request",
       done: !!pull || !!fromJira,
@@ -172,7 +172,7 @@ function BranchDialog({ ticket, progress, repos, onClose }: { ticket: Ticket; pr
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Which branch is {ticket.key} worked on in?</DialogTitle>
-          <DialogDescription>Dogumentor follows its changes, reviews and pull request.</DialogDescription>
+          <DialogDescription>Veteer follows its changes, reviews and pull request.</DialogDescription>
         </DialogHeader>
         <form
           className="grid gap-4"

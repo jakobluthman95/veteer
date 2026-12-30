@@ -1,7 +1,7 @@
 import { Call, Events } from "@wailsio/runtime";
 import { liveFrame } from "@/lib/a11y";
 
-// The debug bridge exists only in local builds made with the dgmdebug tag
+// The debug bridge exists only in local builds made with the vtrdebug tag
 // (make desktop-dev-install). In any other build the app has no
 // DebugService, the first call fails, and nothing here is switched on.
 
@@ -76,7 +76,7 @@ function frame(which: string | number) {
   };
 }
 
-// Helpers for code sent to the bridge, available as `dgm`.
+// Helpers for code sent to the bridge, available as `vtr`.
 const helpers = {
   frame,
   call: (method: string, ...args: unknown[]) => Call.ByName(method.includes(".") ? "main." + method : method, ...args),
@@ -124,16 +124,16 @@ export async function startDebugBridge() {
   }
   window.addEventListener("error", (e) => log("uncaught", [`${e.message}\n${e.error?.stack ?? ""}`]));
   window.addEventListener("unhandledrejection", (e) => log("unhandled rejection", [e.reason]));
-  (window as unknown as { dgm: typeof helpers }).dgm = helpers;
+  (window as unknown as { vtr: typeof helpers }).vtr = helpers;
   Events.On("debug:eval", async (ev) => {
     const { id, code } = ev.data as { id: string; code: string };
     try {
-      const fn = new Function("dgm", `return (async () => {\n${code}\n})()`);
+      const fn = new Function("vtr", `return (async () => {\n${code}\n})()`);
       const value = await fn(helpers);
       await Call.ByName(svc + "Result", id, text(value), "");
     } catch (err) {
       await Call.ByName(svc + "Result", id, "", err instanceof Error ? `${err.message}\n${err.stack ?? ""}` : String(err));
     }
   });
-  console.info("Dogumentor debug bridge is on (local build).");
+  console.info("Veteer debug bridge is on (local build).");
 }

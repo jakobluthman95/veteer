@@ -10,15 +10,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/docs"
-	"github.com/jakobluthman95/dogumentor/internal/render"
-	"github.com/jakobluthman95/dogumentor/internal/search"
-	"github.com/jakobluthman95/dogumentor/internal/term"
+	"github.com/jakobluthman95/veteer/internal/docs"
+	"github.com/jakobluthman95/veteer/internal/render"
+	"github.com/jakobluthman95/veteer/internal/search"
+	"github.com/jakobluthman95/veteer/internal/term"
 )
 
 const checkUsage = `Usage:
-  dgm check <file.md>…        check docs against the agent-index and template rules (read-only)
-  dgm check --all             check every doc that has an agent index
+  vtr check <file.md>…        check docs against the agent-index and template rules (read-only)
+  vtr check --all             check every doc that has an agent index
 
   --json   print JSON
 
@@ -82,7 +82,7 @@ func DocIn(all []search.Doc, path string, content []byte, now time.Time) []Issue
 		add("error", "%v", err)
 		return issues
 	case !ok:
-		add("error", "no agent index (YAML frontmatter); dgm new <type> … starts a doc with one")
+		add("error", "no agent index (YAML frontmatter); vtr new <type> … starts a doc with one")
 		return issues
 	}
 
@@ -208,7 +208,7 @@ func Run(dir string, args []string) error {
 		args = fs.Args()[1:]
 	}
 	if !*all && len(files) == 0 {
-		return errors.New("check needs a file or --all (see dgm check --help)")
+		return errors.New("check needs a file or --all (see vtr check --help)")
 	}
 
 	type target struct{ path, rel string }
@@ -274,7 +274,7 @@ func Run(dir string, args []string) error {
 			}
 		}
 		if *all && skipped > 0 {
-			fmt.Println(term.DimStyle.Render(fmt.Sprintf("%d docs without an agent index were skipped (dgm find --unindexed)", skipped)))
+			fmt.Println(term.DimStyle.Render(fmt.Sprintf("%d docs without an agent index were skipped (vtr find --unindexed)", skipped)))
 		}
 	}
 	if failed {
@@ -298,6 +298,6 @@ func Warnings(path string) {
 		all = search.LoadDocs(dir)
 	}
 	if n := len(DocIn(all, path, b, time.Now())); n > 0 {
-		fmt.Fprintf(os.Stderr, "⚠ dgm check found %d issue(s) in %s; run dgm check on it\n", n, term.Tildify(path))
+		fmt.Fprintf(os.Stderr, "⚠ vtr check found %d issue(s) in %s; run vtr check on it\n", n, term.Tildify(path))
 	}
 }

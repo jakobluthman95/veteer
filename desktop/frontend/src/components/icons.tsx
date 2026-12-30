@@ -10,7 +10,7 @@ export type IconProps = {
 export type Icon = ComponentType<IconProps>;
 
 function draw(Glyph: P.Icon, weight: P.IconWeight): Icon {
-  return function DogumentorIcon({ bold, ...props }: IconProps) {
+  return function VeteerIcon({ bold, ...props }: IconProps) {
     return <Glyph size={24} weight={bold ? "bold" : weight} aria-hidden={props["aria-label"] ? undefined : true} {...props} />;
   };
 }

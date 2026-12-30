@@ -7,10 +7,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/jakobluthman95/dogumentor/internal/setup"
+	"github.com/jakobluthman95/veteer/internal/setup"
 )
 
-// SetupFile is where an app's preview setup file lives: in Dogumentor's own
+// SetupFile is where an app's preview setup file lives: in Veteer's own
 // folder, never in the repo. The host writes a default the first time.
 func SetupFile(repo string, app App) string {
 	sum := sha256.Sum256([]byte(filepath.Clean(repo)))

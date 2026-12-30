@@ -11,7 +11,7 @@ import (
 var welcomeDoc []byte
 
 // EnsureDocsDir creates the docs folder if needed. A newly created folder gets
-// a welcome doc, so the first `dgm` has something to show.
+// a welcome doc, so the first `vtr` has something to show.
 func EnsureDocsDir(dir string) error {
 	_, err := os.Stat(dir)
 	if err == nil {

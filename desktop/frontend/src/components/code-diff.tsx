@@ -59,7 +59,7 @@ const sideOf = (s: string | undefined): Side => (s === "deletions" ? "old" : "ne
 const libSide = (s: Side) => (s === "old" ? "deletions" : "additions");
 
 export function commentAnchorId(id: string) {
-  return "dgm-comment-" + id;
+  return "vtr-comment-" + id;
 }
 
 export function CodeDiff(props: Props) {
@@ -203,7 +203,7 @@ export function CodeDiff(props: Props) {
   }
 
   return (
-    <div ref={wrapRef} className="dgm-diff">
+    <div ref={wrapRef} className="vtr-diff">
       <MultiFileDiff<Meta, undefined>
         oldFile={oldFile}
         newFile={newFile}

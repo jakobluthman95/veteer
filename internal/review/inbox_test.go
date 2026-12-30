@@ -13,7 +13,7 @@ import (
 )
 
 func TestInboxDeliver(t *testing.T) {
-	dir, err := os.MkdirTemp("/tmp", "dgm-inbox-")
+	dir, err := os.MkdirTemp("/tmp", "vtr-inbox-")
 	if err != nil {
 		t.Fatal(err)
 	}

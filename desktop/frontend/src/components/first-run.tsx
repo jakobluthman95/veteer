@@ -27,7 +27,7 @@ export function FirstRun({ onDone }: { onDone: () => void }) {
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto grid max-w-2xl gap-8 px-8 pb-10">
           <div className="grid gap-2">
-            <h1 className="text-2xl font-semibold">Set up Dogumentor</h1>
+            <h1 className="text-2xl font-semibold">Set up Veteer</h1>
             <p className="text-muted-foreground text-sm">
               A few steps, all optional except the docs folder. You can come back to this any time from Settings →
               General → Run setup again.
@@ -66,7 +66,7 @@ export function FirstRun({ onDone }: { onDone: () => void }) {
             <section className="grid gap-3">
               <h2 className="text-lg font-semibold">The command-line tool</h2>
               <p className="text-muted-foreground text-sm">
-                Agents run <code>dgm</code> to reach Dogumentor: its MCP server, its hooks, and the commands in the skill.
+                Agents run <code>vtr</code> to reach Veteer: its MCP server, its hooks, and the commands in the skill.
                 The app carries it, so there&apos;s nothing else to download.
               </p>
               <CliCard />
@@ -76,7 +76,7 @@ export function FirstRun({ onDone }: { onDone: () => void }) {
             <section className="grid gap-3">
               <h2 className="text-lg font-semibold">Connect your agents</h2>
               <p className="text-muted-foreground text-sm">
-                Each agent gets Dogumentor&apos;s instructions and tools, and, where it allows it, hooks that open plans
+                Each agent gets Veteer&apos;s instructions and tools, and, where it allows it, hooks that open plans
                 here and deliver your reviews. You see every change before it&apos;s written.
               </p>
               <AgentsCard compact />
@@ -86,7 +86,7 @@ export function FirstRun({ onDone }: { onDone: () => void }) {
             <section className="grid gap-3">
               <h2 className="text-lg font-semibold">GitHub and publishing (optional)</h2>
               <p className="text-muted-foreground text-sm">
-                Dogumentor works fully without these. Some features need the GitHub CLI (<code>gh</code>) itself and
+                Veteer works fully without these. Some features need the GitHub CLI (<code>gh</code>) itself and
                 stay off without it; publishing to Notion and sharing by a secret GitHub link are set up separately.
               </p>
               <GitHubCliCard compact />
@@ -115,7 +115,7 @@ export function FirstRun({ onDone }: { onDone: () => void }) {
               {step < steps.length - 1 ? (
                 <Button onClick={() => setStep(step + 1)}>Next</Button>
               ) : (
-                <Button onClick={finish}>Start using Dogumentor</Button>
+                <Button onClick={finish}>Start using Veteer</Button>
               )}
             </div>
           </div>
@@ -133,7 +133,7 @@ function FolderStep() {
   }, []);
 
   async function change(path: string) {
-    if (!(await confirmStop("Restart Dogumentor with this docs folder?", "Restart"))) return;
+    if (!(await confirmStop("Restart Veteer with this docs folder?", "Restart"))) return;
     setBusy(true);
     try {
       await SetupService.SetDocsFolder(path);
@@ -152,7 +152,7 @@ function FolderStep() {
     <section className="grid gap-3">
       <h2 className="text-lg font-semibold">Where your docs live</h2>
       <p className="text-muted-foreground text-sm">
-        One folder of Markdown files, for you and your agents. Dogumentor never puts docs in your repos.
+        One folder of Markdown files, for you and your agents. Veteer never puts docs in your repos.
       </p>
       {!folder ? (
         <LoadingIcon className="text-muted-foreground animate-spin" />
@@ -192,7 +192,7 @@ function DoneStep() {
     <section className="grid gap-3">
       <h2 className="text-lg font-semibold">All set</h2>
       <p className="text-muted-foreground text-sm">
-        The same checks as <code>dgm doctor</code>. Anything marked can be fixed later from Setup, at the bottom of the rail.
+        The same checks as <code>vtr doctor</code>. Anything marked can be fixed later from Setup, at the bottom of the rail.
       </p>
       {!checks ? (
         <LoadingIcon className="text-muted-foreground animate-spin" />

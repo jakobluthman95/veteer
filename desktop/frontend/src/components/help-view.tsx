@@ -69,7 +69,7 @@ export function HelpView({ target, onNavigate }: { target: HelpTarget; onNavigat
           ))}
         </ul>
         <p className="text-muted-foreground px-2 pt-4 text-xs">
-          In the terminal: <code>dgm help {target.topic}</code>
+          In the terminal: <code>vtr help {target.topic}</code>
         </p>
       </nav>
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">

@@ -1,5 +1,5 @@
 // Package preview renders changed UI components old and new: built and
-// served by the reviewed project's own Vite or Nuxt, by Dogumentor's own
+// served by the reviewed project's own Vite or Nuxt, by Veteer's own
 // tools for React Native, or, for plain HTML files, as they are with the
 // project's CSS.
 package preview

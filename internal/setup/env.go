@@ -6,15 +6,15 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/jakobluthman95/dogumentor/internal/docs"
+	"github.com/jakobluthman95/veteer/internal/docs"
 )
 
-// ConfigEnvFile is Dogumentor's optional settings file: $DGM_ENV_FILE when set
-// (a ~ prefix is expanded), otherwise $XDG_CONFIG_HOME/dogumentor/.env, by default
-// ~/.config/dogumentor/.env. Variables already set in the environment win over the
-// file. DGM_ENV_FILE itself has to come from the environment, not a file.
+// ConfigEnvFile is Veteer's optional settings file: $VTR_ENV_FILE when set
+// (a ~ prefix is expanded), otherwise $XDG_CONFIG_HOME/veteer/.env, by default
+// ~/.config/veteer/.env. Variables already set in the environment win over the
+// file. VTR_ENV_FILE itself has to come from the environment, not a file.
 func ConfigEnvFile() string {
-	if p := os.Getenv("DGM_ENV_FILE"); p != "" {
+	if p := os.Getenv("VTR_ENV_FILE"); p != "" {
 		if abs, err := docs.ExpandPath(p); err == nil {
 			return abs
 		}
@@ -24,16 +24,16 @@ func ConfigEnvFile() string {
 	if base == "" {
 		return ""
 	}
-	return filepath.Join(base, "dogumentor", ".env")
+	return filepath.Join(base, "veteer", ".env")
 }
 
-// ConfigDir is Dogumentor's settings folder, by default ~/.config/dogumentor.
+// ConfigDir is Veteer's settings folder, by default ~/.config/veteer.
 func ConfigDir() string {
 	base := configBase()
 	if base == "" {
 		return ""
 	}
-	return filepath.Join(base, "dogumentor")
+	return filepath.Join(base, "veteer")
 }
 
 // configBase is $XDG_CONFIG_HOME, by default ~/.config.
@@ -49,16 +49,16 @@ func configBase() string {
 }
 
 // EnvFileExplicit reports whether the settings file was chosen with
-// DGM_ENV_FILE. An explicitly chosen file must exist.
-func EnvFileExplicit() bool { return os.Getenv("DGM_ENV_FILE") != "" }
+// VTR_ENV_FILE. An explicitly chosen file must exist.
+func EnvFileExplicit() bool { return os.Getenv("VTR_ENV_FILE") != "" }
 
 // LoadEnvFile reads KEY=VALUE lines into the environment. Blank lines,
 // # comments and an optional "export " prefix are allowed; values may be
 // wrapped in single or double quotes.
 //
 // If the file doesn't exist, what happens depends on where the path came from:
-//   - ~/.config/dogumentor/.env (the default): fine, Dogumentor runs without settings.
-//   - a path set with DGM_ENV_FILE: an error, because the user asked for
+//   - ~/.config/veteer/.env (the default): fine, Veteer runs without settings.
+//   - a path set with VTR_ENV_FILE: an error, because the user asked for
 //     that file and probably mistyped the path.
 func LoadEnvFile(path string) error {
 	values, _, err := parseEnvFile(path)
@@ -105,6 +105,9 @@ func parseEnvFile(path string) (map[string]string, []string, error) {
 		}
 		if key == "" {
 			continue
+		}
+		if name, ok := strings.CutPrefix(key, "DGM_"); ok {
+			key = "VTR_" + name
 		}
 		if _, seen := values[key]; !seen {
 			keys = append(keys, key)

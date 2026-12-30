@@ -3,18 +3,18 @@ package setup
 import (
 	"context"
 	"fmt"
-	"github.com/jakobluthman95/dogumentor/internal/agents"
+	"github.com/jakobluthman95/veteer/internal/agents"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 
-	"github.com/jakobluthman95/dogumentor/internal/docs"
-	"github.com/jakobluthman95/dogumentor/internal/ghcli"
-	"github.com/jakobluthman95/dogumentor/internal/notion"
-	"github.com/jakobluthman95/dogumentor/internal/share"
-	"github.com/jakobluthman95/dogumentor/internal/skill"
-	"github.com/jakobluthman95/dogumentor/internal/term"
+	"github.com/jakobluthman95/veteer/internal/docs"
+	"github.com/jakobluthman95/veteer/internal/ghcli"
+	"github.com/jakobluthman95/veteer/internal/notion"
+	"github.com/jakobluthman95/veteer/internal/share"
+	"github.com/jakobluthman95/veteer/internal/skill"
+	"github.com/jakobluthman95/veteer/internal/term"
 )
 
 // CheckState is how one doctor check came out.
@@ -26,7 +26,7 @@ const (
 	CheckProblem CheckState = "problem"
 )
 
-// Check is one line of dgm doctor.
+// Check is one line of vtr doctor.
 type Check struct {
 	Name   string     `json:"name"`
 	State  CheckState `json:"state"`
@@ -57,17 +57,17 @@ func Checks(dir string) []Check {
 	if _, err := os.Stat(ConfigEnvFile()); err == nil {
 		detail := term.Tildify(ConfigEnvFile())
 		if EnvFileExplicit() {
-			detail += " (from DGM_ENV_FILE)"
+			detail += " (from VTR_ENV_FILE)"
 		}
 		add("config", CheckOK, detail)
 	} else {
-		add("config", CheckInfo, term.Tildify(ConfigEnvFile())+" not found (optional; run dgm init to create it)")
+		add("config", CheckInfo, term.Tildify(ConfigEnvFile())+" not found (optional; run vtr init to create it)")
 	}
 
 	if fi, err := os.Stat(dir); err == nil && fi.IsDir() {
 		add("docs", CheckOK, fmt.Sprintf("%s (%d docs)", term.Tildify(dir), len(docs.MarkdownFiles(dir))))
 	} else {
-		report("docs", false, term.Tildify(dir)+" does not exist yet (Dogumentor creates it on first run)")
+		report("docs", false, term.Tildify(dir)+" does not exist yet (Veteer creates it on first run)")
 	}
 
 	state, detail := notion.CheckAccess()
@@ -78,9 +78,9 @@ func Checks(dir string) []Check {
 	case err == nil:
 		add("git", CheckOK, "found")
 	case gh != term.NotSetUp:
-		report("git", false, "git not found; dgm share needs it to upload images")
+		report("git", false, "git not found; vtr share needs it to upload images")
 	default:
-		add("git", CheckInfo, "not found (needed for dgm share, notion diff and skill diff)")
+		add("git", CheckInfo, "not found (needed for vtr share, notion diff and skill diff)")
 	}
 	optional("github", gh, ghDetail)
 	switch st := ghcli.Check(context.Background()); st.State {
@@ -95,6 +95,9 @@ func Checks(dir string) []Check {
 	skillChecks(add)
 	if old := LegacyEnvVars(); len(old) > 0 {
 		add("settings", CheckProblem, "old mdv settings are still set and ignored: "+strings.Join(old, ", "))
+	}
+	if old := OldEnvVars(); len(old) > 0 {
+		add("settings", CheckInfo, "Dogumentor's settings still work, but have new names: "+strings.Join(old, ", "))
 	}
 	return out
 }
@@ -122,13 +125,13 @@ func skillChecks(add func(string, CheckState, string)) {
 	case err != nil:
 		add("skill", CheckInfo, err.Error())
 	case state == skill.Matches:
-		add("skill", CheckOK, term.Tildify(shared)+" matches this dgm version")
+		add("skill", CheckOK, term.Tildify(shared)+" matches this vtr version")
 	case state == skill.Outdated:
-		add("skill", CheckInfo, term.Tildify(shared)+" is from an older dgm: run dgm skill install to update it")
+		add("skill", CheckInfo, term.Tildify(shared)+" is from an older vtr: run vtr skill install to update it")
 	case state == skill.Customised:
-		add("skill", CheckInfo, term.Tildify(shared)+" is customised (changed after install, or not installed by Dogumentor): dgm skill diff")
+		add("skill", CheckInfo, term.Tildify(shared)+" is customised (changed after install, or not installed by Veteer): vtr skill diff")
 	default:
-		add("skill", CheckInfo, "not installed in "+term.Tildify(shared)+": dgm skill install (or dgm connect <agent>)")
+		add("skill", CheckInfo, "not installed in "+term.Tildify(shared)+": vtr skill install (or vtr connect <agent>)")
 	}
 	for _, a := range agents.All() {
 		if a.SkillDir == "" || !a.Detected(home) {
@@ -138,17 +141,17 @@ func skillChecks(add func(string, CheckState, string)) {
 		case skill.StepUpToDate:
 			add("skill", CheckOK, a.Label+": "+detail)
 		case skill.StepInstall:
-			add("skill", CheckInfo, a.Label+": "+detail+": dgm skill install --agent "+a.ID)
+			add("skill", CheckInfo, a.Label+": "+detail+": vtr skill install --agent "+a.ID)
 		default:
 			add("skill", CheckInfo, a.Label+": "+detail)
 		}
 	}
 	if old := skill.LegacyDir(shared); old != "" {
-		add("skill", CheckInfo, "mdv's old skill (or a link to it) is still in "+term.Tildify(old)+": dgm skill install removes it")
+		add("skill", CheckInfo, "an older name's skill (or a link to it) is still in "+term.Tildify(old)+": vtr skill install removes it, unless it was changed")
 	}
 	if home != "" {
 		if old := skill.LegacyDir(filepath.Join(home, ".claude", "skills", agents.SkillName)); old != "" {
-			add("skill", CheckInfo, "mdv's old skill is still in "+term.Tildify(old)+": move any changes into the dogumentor skill and delete it")
+			add("skill", CheckInfo, "an older name's skill is still in "+term.Tildify(old)+": move any changes into the veteer skill and delete it")
 		}
 	}
 }

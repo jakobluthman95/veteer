@@ -10,23 +10,23 @@ import (
 )
 
 const cliUsage = `Usage:
-  dgm browser open <address>         open a page, such as localhost:3000
-  dgm browser look [ref]             the page as text, or one part of it
-  dgm browser click <ref>            click a part of the page
-  dgm browser hover <ref>            move the mouse to it
-  dgm browser type <ref> <text> [--enter]
+  vtr browser open <address>         open a page, such as localhost:3000
+  vtr browser look [ref]             the page as text, or one part of it
+  vtr browser click <ref>            click a part of the page
+  vtr browser hover <ref>            move the mouse to it
+  vtr browser type <ref> <text> [--enter]
                                      replace what's in a field, or choose an option
-  dgm browser press <key>            press a key, such as Enter or Shift+Tab
-  dgm browser scroll [pixels]        scroll down, or up with a negative number
-  dgm browser back | forward | reload
+  vtr browser press <key>            press a key, such as Enter or Shift+Tab
+  vtr browser scroll [pixels]        scroll down, or up with a negative number
+  vtr browser back | forward | reload
 
-This is the browser in the Dogumentor app, where the user can watch. A ref is
+This is the browser in the Veteer app, where the user can watch. A ref is
 the number in brackets that every command prints with the page. --picture FILE
 also writes a JPEG of what's in view. Sites that aren't on this computer need
 the user's permission, which the app asks for.
 `
 
-// Run is dgm browser.
+// Run is vtr browser.
 func Run(docsDir string, args []string) error {
 	if len(args) == 0 || args[0] == "-h" || args[0] == "--help" {
 		fmt.Print(cliUsage)
@@ -72,7 +72,7 @@ func parse(args []string) (in Request, picture string, err error) {
 	want := map[string][2]int{Open: {1, 1}, Look: {0, 1}, Click: {1, 1}, Hover: {1, 1}, Type: {2, 2}, Press: {1, 1}, Scroll: {0, 1}, Back: {}, Forward: {}, Reload: {}}
 	n, ok := want[in.Do]
 	if !ok || len(pos) < n[0] || len(pos) > n[1] {
-		return in, "", errors.New("see dgm browser --help for how to use this")
+		return in, "", errors.New("see vtr browser --help for how to use this")
 	}
 	if len(pos) == 0 {
 		return in, picture, nil
@@ -88,7 +88,7 @@ func parse(args []string) (in Request, picture string, err error) {
 		}
 	default:
 		if in.Ref, err = strconv.Atoi(strings.Trim(pos[0], "[]")); err != nil {
-			return in, "", errors.New("the ref has to be the number in brackets from dgm browser look")
+			return in, "", errors.New("the ref has to be the number in brackets from vtr browser look")
 		}
 		if in.Do == Type {
 			in.Text = pos[1]

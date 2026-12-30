@@ -35,7 +35,7 @@ func (p *Page) Selected(ctx context.Context) (text string, err error) {
 
 // RightClick clicks with the right button and tells what is there.
 func (p *Page) RightClick(ctx context.Context, x, y float64) (*Spot, error) {
-	const kept = `Symbol.for('dogumentor.menu')`
+	const kept = `Symbol.for('veteer.menu')`
 	if err := p.Eval(ctx, `void (() => { window[`+kept+`] = false; addEventListener('contextmenu', (e) => { window[`+kept+`] = e.defaultPrevented; }, { once: true }); })()`, nil); err != nil {
 		return nil, err
 	}

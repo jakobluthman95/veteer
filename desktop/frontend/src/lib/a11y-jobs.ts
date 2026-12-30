@@ -22,7 +22,7 @@ export type Job = {
 
 type Input = { file: string; target: string; oldPage: string; newPage: string; cases: string[]; widths: number[] };
 
-const STORE = "dogumentor:a11y-jobs";
+const STORE = "veteer:a11y-jobs";
 
 const jobs = new Map<string, Job>(restore());
 const inputs = new Map<string, Input>();

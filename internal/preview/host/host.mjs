@@ -1,4 +1,4 @@
-// Dogumentor's preview host: one version (old or new) of one app, served by
+// Veteer's preview host: one version (old or new) of one app, served by
 // the app's own Vite (or Nuxt's Vite). Started by the desktop app with a
 // config file; talks back on file descriptor 3, one JSON message a line,
 // because Nuxt and Vite log to stdout.
@@ -122,7 +122,7 @@ function entryOf(dir, sub = '.') {
 }
 
 // tools is where the build tools are: the app's own packages, or, for
-// React Native, Dogumentor's.
+// React Native, Veteer's.
 const tools = cfg.native ? cfg.native.dir : cfg.app;
 let native = null;
 
@@ -147,16 +147,16 @@ function setupModule(extra) {
   for (const css of extra.css) lines.push(`import ${JSON.stringify(css)};`);
   if (extra.i18n) {
     lines.push(`import { createI18n } from 'vue-i18n';`);
-    if (extra.i18n.file) lines.push(`import * as dgmMessages from ${JSON.stringify(fsPath(extra.i18n.file))};`);
+    if (extra.i18n.file) lines.push(`import * as vtrMessages from ${JSON.stringify(fsPath(extra.i18n.file))};`);
   }
   if (extra.pinia) lines.push(`import { createPinia } from 'pinia';`);
-  if (cfg.setup) lines.push(`import * as dgmUser from ${JSON.stringify(fsPath(cfg.setup))};`);
-  else lines.push('const dgmUser = {};');
+  if (cfg.setup) lines.push(`import * as vtrUser from ${JSON.stringify(fsPath(cfg.setup))};`);
+  else lines.push('const vtrUser = {};');
   lines.push(read('setup.js'));
   lines.push(`export default makeSetup({
-    i18n: ${extra.i18n ? `{ locale: ${JSON.stringify(extra.i18n.locale)}, messages: ${extra.i18n.file ? 'dgmMessages' : 'null'}, createI18n }` : 'null'},
+    i18n: ${extra.i18n ? `{ locale: ${JSON.stringify(extra.i18n.locale)}, messages: ${extra.i18n.file ? 'vtrMessages' : 'null'}, createI18n }` : 'null'},
     pinia: ${extra.pinia ? 'createPinia' : 'null'},
-    user: dgmUser,
+    user: vtrUser,
   });`);
   return lines.join('\n');
 }
@@ -267,12 +267,12 @@ async function entryModule(params) {
   const ctx = framework === 'react' ? await contextOf(abs, exp) : [];
   const ctxImports = ctx.map((c, i) => {
     const from = JSON.stringify(path.isAbsolute(c.spec) ? fsPath(c.spec) : c.spec);
-    return c.imported === 'default' ? `import dgmCtx${i} from ${from};` : c.imported === '*' ? `import * as dgmCtx${i} from ${from};` : `import { ${c.imported} as dgmCtx${i} } from ${from};`;
+    return c.imported === 'default' ? `import vtrCtx${i} from ${from};` : c.imported === '*' ? `import * as vtrCtx${i} from ${from};` : `import { ${c.imported} as vtrCtx${i} } from ${from};`;
   });
-  const ctxList = ctx.map((c, i) => `{ component: dgmCtx${i}${c.member ? '.' + c.member : ''}, props: ${c.props}, name: ${JSON.stringify(c.name)}, from: ${JSON.stringify(c.from)}, partial: ${c.partial} }`);
-  return `import setup from 'virtual:dgm-setup';
+  const ctxList = ctx.map((c, i) => `{ component: vtrCtx${i}${c.member ? '.' + c.member : ''}, props: ${c.props}, name: ${JSON.stringify(c.name)}, from: ${JSON.stringify(c.from)}, partial: ${c.partial} }`);
+  return `import setup from 'virtual:vtr-setup';
 import * as mod from ${JSON.stringify(fsPath(abs))};
-import { mount } from 'virtual:dgm-adapter-${adapter}';
+import { mount } from 'virtual:vtr-adapter-${adapter}';
 ${ctxImports.join('\n')}
 const context = [${ctxList.join(', ')}];
 window.__pvStart(mod, ${JSON.stringify(exp)}, setup, mount, ${JSON.stringify(hints)}, context);`;
@@ -300,8 +300,8 @@ async function nativeEntry(params) {
     const from = `require(${JSON.stringify(c.spec)})${c.imported === '*' ? '' : `[${JSON.stringify(c.imported)}]`}${c.member ? '.' + c.member : ''}`;
     return `{ component: ${from}, props: ${c.props}, name: ${JSON.stringify(c.name)}, from: ${JSON.stringify(c.from)}, partial: false }`;
   });
-  return `import makeSetup from 'virtual:dgm-setup';
-import { mount } from 'virtual:dgm-adapter-native';
+  return `import makeSetup from 'virtual:vtr-setup';
+import { mount } from 'virtual:vtr-adapter-native';
 let user = {};
 ${cfg.setup ? `try {
   user = require(${JSON.stringify(cfg.setup)});
@@ -312,7 +312,7 @@ window.__pvStart(require(${JSON.stringify(abs)}), ${JSON.stringify(exp)}, makeSe
 }
 
 const plugin = {
-  name: 'dogumentor-preview',
+  name: 'veteer-preview',
   enforce: 'pre',
   async config() {
     if (!cfg.setup) return;
@@ -330,12 +330,12 @@ const plugin = {
     return out !== code ? { code: out, map: null } : null;
   },
   async resolveId(id, importer) {
-    if (id.startsWith('virtual:dgm-')) return '\0' + id;
-    if (cfg.setupHome && cfg.setupHome !== cfg.repo && importer && [cfg.setup, '\0virtual:dgm-setup'].includes(importer.split('?')[0]) && id.startsWith(cfg.setupHome + '/')) {
+    if (id.startsWith('virtual:vtr-')) return '\0' + id;
+    if (cfg.setupHome && cfg.setupHome !== cfg.repo && importer && [cfg.setup, '\0virtual:vtr-setup'].includes(importer.split('?')[0]) && id.startsWith(cfg.setupHome + '/')) {
       return this.resolve(cfg.repo + id.slice(cfg.setupHome.length), importer, { skipSelf: true });
     }
     if (cfg.setup && importer && importer.split('?')[0] === cfg.setup && !id.startsWith('.') && !path.isAbsolute(id) && !id.startsWith('\0')) {
-      if (id === 'next-themes') return '\0virtual:dgm-next-themes';
+      if (id === 'next-themes') return '\0virtual:vtr-next-themes';
       return this.resolve(id, path.join(cfg.app, 'index.html'), { skipSelf: true });
     }
     if (overlay.size && importer && id.startsWith('.')) {
@@ -345,11 +345,11 @@ const plugin = {
     return null;
   },
   async load(id) {
-    if (id.startsWith('\0virtual:dgm-entry')) return entryModule(new URLSearchParams(id.split('?')[1] || ''));
-    if (id === '\0virtual:dgm-setup') return setupCode;
-    if (id === '\0virtual:dgm-next-themes') return read('next-themes.js');
-    if (id.startsWith('\0virtual:dgm-adapter-')) {
-      const name = id.slice('\0virtual:dgm-adapter-'.length);
+    if (id.startsWith('\0virtual:vtr-entry')) return entryModule(new URLSearchParams(id.split('?')[1] || ''));
+    if (id === '\0virtual:vtr-setup') return setupCode;
+    if (id === '\0virtual:vtr-next-themes') return read('next-themes.js');
+    if (id.startsWith('\0virtual:vtr-adapter-')) {
+      const name = id.slice('\0virtual:vtr-adapter-'.length);
       if (!/^[a-z]+$/.test(name) || !fs.existsSync(path.join(here, 'adapters', name + '.js'))) {
         return `export function mount() { throw new Error(${JSON.stringify(name + " components can't be previewed yet")}); }`;
       }
@@ -374,7 +374,7 @@ function hasDep(name) {
 
 async function startNuxt(httpServer) {
   const { loadNuxt, build } = await importFromApp('nuxt');
-  const cache = path.join(cfg.app, 'node_modules', '.cache', 'dogumentor', cfg.version);
+  const cache = path.join(cfg.app, 'node_modules', '.cache', 'veteer', cfg.version);
   const overrides = {
     dev: true,
     buildDir: path.join(cache, '.nuxt'),
@@ -450,7 +450,7 @@ function viteEntryCSS() {
 
 async function startVite(httpServer) {
   const vite = await importFromApp('vite');
-  const cache = path.join(cfg.app, 'node_modules', '.cache', 'dogumentor', cfg.version);
+  const cache = path.join(cfg.app, 'node_modules', '.cache', 'veteer', cfg.version);
   const server = await vite.createServer({
     root: cfg.app,
     configFile: cfg.configFile || undefined,
@@ -486,13 +486,13 @@ async function startNative() {
 async function serveNative(req, res, next) {
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname.startsWith('/@fs/') && native.asset(url.pathname, res)) return;
-  if (url.pathname === '/dgm-bundle.js') {
+  if (url.pathname === '/vtr-bundle.js') {
     res.setHeader('content-type', 'text/javascript; charset=utf-8');
     res.setHeader('cache-control', 'no-store');
     res.end(await native.bundle(url.searchParams.toString()));
     return;
   }
-  if (url.pathname === '/dgm-changes') {
+  if (url.pathname === '/vtr-changes') {
     res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' });
     const timer = setInterval(() => {
       if (native.changed(url.searchParams.toString())) res.write('data: changed\n\n');
@@ -512,13 +512,13 @@ function htmlRoot() {
 }
 
 function page(params) {
-  const entry = native ? `/dgm-bundle.js?${params.toString()}` : `/@id/__x00__virtual:dgm-entry?${params.toString()}`;
+  const entry = native ? `/vtr-bundle.js?${params.toString()}` : `/@id/__x00__virtual:vtr-entry?${params.toString()}`;
   return `<!doctype html>${htmlRoot()}<head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dogumentor preview</title>
+<title>Veteer preview</title>
 <script>${bridge.replace(/<\/script/gi, '<\\/script')}</script>${headScript ? `<script>${headScript}</script>` : ''}
 <style>html{min-height:100vh}#pv-root{padding:16px}</style>${native ? native.head(params) : ''}
-</head><body><div id="pv-root"></div>${native ? `<script src="${entry}"></script><script>new EventSource("/dgm-changes?${params.toString()}").onmessage=()=>location.reload()</script>` : `<script type="module" src="${entry}"></script>`}</body></html>`;
+</head><body><div id="pv-root"></div>${native ? `<script src="${entry}"></script><script>new EventSource("/vtr-changes?${params.toString()}").onmessage=()=>location.reload()</script>` : `<script type="module" src="${entry}"></script>`}</body></html>`;
 }
 
 const httpServer = http.createServer();

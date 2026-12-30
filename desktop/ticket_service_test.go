@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jakobluthman95/dogumentor/internal/settings"
-	"github.com/jakobluthman95/dogumentor/internal/tickets"
+	"github.com/jakobluthman95/veteer/internal/settings"
+	"github.com/jakobluthman95/veteer/internal/tickets"
 )
 
 func TestTicketSendCheck(t *testing.T) {

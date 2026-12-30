@@ -13,10 +13,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/codereview"
-	"github.com/jakobluthman95/dogumentor/internal/ghcli"
-	"github.com/jakobluthman95/dogumentor/internal/gitx"
-	"github.com/jakobluthman95/dogumentor/internal/setup"
+	"github.com/jakobluthman95/veteer/internal/codereview"
+	"github.com/jakobluthman95/veteer/internal/ghcli"
+	"github.com/jakobluthman95/veteer/internal/gitx"
+	"github.com/jakobluthman95/veteer/internal/setup"
 )
 
 // Imported is a pull request checked out in a worktree of its own, made
@@ -85,13 +85,13 @@ func FindClone(roots []string, repo string) (string, error) {
 			return root, nil
 		}
 	}
-	return "", fmt.Errorf("there's no local clone of %s under Projects: add one first (Dogumentor makes a separate worktree from it, so your own checkout isn't touched)", repo)
+	return "", fmt.Errorf("there's no local clone of %s under Projects: add one first (Veteer makes a separate worktree from it, so your own checkout isn't touched)", repo)
 }
 
 var unsafeName = regexp.MustCompile(`[^A-Za-z0-9._-]+`)
 
-func branchFor(number int) string { return "dogumentor/pr-" + strconv.Itoa(number) }
-func refFor(number int) string    { return "refs/dogumentor/pr/" + strconv.Itoa(number) }
+func branchFor(number int) string { return "veteer/pr-" + strconv.Itoa(number) }
+func refFor(number int) string    { return "refs/veteer/pr/" + strconv.Itoa(number) }
 
 // Import checks out a pull request in a worktree of source, a local clone
 // of its repo, and remembers its base branch for code review. Importing it

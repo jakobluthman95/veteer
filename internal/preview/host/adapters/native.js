@@ -1,6 +1,6 @@
 import { createElement } from "react";
-import { mount as mountReact } from "virtual:dgm-adapter-react";
-import frame from "dogumentor-native/frame";
+import { mount as mountReact } from "virtual:vtr-adapter-react";
+import frame from "veteer-native/frame";
 
 export async function mount(el, Comp, setup, report, hints, context = []) {
   const fromFrame = new Set(["navigation", "route"]);

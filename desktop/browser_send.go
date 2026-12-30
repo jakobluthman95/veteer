@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/review"
+	"github.com/jakobluthman95/veteer/internal/review"
 )
 
 const maxPageComments = 30

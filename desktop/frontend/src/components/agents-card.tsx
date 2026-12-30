@@ -184,9 +184,9 @@ export function AgentsCard({ onChanged, compact = false }: { onChanged?: () => v
             </AlertDialogTitle>
             <AlertDialogDescription>
               {plan?.id
-                ? "Dogumentor will make these changes, and keep a backup of every file it edits."
+                ? "Veteer will make these changes, and keep a backup of every file it edits."
                 : plan?.remove
-                  ? "There's nothing from Dogumentor to remove."
+                  ? "There's nothing from Veteer to remove."
                   : "Everything that can be set up from here already is."}
             </AlertDialogDescription>
           </AlertDialogHeader>

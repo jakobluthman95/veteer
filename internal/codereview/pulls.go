@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/github"
+	"github.com/jakobluthman95/veteer/internal/github"
 )
 
 // Pull is a pull request in any state.

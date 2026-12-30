@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/jakobluthman95/dogumentor/internal/docs"
+	"github.com/jakobluthman95/veteer/internal/docs"
 )
 
 var ticketRef = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9]+-\d+$`)

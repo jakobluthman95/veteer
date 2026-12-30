@@ -21,7 +21,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/setup"
+	"github.com/jakobluthman95/veteer/internal/setup"
 )
 
 //go:embed host
@@ -416,7 +416,7 @@ func FindNode(dir, root string) (string, string, error) {
 }
 
 // FindKitNode picks the Node for a React Native app's previews, which
-// Dogumentor's own tools run on.
+// Veteer's own tools run on.
 func FindKitNode(dir, root string) (string, string, error) {
 	return nodeFor(dir, root, "the preview tools", kitNode)
 }

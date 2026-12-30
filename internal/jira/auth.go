@@ -1,6 +1,6 @@
 // Package jira reads the user's Jira tickets. It signs in to Atlassian in the
 // browser and talks to Atlassian's MCP server, since that takes apps without
-// a client secret; the login is Dogumentor's own and no agent is involved.
+// a client secret; the login is Veteer's own and no agent is involved.
 // It asks for access to read. Access to change tickets is asked for apart, once
 // the user wants that, and only the changes in change.go are ever made.
 package jira
@@ -36,10 +36,10 @@ const writeScope = "write:jira:agent-interface"
 var (
 	// ErrSignedOut means there's no login, or Atlassian doesn't take it anymore.
 	ErrSignedOut = errors.New("you aren't signed in to Jira")
-	// ErrReadOnly means the user hasn't let Dogumentor change tickets.
-	ErrReadOnly = errors.New("Dogumentor may only read from Jira so far")
+	// ErrReadOnly means the user hasn't let Veteer change tickets.
+	ErrReadOnly = errors.New("Veteer may only read from Jira so far")
 	// ErrRefused means the login works but may not be used for this.
-	ErrRefused = errors.New("Atlassian refused access: your Atlassian admin may have to allow Dogumentor")
+	ErrRefused = errors.New("Atlassian refused access: your Atlassian admin may have to allow Veteer")
 )
 
 // tokens hands out access tokens from the saved login and renews them.
@@ -59,7 +59,7 @@ func (t *tokens) Token() (*oauth2.Token, error) {
 		return t.token, nil
 	}
 	// Read again each time: Atlassian gives a new refresh token with every
-	// renewal, and another Dogumentor may have been the last to renew.
+	// renewal, and another Veteer may have been the last to renew.
 	l, err := loadLogin()
 	if err != nil {
 		return nil, err
@@ -155,7 +155,7 @@ func (c *callback) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	title, text := "You're signed in to Jira", "Go back to Dogumentor. You can close this tab."
+	title, text := "You're signed in to Jira", "Go back to Veteer. You can close this tab."
 	if e := q.Get("error"); e != "" || q.Get("code") == "" {
 		why := q.Get("error_description")
 		if why == "" {
@@ -185,7 +185,7 @@ func signIn(cb *callback, client *http.Client, open func(url string) error, t *t
 		Client:      client,
 		RedirectURL: cb.url,
 		DynamicClientRegistrationConfig: &auth.DynamicClientRegistrationConfig{Metadata: &oauthex.ClientRegistrationMetadata{
-			ClientName:              "Dogumentor",
+			ClientName:              "Veteer",
 			RedirectURIs:            []string{cb.url},
 			GrantTypes:              []string{"authorization_code", "refresh_token"},
 			ResponseTypes:           []string{"code"},

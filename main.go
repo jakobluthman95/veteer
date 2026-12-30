@@ -6,22 +6,22 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/jakobluthman95/dogumentor/internal/board"
-	"github.com/jakobluthman95/dogumentor/internal/browse"
-	"github.com/jakobluthman95/dogumentor/internal/check"
-	"github.com/jakobluthman95/dogumentor/internal/connect"
-	"github.com/jakobluthman95/dogumentor/internal/docs"
-	"github.com/jakobluthman95/dogumentor/internal/guide"
-	"github.com/jakobluthman95/dogumentor/internal/mcpserve"
-	"github.com/jakobluthman95/dogumentor/internal/notion"
-	"github.com/jakobluthman95/dogumentor/internal/review"
-	"github.com/jakobluthman95/dogumentor/internal/safeguard"
-	"github.com/jakobluthman95/dogumentor/internal/search"
-	"github.com/jakobluthman95/dogumentor/internal/setup"
-	"github.com/jakobluthman95/dogumentor/internal/share"
-	"github.com/jakobluthman95/dogumentor/internal/skill"
-	ver "github.com/jakobluthman95/dogumentor/internal/version"
-	"github.com/jakobluthman95/dogumentor/internal/viewer"
+	"github.com/jakobluthman95/veteer/internal/board"
+	"github.com/jakobluthman95/veteer/internal/browse"
+	"github.com/jakobluthman95/veteer/internal/check"
+	"github.com/jakobluthman95/veteer/internal/connect"
+	"github.com/jakobluthman95/veteer/internal/docs"
+	"github.com/jakobluthman95/veteer/internal/guide"
+	"github.com/jakobluthman95/veteer/internal/mcpserve"
+	"github.com/jakobluthman95/veteer/internal/notion"
+	"github.com/jakobluthman95/veteer/internal/review"
+	"github.com/jakobluthman95/veteer/internal/safeguard"
+	"github.com/jakobluthman95/veteer/internal/search"
+	"github.com/jakobluthman95/veteer/internal/setup"
+	"github.com/jakobluthman95/veteer/internal/share"
+	"github.com/jakobluthman95/veteer/internal/skill"
+	ver "github.com/jakobluthman95/veteer/internal/version"
+	"github.com/jakobluthman95/veteer/internal/viewer"
 )
 
 // version is set at build time by GoReleaser and make install
@@ -29,35 +29,35 @@ import (
 // version Go records in the binary.
 var version = ""
 
-const usage = `Dogumentor — docs for you and your coding agent
+const usage = `Veteer — docs for you and your coding agent
 
 Usage:
-  dgm              browse .md files in the docs folder (%s)
-  dgm <file.md>    open a single file (relative or absolute path, ~ supported)
-  dgm --dir        print the docs folder path
-  dgm new ...      start a doc from a template (see dgm new --help)
-  dgm check ...    check docs against the agent-index and template rules
-  dgm find ...     find docs by agent index and text (see dgm find --help)
-  dgm signals ...  look for signs that a doc's work regressed (see dgm signals --help)
-  dgm impact ...   list the docs that build on a doc (see dgm impact --help)
-  dgm notion ...   sync docs to Notion (API token or ntn CLI; see dgm notion --help)
-  dgm share ...    share a doc by secret link (GitHub gist; see dgm share --help)
-  dgm review ...   review docs and plans in the desktop app (see dgm review --help)
-  dgm board ...    whiteboards (Excalidraw) in the docs folder (see dgm board --help)
-  dgm browser ...  the browser in the desktop app, for agents (see dgm browser --help)
-  dgm connect ...  set up an agent: skill, MCP server and hooks (see dgm connect --help)
-  dgm mcp ...      MCP server for agents: reviews and doc search (see dgm mcp --help)
-  dgm docs own <file>  let agents update an existing doc through MCP (update_doc)
-  dgm skill ...    print, diff or install the dogumentor agent skill (see dgm skill --help)
-  dgm init         set up tokens and the docs folder (~/.config/dogumentor/.env)
-  dgm doctor       check the setup (docs folder, Notion and GitHub access)
-  dgm help [topic] guides: setup, agents, notion, sharing, app, troubleshooting, …
-  dgm --version    print the version
-  dgm -h, --help   show this help
+  vtr              browse .md files in the docs folder (%s)
+  vtr <file.md>    open a single file (relative or absolute path, ~ supported)
+  vtr --dir        print the docs folder path
+  vtr new ...      start a doc from a template (see vtr new --help)
+  vtr check ...    check docs against the agent-index and template rules
+  vtr find ...     find docs by agent index and text (see vtr find --help)
+  vtr signals ...  look for signs that a doc's work regressed (see vtr signals --help)
+  vtr impact ...   list the docs that build on a doc (see vtr impact --help)
+  vtr notion ...   sync docs to Notion (API token or ntn CLI; see vtr notion --help)
+  vtr share ...    share a doc by secret link (GitHub gist; see vtr share --help)
+  vtr review ...   review docs and plans in the desktop app (see vtr review --help)
+  vtr board ...    whiteboards (Excalidraw) in the docs folder (see vtr board --help)
+  vtr browser ...  the browser in the desktop app, for agents (see vtr browser --help)
+  vtr connect ...  set up an agent: skill, MCP server and hooks (see vtr connect --help)
+  vtr mcp ...      MCP server for agents: reviews and doc search (see vtr mcp --help)
+  vtr docs own <file>  let agents update an existing doc through MCP (update_doc)
+  vtr skill ...    print, diff or install the veteer agent skill (see vtr skill --help)
+  vtr init         set up tokens and the docs folder (~/.config/veteer/.env)
+  vtr doctor       check the setup (docs folder, Notion and GitHub access)
+  vtr help [topic] guides: setup, agents, notion, sharing, app, troubleshooting, …
+  vtr --version    print the version
+  vtr -h, --help   show this help
 
-Set DGM_DIR to use a different docs folder. Settings (DGM_DIR, NOTION_API_TOKEN,
-GITHUB_TOKEN) can also go in ~/.config/dogumentor/.env, or in any file named by
-DGM_ENV_FILE; see .env.example.
+Set VTR_DIR to use a different docs folder. Settings (VTR_DIR, NOTION_API_TOKEN,
+GITHUB_TOKEN) can also go in ~/.config/veteer/.env, or in any file named by
+VTR_ENV_FILE; see .env.example.
 
 Keys:
   ↑/↓ j/k, mouse wheel   scroll / move
@@ -75,12 +75,21 @@ func main() {
 	ver.Set(version)
 	setup.SetEnvTemplate(envTemplate)
 
+	// Asking for the version must not move an older setup.
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "-v", "--version", "version":
+			fmt.Println("vtr", ver.Get())
+			return
+		}
+	}
+
 	for _, note := range setup.MigrateConfig() {
-		fmt.Fprintln(os.Stderr, "dgm:", note)
+		fmt.Fprintln(os.Stderr, "vtr:", note)
 	}
 	if err := setup.LoadEnvFile(setup.ConfigEnvFile()); err != nil {
 		if setup.EnvFileExplicit() {
-			fail(fmt.Errorf("DGM_ENV_FILE: %w", err))
+			fail(fmt.Errorf("VTR_ENV_FILE: %w", err))
 		}
 		fail(fmt.Errorf("reading %s: %w", setup.ConfigEnvFile(), err))
 	}
@@ -89,7 +98,7 @@ func main() {
 		fail(err)
 	}
 	for _, note := range setup.MigrateDocsDir(dir) {
-		fmt.Fprintln(os.Stderr, "dgm:", note)
+		fmt.Fprintln(os.Stderr, "vtr:", note)
 	}
 
 	args := os.Args[1:]
@@ -158,13 +167,13 @@ func main() {
 	}
 	if len(args) > 0 && args[0] == "docs" {
 		if len(args) != 3 || args[1] != "own" {
-			fail(errors.New("usage: dgm docs own <file>   let agents update this doc through update_doc (MCP)"))
+			fail(errors.New("usage: vtr docs own <file>   let agents update this doc through update_doc (MCP)"))
 		}
 		_, rel, err := docs.ResolveDoc(dir, args[2])
 		if err != nil {
 			fail(err)
 		}
-		if err := docs.MarkCreated(dir, rel, "dgm docs own"); err != nil {
+		if err := docs.MarkCreated(dir, rel, "vtr docs own"); err != nil {
 			fail(err)
 		}
 		fmt.Println("Agents can now update", filepath.ToSlash(rel), "through update_doc.")
@@ -211,7 +220,7 @@ func main() {
 		return
 	}
 	if len(args) > 1 {
-		fail(errors.New("expected at most one argument (see dgm --help)"))
+		fail(errors.New("expected at most one argument (see vtr --help)"))
 	}
 
 	var file string
@@ -222,9 +231,6 @@ func main() {
 			return
 		case "--dir":
 			fmt.Println(dir)
-			return
-		case "-v", "--version", "version":
-			fmt.Println("dgm", ver.Get())
 			return
 		}
 		if file, err = docs.ResolveFile(args[0]); err != nil {
@@ -242,6 +248,6 @@ func main() {
 }
 
 func fail(err error) {
-	fmt.Fprintln(os.Stderr, "dgm:", err)
+	fmt.Fprintln(os.Stderr, "vtr:", err)
 	os.Exit(1)
 }

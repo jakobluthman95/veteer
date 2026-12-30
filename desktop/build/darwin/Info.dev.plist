@@ -4,9 +4,9 @@
         <key>CFBundlePackageType</key>
             <string>APPL</string>
         <key>CFBundleName</key>
-            <string>Dogumentor</string>
+            <string>Veteer</string>
         <key>CFBundleExecutable</key>
-            <string>Dogumentor</string>
+            <string>Veteer</string>
         <key>CFBundleIdentifier</key>
             <string>com.github.jakobluthman95.dogumentor</string>
         <key>CFBundleVersion</key>

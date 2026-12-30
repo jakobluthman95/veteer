@@ -3,7 +3,7 @@ package main
 import (
 	"path/filepath"
 
-	"github.com/jakobluthman95/dogumentor/internal/share"
+	"github.com/jakobluthman95/veteer/internal/share"
 )
 
 type sharePlan = *share.SharePlan

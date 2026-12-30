@@ -6,7 +6,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"github.com/jakobluthman95/dogumentor/internal/github"
+	"github.com/jakobluthman95/veteer/internal/github"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -14,12 +14,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/check"
-	"github.com/jakobluthman95/dogumentor/internal/docs"
-	"github.com/jakobluthman95/dogumentor/internal/gitx"
-	"github.com/jakobluthman95/dogumentor/internal/history"
-	"github.com/jakobluthman95/dogumentor/internal/render"
-	"github.com/jakobluthman95/dogumentor/internal/term"
+	"github.com/jakobluthman95/veteer/internal/check"
+	"github.com/jakobluthman95/veteer/internal/docs"
+	"github.com/jakobluthman95/veteer/internal/gitx"
+	"github.com/jakobluthman95/veteer/internal/history"
+	"github.com/jakobluthman95/veteer/internal/render"
+	"github.com/jakobluthman95/veteer/internal/term"
 )
 
 // Sharing publishes a doc as a secret (unlisted) GitHub gist through the gh
@@ -27,7 +27,7 @@ import (
 // are committed into the gist's git repo and the uploaded copy of the doc links
 // to their raw URLs. The local doc is never changed.
 
-// shareStateFile records every gist Dogumentor created. Dogumentor only ever updates or
+// shareStateFile records every gist Veteer created. Veteer only ever updates or
 // deletes gists listed here.
 const shareStateFile = ".share.json"
 
@@ -74,11 +74,11 @@ func (s shareState) save(dir string) error {
 }
 
 const shareUsage = `Usage:
-  dgm share <file.md>      share a doc as a secret GitHub gist (only people with
+  vtr share <file.md>      share a doc as a secret GitHub gist (only people with
                            the link can open it); updates the same gist if the
                            doc was shared before
-  dgm share status         list shared docs and whether they changed since
-  dgm share rm <file.md>   delete the gist and forget it
+  vtr share status         list shared docs and whether they changed since
+  vtr share rm <file.md>   delete the gist and forget it
 
   --yes  skip the confirmation prompt
 
@@ -86,7 +86,7 @@ Gists are created with GITHUB_TOKEN if set (see .env.example), otherwise with
 the gh CLI, on the account the token or gh belongs to. Local
 images (![alt](relative/path.png) inside the docs folder) are uploaded into the
 gist and linked by URL in the shared copy; your doc is never changed. Shares are
-recorded in <docs>/.share.json, and Dogumentor only touches gists listed there.`
+recorded in <docs>/.share.json, and Veteer only touches gists listed there.`
 
 func Run(dir string, args []string) error {
 	if len(args) == 0 {
@@ -112,7 +112,7 @@ func shareStatusCmd(dir string) error {
 	}
 	fmt.Println(term.DimStyle.Render("Using " + github.BackendName()))
 	if len(state) == 0 {
-		fmt.Println("No shared docs yet (dgm share <file.md>).")
+		fmt.Println("No shared docs yet (vtr share <file.md>).")
 		return nil
 	}
 	rels := make([]string, 0, len(state))
@@ -157,7 +157,7 @@ func shareCmd(dir string, args []string) error {
 	res, err := ApplyShare(dir, plan)
 	if res != nil {
 		for _, problem := range res.Problems {
-			fmt.Fprintln(os.Stderr, "dgm:", problem)
+			fmt.Fprintln(os.Stderr, "vtr:", problem)
 		}
 	}
 	if err != nil {
@@ -300,7 +300,7 @@ func ApplyShare(dir string, p *SharePlan) (*ShareResult, error) {
 	if err != nil {
 		state[p.Rel] = e
 		_ = state.save(dir)
-		return res, fmt.Errorf("%s: %w; run dgm share again to retry", e.URL, err)
+		return res, fmt.Errorf("%s: %w; run vtr share again to retry", e.URL, err)
 	}
 	e.SHA256 = p.hash
 	e.SharedAt = time.Now().UTC().Format(time.RFC3339)
@@ -385,7 +385,7 @@ func deleteGist(id string) (alreadyGone bool, err error) {
 // their raw gist URLs, adds the images, drops images the doc no longer uses
 // and pushes. It returns the image files now in the gist, by content hash.
 func pushToGist(e shareEntry, content []byte, images []docs.Image) (map[string]string, error) {
-	tmp, err := os.MkdirTemp("", "dgm-share-")
+	tmp, err := os.MkdirTemp("", "vtr-share-")
 	if err != nil {
 		return nil, err
 	}
@@ -443,7 +443,7 @@ func pushToGist(e shareEntry, content []byte, images []docs.Image) (map[string]s
 	} else if len(bytes.TrimSpace(out)) == 0 {
 		return files, nil
 	}
-	if _, err := gitx.Git(repo, "commit", "--quiet", "-m", "dgm share"); err != nil {
+	if _, err := gitx.Git(repo, "commit", "--quiet", "-m", "vtr share"); err != nil {
 		return nil, err
 	}
 	if _, err := gitx.Git(repo, append(gitCredentials(), "push", "--quiet")...); err != nil {
@@ -469,7 +469,7 @@ func shareRmCmd(dir string, args []string) error {
 	}
 	e, ok := state[rel]
 	if !ok {
-		return fmt.Errorf("%s is not shared (see dgm share status)", rel)
+		return fmt.Errorf("%s is not shared (see vtr share status)", rel)
 	}
 	if err := term.Confirm(fmt.Sprintf("Delete the gist %s for %s? The link stops working for everyone.", term.Link(e.URL), rel), *yes); err != nil {
 		return err
@@ -510,7 +510,7 @@ func Unshare(dir, rel, gistID string) (alreadyGone bool, err error) {
 	}
 	e, ok := state[rel]
 	if !ok {
-		return false, fmt.Errorf("%s is not shared (see dgm share status)", rel)
+		return false, fmt.Errorf("%s is not shared (see vtr share status)", rel)
 	}
 	if e.GistID != gistID {
 		return false, fmt.Errorf("the share of %s changed since it was reviewed; review it again", rel)

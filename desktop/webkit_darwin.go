@@ -47,7 +47,7 @@ import (
 func keepRunningWhenHidden(w *application.WebviewWindow) {
 	application.InvokeAsync(func() {
 		if p := w.NativeWindow(); p != nil && C.keepRunningWhenHidden(p) == 0 {
-			log.Println("dgm: WebKit refused a setting for running while hidden")
+			log.Println("vtr: WebKit refused a setting for running while hidden")
 		}
 	})
 }

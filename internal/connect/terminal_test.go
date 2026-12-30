@@ -7,14 +7,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jakobluthman95/dogumentor/internal/agents"
+	"github.com/jakobluthman95/veteer/internal/agents"
 )
 
 func TestTerminalCommand(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "it's here")
 	find := func(id string) agents.Agent { a, _ := agents.Find(id); return a }
 
-	got, err := TerminalCommand(find("claude-code"), "/bin/dgm", dir)
+	got, err := TerminalCommand(find("claude-code"), "/bin/vtr", dir)
 	if err != nil || !strings.HasPrefix(got, "claude --settings '") || !strings.Contains(got, `it'\''s here`) {
 		t.Fatal(got, err)
 	}
@@ -29,7 +29,7 @@ func TestTerminalCommand(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, e := range statusEvents {
-		if h := file.Hooks[e]; len(h) != 1 || h[0].Hooks[0].Command != "/bin/dgm review hook status --agent claude-code 2>/dev/null || true" {
+		if h := file.Hooks[e]; len(h) != 1 || h[0].Hooks[0].Command != "/bin/vtr review hook status --agent claude-code 2>/dev/null || true" {
 			t.Fatalf("%s: %+v", e, h)
 		}
 	}
@@ -54,16 +54,16 @@ func TestTerminalCommand(t *testing.T) {
 		t.Fatal("the state must arrive in order")
 	}
 
-	if got, _ := TerminalCommand(find("omp"), "/bin/dgm", dir); !strings.HasPrefix(got, "omp -e '") {
+	if got, _ := TerminalCommand(find("omp"), "/bin/vtr", dir); !strings.HasPrefix(got, "omp -e '") {
 		t.Fatal(got)
 	}
-	if got, _ := TerminalCommand(find("codex"), "/bin/dgm", dir); got != "codex" {
+	if got, _ := TerminalCommand(find("codex"), "/bin/vtr", dir); got != "codex" {
 		t.Fatal(got)
 	}
 	if got, _ := TerminalCommand(find("claude-code"), "", dir); got != "claude" {
-		t.Fatal("without the dgm command it starts plain:", got)
+		t.Fatal("without the vtr command it starts plain:", got)
 	}
-	if _, err := TerminalCommand(find("zed"), "/bin/dgm", dir); err == nil {
+	if _, err := TerminalCommand(find("zed"), "/bin/vtr", dir); err == nil {
 		t.Fatal("not a terminal agent")
 	}
 }

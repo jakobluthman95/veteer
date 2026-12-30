@@ -1,4 +1,4 @@
-//go:build dgmdebug && darwin && !purego
+//go:build vtrdebug && darwin && !purego
 
 package main
 
@@ -92,7 +92,7 @@ func init() {
 	debugShowBehind = func(w *application.WebviewWindow) {
 		application.InvokeAsync(func() {
 			if p := w.NativeWindow(); p != nil && C.showBehind(p) == 0 {
-				log.Println("dgm: WebKit won't draw in the background")
+				log.Println("vtr: WebKit won't draw in the background")
 			}
 		})
 	}

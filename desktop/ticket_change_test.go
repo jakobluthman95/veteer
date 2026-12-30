@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jakobluthman95/dogumentor/internal/jira"
+	"github.com/jakobluthman95/veteer/internal/jira"
 )
 
 // stubJira is a Jira with one ticket, which is on one board.

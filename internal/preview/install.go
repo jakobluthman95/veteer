@@ -30,9 +30,9 @@ type Install struct {
 	Outdated bool `json:"outdated,omitempty"`
 	// Running: the install is under way already.
 	Running bool `json:"running,omitempty"`
-	// Kit: it installs into Dogumentor's own folder, not the project.
+	// Kit: it installs into Veteer's own folder, not the project.
 	Kit bool `json:"kit,omitempty"`
-	// Old: it's for the version from before the change, in Dogumentor's own folder.
+	// Old: it's for the version from before the change, in Veteer's own folder.
 	Old bool `json:"old,omitempty"`
 	// Packages is how many packages a kit asks for.
 	Packages int `json:"packages,omitempty"`

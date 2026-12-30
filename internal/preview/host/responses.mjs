@@ -63,8 +63,8 @@ async function scriptEdits(file, code, parseAst, load) {
       if (!requests.length) continue;
       let sample = await reader.responseSample(file, code, type, true);
       // This response has a status enum represented as a plain string in the
-      // generated binding. Use the successful state for Dogumentor itself.
-      if (file.endsWith("/github.com/jakobluthman95/dogumentor/desktop/codereviewservice.ts") && fn.id.name === "PreviewInfo") {
+      // generated binding. Use the successful state for Veteer itself.
+      if (file.endsWith("/github.com/jakobluthman95/veteer/desktop/codereviewservice.ts") && fn.id.name === "PreviewInfo") {
         sample = { ...sample, offered: true, status: "ready" };
       }
       for (const request of requests) replace(request, `${promise}.resolve(${sampleExpression(sample)})`);

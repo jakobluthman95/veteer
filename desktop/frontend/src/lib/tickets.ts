@@ -11,11 +11,11 @@ export const ticketFilter = createStore(noFilter);
 export const openTicket = createStore<string | null>(null);
 export const pickedTickets = createStore<Ticket[]>([]);
 /** The list that is shown: "mine", "board:<id>" or "backlog:<id>". */
-export const ticketView = createStore("mine", "dgm.ticketView");
+export const ticketView = createStore("mine", "vtr.ticketView");
 /** The project each Jira project's tickets were last sent to. */
-export const ticketRoots = createStore<Record<string, string>>({}, "dgm.ticketRoots");
-export const ticketAgent = createStore("", "dgm.ticketAgent");
-export const ticketPlace = createStore("worktree", "dgm.ticketPlace");
+export const ticketRoots = createStore<Record<string, string>>({}, "vtr.ticketRoots");
+export const ticketAgent = createStore("", "vtr.ticketAgent");
+export const ticketPlace = createStore("worktree", "vtr.ticketPlace");
 
 const state = createStore<Tickets | null>(null);
 
@@ -100,10 +100,10 @@ export function useTracking(signedIn: boolean) {
   }, [signedIn]);
 }
 
-/** Something the user wants to change, which waits until Dogumentor may. */
+/** Something the user wants to change, which waits until Veteer may. */
 export const waitingChange = createStore<{ run: () => void } | null>(null);
 
-/** Runs a change, or first asks the user to let Dogumentor change tickets. */
+/** Runs a change, or first asks the user to let Veteer change tickets. */
 export function whenAllowed(mayWrite: boolean, run: () => void) {
   if (mayWrite) run();
   else waitingChange.set({ run });

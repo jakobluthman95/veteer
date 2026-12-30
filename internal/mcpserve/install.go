@@ -8,12 +8,12 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/jakobluthman95/dogumentor/internal/agents"
-	"github.com/jakobluthman95/dogumentor/internal/jsonedit"
-	"github.com/jakobluthman95/dogumentor/internal/term"
+	"github.com/jakobluthman95/veteer/internal/agents"
+	"github.com/jakobluthman95/veteer/internal/jsonedit"
+	"github.com/jakobluthman95/veteer/internal/term"
 )
 
-// client is an agent that dgm mcp install can set up.
+// client is an agent that vtr mcp install can set up.
 type client struct {
 	name    string
 	label   string
@@ -95,7 +95,7 @@ func mustJSON(v any) string {
 	return string(b) + "\n"
 }
 
-// Executable is the dgm binary agents should start: an absolute path, since
+// Executable is the vtr binary agents should start: an absolute path, since
 // apps started from Finder don't have the shell's PATH.
 func Executable() (string, error) {
 	exe, err := os.Executable()
@@ -108,7 +108,7 @@ func Executable() (string, error) {
 	return exe, nil
 }
 
-// Snippet is what a client needs, for dgm mcp config.
+// Snippet is what a client needs, for vtr mcp config.
 func Snippet(c client, exe, home string) string {
 	switch {
 	case c.print != nil:
@@ -124,29 +124,33 @@ func Snippet(c client, exe, home string) string {
 }
 
 func codexBlock(exe string) string {
-	return fmt.Sprintf("[mcp_servers.dogumentor]\ncommand = %q\nargs = [\"mcp\"]\n", exe)
+	return fmt.Sprintf("[mcp_servers.veteer]\ncommand = %q\nargs = [\"mcp\"]\n", exe)
 }
 
 // ServerKey is the name agents know the MCP server by.
-const ServerKey = "dogumentor"
+const ServerKey = "veteer"
 
-// legacyServerKey is the name mdv, Dogumentor's old name, registered.
-const legacyServerKey = "mdv"
+// legacyServerKeys are the names Veteer registered when it was called
+// Dogumentor and mdv.
+var legacyServerKeys = []string{"dogumentor", "mdv"}
 
-// setServer adds the Dogumentor entry under section, keeping the file's key
-// order, and drops an entry left by Dogumentor. It refuses to replace a different
-// Dogumentor entry unless force is set.
+// setServer adds the Veteer entry under section, keeping the file's key
+// order, and drops an entry left by Veteer. It refuses to replace a different
+// Veteer entry unless force is set.
 func setServer(old []byte, section string, entry any, force bool) ([]byte, bool, error) {
 	top, err := jsonedit.Parse(old)
 	if err != nil {
-		return nil, false, fmt.Errorf("not plain JSON, so Dogumentor won't edit it (%v); add it by hand", err)
+		return nil, false, fmt.Errorf("not plain JSON, so Veteer won't edit it (%v); add it by hand", err)
 	}
 	servers, err := jsonedit.Parse(top.Get(section))
 	if err != nil {
 		return nil, false, fmt.Errorf("%q isn't an object", section)
 	}
 	want, _ := json.Marshal(entry)
-	legacy := servers.Remove(legacyServerKey)
+	legacy := false
+	for _, k := range legacyServerKeys {
+		legacy = servers.Remove(k) || legacy
+	}
 	if cur := servers.Get(ServerKey); cur != nil {
 		if jsonedit.Equal(cur, want) && !legacy {
 			return old, false, nil

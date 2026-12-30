@@ -13,9 +13,9 @@ import (
 	"github.com/fsnotify/fsnotify"
 	"github.com/wailsapp/wails/v3/pkg/application"
 
-	"github.com/jakobluthman95/dogumentor/internal/board"
-	"github.com/jakobluthman95/dogumentor/internal/docs"
-	"github.com/jakobluthman95/dogumentor/internal/history"
+	"github.com/jakobluthman95/veteer/internal/board"
+	"github.com/jakobluthman95/veteer/internal/docs"
+	"github.com/jakobluthman95/veteer/internal/history"
 )
 
 const (
@@ -58,7 +58,7 @@ func (w *watcher) ServiceStartup(ctx context.Context, _ application.ServiceOptio
 				if !ok {
 					return
 				}
-				log.Println("dgm: watching the docs folder:", err)
+				log.Println("vtr: watching the docs folder:", err)
 			case ev, ok := <-fw.Events:
 				if !ok {
 					return
@@ -81,7 +81,7 @@ func (w *watcher) addTree(fw *fsnotify.Watcher, dir string) {
 			return filepath.SkipDir
 		}
 		if err := fw.Add(p); err != nil {
-			log.Println("dgm: watching", p+":", err)
+			log.Println("vtr: watching", p+":", err)
 		}
 		return nil
 	})

@@ -36,7 +36,7 @@ export function TerminalGuard() {
       setOpen(true);
     };
     const off = Events.On("terminal:quit", async () => {
-      if (await confirmStop("Quit Dogumentor?", "Quit")) void TerminalService.QuitAnyway();
+      if (await confirmStop("Quit Veteer?", "Quit")) void TerminalService.QuitAnyway();
     });
     return () => {
       ask = null;

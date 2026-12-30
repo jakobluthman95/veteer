@@ -15,13 +15,13 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
-	"github.com/jakobluthman95/dogumentor/internal/agents"
-	"github.com/jakobluthman95/dogumentor/internal/codereview"
-	"github.com/jakobluthman95/dogumentor/internal/jira"
-	"github.com/jakobluthman95/dogumentor/internal/render"
-	"github.com/jakobluthman95/dogumentor/internal/review"
-	"github.com/jakobluthman95/dogumentor/internal/setup"
-	"github.com/jakobluthman95/dogumentor/internal/tickets"
+	"github.com/jakobluthman95/veteer/internal/agents"
+	"github.com/jakobluthman95/veteer/internal/codereview"
+	"github.com/jakobluthman95/veteer/internal/jira"
+	"github.com/jakobluthman95/veteer/internal/render"
+	"github.com/jakobluthman95/veteer/internal/review"
+	"github.com/jakobluthman95/veteer/internal/setup"
+	"github.com/jakobluthman95/veteer/internal/tickets"
 )
 
 // EventTicketsChanged says that the login, the tickets or what was sent changed.
@@ -119,7 +119,7 @@ type Tickets struct {
 	More      bool            `json:"more"`
 	Sent      []tickets.Sent  `json:"sent"`
 	Boards    []FollowedBoard `json:"boards"`
-	// MayWrite: the user let Dogumentor change tickets.
+	// MayWrite: the user let Veteer change tickets.
 	MayWrite bool `json:"mayWrite"`
 	// Progress is how far the work is, by ticket.
 	Progress      map[string]*tickets.Progress `json:"progress"`

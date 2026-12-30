@@ -8,8 +8,8 @@ import (
 	"time"
 )
 
-// createdFile lists the docs created through Dogumentor (dgm new, the
-// new_doc tool) or claimed with dgm docs own. Agents may only update these
+// createdFile lists the docs created through Veteer (vtr new, the
+// new_doc tool) or claimed with vtr docs own. Agents may only update these
 // through the MCP tools.
 const createdFile = "created.json"
 
@@ -20,7 +20,7 @@ type CreatedEntry struct {
 
 var createdMu sync.Mutex
 
-func createdPath(dir string) string { return filepath.Join(dir, ".dogumentor", createdFile) }
+func createdPath(dir string) string { return filepath.Join(dir, ".veteer", createdFile) }
 
 func loadCreated(dir string) map[string]CreatedEntry {
 	m := map[string]CreatedEntry{}
@@ -30,7 +30,7 @@ func loadCreated(dir string) map[string]CreatedEntry {
 	return m
 }
 
-// MarkCreated records that rel was created through Dogumentor.
+// MarkCreated records that rel was created through Veteer.
 func MarkCreated(dir, rel, by string) error {
 	createdMu.Lock()
 	defer createdMu.Unlock()
@@ -55,7 +55,7 @@ func MarkCreated(dir, rel, by string) error {
 	return os.Rename(tmp, p)
 }
 
-// IsCreated reports whether rel was created through Dogumentor.
+// IsCreated reports whether rel was created through Veteer.
 func IsCreated(dir, rel string) bool {
 	_, ok := loadCreated(dir)[filepath.ToSlash(filepath.Clean(rel))]
 	return ok

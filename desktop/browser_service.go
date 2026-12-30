@@ -17,8 +17,8 @@ import (
 	"github.com/coder/websocket"
 	"github.com/wailsapp/wails/v3/pkg/application"
 
-	"github.com/jakobluthman95/dogumentor/internal/browser"
-	"github.com/jakobluthman95/dogumentor/internal/setup"
+	"github.com/jakobluthman95/veteer/internal/browser"
+	"github.com/jakobluthman95/veteer/internal/setup"
 )
 
 const browserCall = 15 * time.Second

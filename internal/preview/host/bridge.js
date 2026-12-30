@@ -30,7 +30,7 @@
   const isProbe = query.has("pv-probe");
   let resolveProbe;
   const probeReady = isProbe ? new Promise((resolve) => { resolveProbe = resolve; }) : null;
-  const storeKey = "dgm-pv:" + (query.get("pv-file") || "") + (query.get("pv-export") && query.get("pv-export") !== "default" ? "#" + query.get("pv-export") : "");
+  const storeKey = "vtr-pv:" + (query.get("pv-file") || "") + (query.get("pv-export") && query.get("pv-export") !== "default" ? "#" + query.get("pv-export") : "");
   const stored = (() => {
     if (isProbe) return null;
     try {
@@ -53,15 +53,15 @@
     if (isProbe) return true;
     const target = new URL(caseOf(name).route || "/", location.origin);
     if (target.pathname === location.pathname && (query.get("pv-case") || cases[0].name) === name) {
-      sessionStorage.removeItem("dgm-pv-hops");
+      sessionStorage.removeItem("vtr-pv-hops");
       return true;
     }
-    const hops = Number(sessionStorage.getItem("dgm-pv-hops") || 0);
+    const hops = Number(sessionStorage.getItem("vtr-pv-hops") || 0);
     if (hops >= 3) {
-      sessionStorage.removeItem("dgm-pv-hops");
+      sessionStorage.removeItem("vtr-pv-hops");
       return true;
     }
-    sessionStorage.setItem("dgm-pv-hops", String(hops + 1));
+    sessionStorage.setItem("vtr-pv-hops", String(hops + 1));
     const q = new URLSearchParams(location.search);
     target.searchParams.forEach((v, k) => q.set(k, v));
     q.set("pv-case", name);

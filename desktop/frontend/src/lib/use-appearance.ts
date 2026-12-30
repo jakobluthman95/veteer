@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { appearanceCss, defaultAppearance, designs, fonts, parseAppearance, themes, type Appearance } from "@/lib/appearance";
 
-const KEY = "dogumentor:appearance";
+const KEY = "veteer:appearance";
 
 let current: Appearance = defaultAppearance;
 const listeners = new Set<() => void>();
@@ -22,10 +22,10 @@ function apply(next: Appearance) {
   mark("data-palette", next.theme, themes[0].id);
   mark("data-design", next.design, designs[0].id);
   mark("data-font", next.font, fonts[0].id);
-  let style = document.getElementById("dgm-appearance");
+  let style = document.getElementById("vtr-appearance");
   if (!style) {
     style = document.createElement("style");
-    style.id = "dgm-appearance";
+    style.id = "vtr-appearance";
     document.head.append(style);
   }
   style.textContent = appearanceCss(next);

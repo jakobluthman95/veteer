@@ -58,7 +58,7 @@ func TestResolveAddsRuleOnlyWhenAsked(t *testing.T) {
 	if want := []string{"apps/admin/src/foo.vue", "apps/admin/src/**", "apps/admin/**", ""}; strings.Join(p.Scopes, "|") != strings.Join(want, "|") {
 		t.Errorf("scopes: %q", p.Scopes)
 	}
-	for _, want := range []string{"# Review instructions for acme/shop", "build on Dogumentor's review guide", resolvedHeading, "Don't report accessibility problems in `apps/admin/**`", "Admin is internal only.\n    # No"} {
+	for _, want := range []string{"# Review instructions for acme/shop", "build on Veteer's review guide", resolvedHeading, "Don't report accessibility problems in `apps/admin/**`", "Admin is internal only.\n    # No"} {
 		if !strings.Contains(p.After, want) {
 			t.Errorf("misses %q:\n%s", want, p.After)
 		}

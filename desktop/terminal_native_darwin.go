@@ -194,7 +194,7 @@ static char *terminalLooks(const char *domain, const void *plist, int length) {
 			memcpy(out, json.bytes, json.length);
 			return out;
 		} @catch (NSException *e) {
-			NSLog(@"dgm: reading the profiles of %s: %@", domain, e.reason);
+			NSLog(@"vtr: reading the profiles of %s: %@", domain, e.reason);
 			return NULL;
 		}
 	}
@@ -235,7 +235,7 @@ static char *clipboardFiles(const char *name, void **image, int *size) {
 			memcpy(out, json.bytes, json.length);
 			return out;
 		} @catch (NSException *e) {
-			NSLog(@"dgm: reading the clipboard: %@", e.reason);
+			NSLog(@"vtr: reading the clipboard: %@", e.reason);
 			return NULL;
 		}
 	}
@@ -248,7 +248,7 @@ import (
 	"log"
 	"unsafe"
 
-	"github.com/jakobluthman95/dogumentor/internal/terminal"
+	"github.com/jakobluthman95/veteer/internal/terminal"
 )
 
 const (
@@ -276,7 +276,7 @@ func readLooks(domain string, plist []byte) []terminal.Look {
 	defer C.free(unsafe.Pointer(out))
 	var looks []terminal.Look
 	if err := json.Unmarshal([]byte(C.GoString(out)), &looks); err != nil {
-		log.Println("dgm: reading the profiles of", domain+":", err)
+		log.Println("vtr: reading the profiles of", domain+":", err)
 		return nil
 	}
 	return looks
@@ -312,7 +312,7 @@ func clipboardFiles(board string) (paths []string, png []byte) {
 	}
 	defer C.free(unsafe.Pointer(out))
 	if err := json.Unmarshal([]byte(C.GoString(out)), &paths); err != nil {
-		log.Println("dgm: reading the clipboard:", err)
+		log.Println("vtr: reading the clipboard:", err)
 	}
 	return paths, png
 }

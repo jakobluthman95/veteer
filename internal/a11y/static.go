@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/jakobluthman95/dogumentor/internal/preview"
+	"github.com/jakobluthman95/veteer/internal/preview"
 )
 
 // Finding is one problem on a line of the new version.

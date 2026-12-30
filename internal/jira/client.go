@@ -109,7 +109,7 @@ func (c *Client) SignedIn() (bool, error) {
 	return err == nil, err
 }
 
-// MayWrite reports whether the user let Dogumentor change tickets.
+// MayWrite reports whether the user let Veteer change tickets.
 func (c *Client) MayWrite() bool {
 	l, err := loadLogin()
 	return err == nil && l.Write
@@ -143,7 +143,7 @@ func (c *Client) SignOut() error {
 }
 
 func (c *Client) connect(ctx context.Context, h auth.OAuthHandler) (*mcp.ClientSession, error) {
-	client := mcp.NewClient(&mcp.Implementation{Name: "dogumentor", Title: "Dogumentor", Version: "1"}, nil)
+	client := mcp.NewClient(&mcp.Implementation{Name: "veteer", Title: "Veteer", Version: "1"}, nil)
 	return client.Connect(ctx, &mcp.StreamableClientTransport{Endpoint: c.endpoint, HTTPClient: c.http, DisableStandaloneSSE: true, OAuthHandler: h}, nil)
 }
 

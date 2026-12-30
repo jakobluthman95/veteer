@@ -1,4 +1,4 @@
-//go:build dgmdebug
+//go:build vtrdebug
 
 package main
 
@@ -22,7 +22,7 @@ import (
 const EventDebugEval = "debug:eval"
 
 func init() {
-	inBackground = os.Getenv("DGM_BACKGROUND") != ""
+	inBackground = os.Getenv("VTR_BACKGROUND") != ""
 	application.RegisterEvent[DebugEval](EventDebugEval)
 	b := &DebugService{waiting: map[string]chan DebugResult{}}
 	debugServices = append(debugServices, application.NewService(b))

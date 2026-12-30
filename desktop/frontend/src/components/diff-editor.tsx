@@ -55,7 +55,7 @@ export default function MarkdownDiff({ original, modified, originalLabel, modifi
         </ToggleGroup>
       </div>
       {note && <p className="text-muted-foreground border-b px-4 py-2 text-xs">{note}</p>}
-      <div className="dgm-diff dgm-diff-doc min-h-0 flex-1 overflow-auto">
+      <div className="vtr-diff vtr-diff-doc min-h-0 flex-1 overflow-auto">
         <MultiFileDiff oldFile={{ name: "doc.md", contents: original }} newFile={{ name: "doc.md", contents: modified }} options={options} />
       </div>
     </div>

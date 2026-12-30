@@ -1,13 +1,13 @@
 # Code review guide
 
-How to review a change when Dogumentor asks you to (a request with a review id starting with `ar-`). The user started the review in the Dogumentor app and follows it there. They aren't waiting in your chat. Report through the Dogumentor tools. The user sees which phase you're in:
+How to review a change when Veteer asks you to (a request with a review id starting with `ar-`). The user started the review in the Veteer app and follows it there. They aren't waiting in your chat. Report through the Veteer tools. The user sees which phase you're in:
 
 1. **Reading instructions:** `start_review`.
 2. **Reviewing:** `review_progress` with `phase: "review"` when you start, then once for each check.
 3. **Writing the verdict:** `review_progress` with `phase: "verdict"`.
 4. **Done:** `submit_verdict`.
 
-Dogumentor uses this file for every agent review. To change how reviews work for yourself, copy it to `~/.config/dogumentor/review/code-review.md` and edit the copy; Dogumentor then sends that one instead.
+Veteer uses this file for every agent review. To change how reviews work for yourself, copy it to `~/.config/veteer/review/code-review.md` and edit the copy; Veteer then sends that one instead.
 
 ## Ground rules
 
@@ -23,7 +23,7 @@ Dogumentor uses this file for every agent review. To change how reviews work for
 Call `start_review` with the review id. It returns every instruction for this review, in the order to follow them. When two disagree, the earlier one wins:
 
 1. The user's notes for this review.
-2. The user's own instructions for the repo, set in Dogumentor (`your-instructions.md` in the context folder). They can make you stricter or more lenient than this guide, for example on what blocks a merge or what not to report. Follow them.
+2. The user's own instructions for the repo, set in Veteer (`your-instructions.md` in the context folder). They can make you stricter or more lenient than this guide, for example on what blocks a merge or what not to report. Follow them.
 3. What the user decided in earlier reviews of the branch (`history.md`), when there are any.
 4. The repo's own instruction files and this guide, **together**.
 
@@ -119,7 +119,7 @@ Each report has the file and lines, what you checked, why it matters for this ch
 - **`why`:** the risk (what breaks, for whom, how badly) or the rule it breaks. For a rule, quote it and name its file in `standard`. "Best practice" alone isn't a reason.
 - **`when`:** a real situation where it goes wrong: the input, the user's action or the data, and what happens then. "A user with an empty list opens the page, `items[0].id` throws, and the page stays blank" is a situation. "This could cause issues" isn't.
 - **`fix`:** how to fix it.
-- **`suggestion`:** give one whenever the fix is small and you're certain of it, at any severity. It must fix the whole finding, because the user's click on **Apply change** also resolves it. If the problem is in two or three places that each have a small, certain fix, report one finding per place, each with its own suggestion. `replacement` is the exact new text for lines `start_line` to `end_line`, indentation included. Dogumentor applies it when the user asks and shows them the result.
+- **`suggestion`:** give one whenever the fix is small and you're certain of it, at any severity. It must fix the whole finding, because the user's click on **Apply change** also resolves it. If the problem is in two or three places that each have a small, certain fix, report one finding per place, each with its own suggestion. `replacement` is the exact new text for lines `start_line` to `end_line`, indentation included. Veteer applies it when the user asks and shows them the result.
 - **`no_suggestion`:** when you leave out the suggestion, say why in one short sentence, such as "The fix depends on which of the two values is right". The user can then ask another agent to fix it.
 - **Matter-of-fact tone.** No praise, no blame, nothing that doesn't help the reader.
 
@@ -146,7 +146,7 @@ The risk tells people how much care the change needs after your review. It doesn
 
 These are guidelines: judge the whole change. An internal tool that bulk-edits payments isn't low risk. A failed check the change explains raises the risk.
 
-**Human checks:** for `medium` or `high` only, list specific questions that only a person can answer and that matter to the merge decision, such as a product decision or a setting in production. One short sentence each: what to check and why. Confirmed problems are findings, not human checks. Leave out the ones `history.md` lists as already waiting; Dogumentor keeps showing them. With `low`, leave the list empty.
+**Human checks:** for `medium` or `high` only, list specific questions that only a person can answer and that matter to the merge decision, such as a product decision or a setting in production. One short sentence each: what to check and why. Confirmed problems are findings, not human checks. Leave out the ones `history.md` lists as already waiting; Veteer keeps showing them. With `low`, leave the list empty.
 
 ## Phase 3: the verdict
 
@@ -163,6 +163,6 @@ When every file is reviewed or skipped, call `review_progress` with the review i
 - **`findings`:** as above. When a finding breaks a rule from the user's instructions, set `standard` to the section it comes from, such as "Your instructions: Security and privacy". An empty list is a good result when the code is right.
 - **`coverage`:** `total` (the number of files to review), `reviewed`, and `skipped` with a reason for each.
 - **`wrote_changes`:** true if you wrote or edited any of these changes yourself, else false. It doesn't change your recommendation.
-- **`static`:** one entry per Dogumentor static finding listed in the request (`S1`, `S2` …): `confirmed` or `dismissed`, with a short note. Don't repeat them as findings. If one hides a bigger problem, make that problem a finding of its own.
+- **`static`:** one entry per Veteer static finding listed in the request (`S1`, `S2` …): `confirmed` or `dismissed`, with a short note. Don't repeat them as findings. If one hides a bigger problem, make that problem a finding of its own.
 
-If Dogumentor refuses the verdict, fix what it lists and send it again. Then tell the user your recommendation in a sentence or two.
+If Veteer refuses the verdict, fix what it lists and send it again. Then tell the user your recommendation in a sentence or two.

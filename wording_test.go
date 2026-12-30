@@ -10,18 +10,18 @@ import (
 )
 
 var agentNamesAllowed = map[string]string{
-	"internal/agents/agents.go":         "the list of agents",
-	"internal/review/hooks.go":          "hook adapters per agent",
-	"internal/connect/hooks.go":         "hook files per agent",
-	"internal/mcpserve/install.go":      "MCP config per agent",
-	"internal/mcpserve/plan.go":         "MCP config per agent",
-	"internal/review/cli.go":            "hooks set up before agents were named",
-	"internal/review/review.go":         "reviews saved by older versions",
-	"internal/review/sessions.go":       "sessions saved by older versions",
-	"internal/setup/doctor.go":          "mdv's old skill location",
-	"contrib/hooks/dogumentor-guard.sh": "answers in each agent's format",
-	"docs/guide/agents.md":              "what each agent gets",
-	"README.md":                         "the list of supported agents",
+	"internal/agents/agents.go":     "the list of agents",
+	"internal/review/hooks.go":      "hook adapters per agent",
+	"internal/connect/hooks.go":     "hook files per agent",
+	"internal/mcpserve/install.go":  "MCP config per agent",
+	"internal/mcpserve/plan.go":     "MCP config per agent",
+	"internal/review/cli.go":        "hooks set up before agents were named",
+	"internal/review/review.go":     "reviews saved by older versions",
+	"internal/review/sessions.go":   "sessions saved by older versions",
+	"internal/setup/doctor.go":      "mdv's old skill location",
+	"contrib/hooks/veteer-guard.sh": "answers in each agent's format",
+	"docs/guide/agents.md":          "what each agent gets",
+	"README.md":                     "the list of supported agents",
 }
 
 func TestNoAgentIsTheDefault(t *testing.T) {

@@ -25,7 +25,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   app:
-    # The desktop app (Dogumentor.app, Apple silicon + Intel), attached to the
+    # The desktop app (Veteer.app, Apple silicon + Intel), attached to the
     # release the job above created. Unsigned: users allow it once in
     # System Settings (see docs/guide/setup.md).
     needs: release
@@ -43,23 +43,26 @@ jobs:
           version: 12
       - name: Install the Wails CLI
         run: go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
-      - name: Build Dogumentor.app
+      - name: Build Veteer.app
         working-directory: desktop
         run: wails3 task darwin:package:universal
-      - name: Put dgm inside the app
-        run: make bundle-cli APP=desktop/bin/Dogumentor.app VERSION="${GITHUB_REF_NAME#v}"
+      - name: Put vtr inside the app
+        run: make bundle-cli APP=desktop/bin/Veteer.app VERSION="${GITHUB_REF_NAME#v}"
       - name: Stamp the version and zip it
         working-directory: desktop/bin
         run: |
           version="${GITHUB_REF_NAME#v}"
-          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $version" -c "Set :CFBundleVersion $version" Dogumentor.app/Contents/Info.plist
-          codesign --force --deep --sign - Dogumentor.app
-          ditto -c -k --keepParent Dogumentor.app Dogumentor-macos.zip
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $version" -c "Set :CFBundleVersion $version" Veteer.app/Contents/Info.plist
+          codesign --force --deep --sign - Veteer.app
+          ditto -c -k --keepParent Veteer.app Veteer-macos.zip
+          # Dogumentor 0.8 and older update themselves from this name.
+          mkdir compat && ditto Veteer.app compat/Dogumentor.app
+          ditto -c -k --keepParent compat/Dogumentor.app Dogumentor-macos.zip
       - name: Attach to the release with its checksum
         working-directory: desktop/bin
         run: |
           gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern checksums.txt --clobber
-          shasum -a 256 Dogumentor-macos.zip >> checksums.txt
-          gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" Dogumentor-macos.zip checksums.txt --clobber
+          shasum -a 256 Veteer-macos.zip Dogumentor-macos.zip >> checksums.txt
+          gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" Veteer-macos.zip Dogumentor-macos.zip checksums.txt --clobber
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

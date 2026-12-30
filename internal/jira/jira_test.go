@@ -63,14 +63,14 @@ func fake(t *testing.T) *atlassian {
 	mux.HandleFunc("/register", func(w http.ResponseWriter, r *http.Request) {
 		var in map[string]any
 		_ = json.NewDecoder(r.Body).Decode(&in)
-		in["client_id"] = "dogumentor-client"
+		in["client_id"] = "veteer-client"
 		reply(w, 201, in)
 	})
 	mux.HandleFunc("/token", func(w http.ResponseWriter, r *http.Request) {
 		_ = r.ParseForm()
 		a.mu.Lock()
 		defer a.mu.Unlock()
-		if r.Form.Get("client_id") != "dogumentor-client" {
+		if r.Form.Get("client_id") != "veteer-client" {
 			reply(w, 401, map[string]any{"error": "invalid_client"})
 			return
 		}

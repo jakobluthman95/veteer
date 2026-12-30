@@ -71,7 +71,7 @@ export function decide(saved: SavedEnv, typed: Record<string, string>, shown: st
   return { saved: next, secrets };
 }
 
-const storeKey = (app: string) => `dgm-pv-env:${app}`;
+const storeKey = (app: string) => `vtr-pv-env:${app}`;
 
 export function loadEnv(app: string): SavedEnv {
   if (!app) return noEnv;

@@ -19,18 +19,18 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
-	"github.com/jakobluthman95/dogumentor/internal/agents"
-	"github.com/jakobluthman95/dogumentor/internal/codereview"
-	"github.com/jakobluthman95/dogumentor/internal/docs"
-	prreview "github.com/jakobluthman95/dogumentor/internal/pr-review"
-	"github.com/jakobluthman95/dogumentor/internal/review"
-	"github.com/jakobluthman95/dogumentor/internal/terminal"
+	"github.com/jakobluthman95/veteer/internal/agents"
+	"github.com/jakobluthman95/veteer/internal/codereview"
+	"github.com/jakobluthman95/veteer/internal/docs"
+	prreview "github.com/jakobluthman95/veteer/internal/pr-review"
+	"github.com/jakobluthman95/veteer/internal/review"
+	"github.com/jakobluthman95/veteer/internal/terminal"
 )
 
 const EventReviewChanged = "review:changed"
 
 // ReviewService serves review requests from agents (agent hooks, the
-// Dogumentor CLI and the MCP server) on a unix socket, and lets the UI comment on
+// Veteer CLI and the MCP server) on a unix socket, and lets the UI comment on
 // and decide reviews.
 type ReviewService struct {
 	dir string
@@ -91,7 +91,7 @@ func (s *ReviewService) ServiceStartup(ctx context.Context, _ application.Servic
 	s.closeAbandoned()
 	sock := review.SocketPath(s.dir)
 	if review.Running(s.dir) {
-		log.Printf("dgm: another Dogumentor app is already serving reviews on %s", sock)
+		log.Printf("vtr: another Veteer app is already serving reviews on %s", sock)
 		return nil
 	}
 	if err := os.MkdirAll(filepath.Dir(sock), 0o755); err != nil {
@@ -100,7 +100,7 @@ func (s *ReviewService) ServiceStartup(ctx context.Context, _ application.Servic
 	_ = os.Remove(sock)
 	ln, err := net.Listen("unix", sock)
 	if err != nil {
-		log.Printf("dgm: review socket: %v", err)
+		log.Printf("vtr: review socket: %v", err)
 		return nil
 	}
 	_ = os.Chmod(sock, 0o600)
@@ -128,7 +128,7 @@ func (s *ReviewService) ServiceStartup(ctx context.Context, _ application.Servic
 	s.srv = &http.Server{Handler: mux}
 	go func() {
 		if err := s.srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			log.Printf("dgm: review socket: %v", err)
+			log.Printf("vtr: review socket: %v", err)
 		}
 	}()
 	return nil

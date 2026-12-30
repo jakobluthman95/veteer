@@ -231,7 +231,7 @@ func TestPushToDatabase(t *testing.T) {
 		t.Fatalf("state entry = %+v", e)
 	}
 
-	// Properties-only update of the entry Dogumentor created: the content is not replaced.
+	// Properties-only update of the entry Veteer created: the content is not replaced.
 	if err := notionPushCmd(dir, []string{"TAP-1-test.md", "--prop", "Category=Reference", "--yes"}); err != nil {
 		t.Fatal(err)
 	}
@@ -249,7 +249,7 @@ func TestPushToDatabase(t *testing.T) {
 			t.Errorf("wrote to a database: %s", r)
 		}
 		if r != "POST /v1/pages" && !strings.HasPrefix(path, "/v1/pages/"+testPageID) {
-			t.Errorf("wrote outside the entry Dogumentor created: %s", r)
+			t.Errorf("wrote outside the entry Veteer created: %s", r)
 		}
 		if strings.HasSuffix(path, "/markdown") {
 			t.Errorf("properties-only flow replaced content: %s", r)
@@ -318,7 +318,7 @@ func TestApplyPushRefusesStalePlans(t *testing.T) {
 	if posts != 1 {
 		t.Errorf("created %d pages, want 1", posts)
 	}
-	if versions, _ := os.ReadDir(filepath.Join(dir, ".dogumentor", "history", "a.md")); len(versions) != 1 {
+	if versions, _ := os.ReadDir(filepath.Join(dir, ".veteer", "history", "a.md")); len(versions) != 1 {
 		t.Errorf("history versions after push = %d, want 1", len(versions))
 	}
 }

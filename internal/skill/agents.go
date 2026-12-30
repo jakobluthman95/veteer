@@ -7,9 +7,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/jakobluthman95/dogumentor/internal/agents"
-	"github.com/jakobluthman95/dogumentor/internal/term"
-	"github.com/jakobluthman95/dogumentor/internal/version"
+	"github.com/jakobluthman95/veteer/internal/agents"
+	"github.com/jakobluthman95/veteer/internal/term"
+	"github.com/jakobluthman95/veteer/internal/version"
 )
 
 // Step kinds.
@@ -55,7 +55,7 @@ func planCopy(dir string, force bool) (Step, error) {
 	st := Step{Path: dir}
 	switch state {
 	case Matches:
-		st.Kind, st.Note = StepUpToDate, term.Tildify(dir)+" matches dgm "+version.Get()
+		st.Kind, st.Note = StepUpToDate, term.Tildify(dir)+" matches vtr "+version.Get()
 		if _, ok := readSkillMarker(dir); !ok {
 			st.apply = func() error { return writeSkillMarker(dir) }
 		}
@@ -75,7 +75,7 @@ func planCopy(dir string, force bool) (Step, error) {
 		if err != nil {
 			return Step{}, err
 		}
-		st.Kind, st.Diff, st.Note = StepUpdate, d, "Update the skill in "+term.Tildify(dir)+" to dgm "+version.Get()
+		st.Kind, st.Diff, st.Note = StepUpdate, d, "Update the skill in "+term.Tildify(dir)+" to vtr "+version.Get()
 		st.apply = func() error { return writeSkill(dir) }
 	case Customised:
 		d, _, err := skillDiff(dir)
@@ -88,8 +88,8 @@ func planCopy(dir string, force bool) (Step, error) {
 			st.apply = func() error { return writeSkill(dir) }
 		} else {
 			st.Kind = StepCustomised
-			st.Note = term.Tildify(dir) + " was changed after Dogumentor installed it, so it's left as it is (" +
-				strings.Join(differing, ", ") + " differ from dgm " + version.Get() + "; --force replaces it)"
+			st.Note = term.Tildify(dir) + " was changed after Veteer installed it, so it's left as it is (" +
+				strings.Join(differing, ", ") + " differ from vtr " + version.Get() + "; --force replaces it)"
 		}
 	}
 	return st, nil
@@ -203,7 +203,7 @@ func AgentState(home string, a agents.Agent) (string, string) {
 	case Matches:
 		return StepUpToDate, term.Tildify(p)
 	case Outdated:
-		return StepUpdate, term.Tildify(p) + " is from an older dgm"
+		return StepUpdate, term.Tildify(p) + " is from an older vtr"
 	case Customised:
 		return StepCustomised, term.Tildify(p) + " is customised"
 	}
@@ -236,6 +236,6 @@ func installForAgent(home string, a agents.Agent, yes, force bool) error {
 			return err
 		}
 	}
-	fmt.Printf("%s can use the dogumentor skill (start a new session to load it).\n", a.Label)
+	fmt.Printf("%s can use the veteer skill (start a new session to load it).\n", a.Label)
 	return tidyLegacySkill(agents.SharedSkillDir(home), yes)
 }

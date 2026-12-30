@@ -629,7 +629,7 @@ function ReviewBody({ root, unread, showReview }: { root: string; unread: boolea
           <AlertDialogHeader>
             <AlertDialogTitle>{session.snapshot ? "Take a new snapshot?" : "Start tracking this folder?"}</AlertDialogTitle>
             <AlertDialogDescription>
-              Dogumentor saves a copy of the folder&apos;s files as they are now. From then on, this review shows only
+              Veteer saves a copy of the folder&apos;s files as they are now. From then on, this review shows only
               what changes after this moment.
               {session.snapshot && " The current changes stop showing, because they become part of the new baseline."}
             </AlertDialogDescription>

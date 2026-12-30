@@ -95,9 +95,9 @@ export function InstallPackages({
         </h3>
         <p className="text-muted-foreground">
           {old
-            ? "This change updates or removes packages the component uses. To show the old version as it was, Dogumentor gets the code and packages from before the change. They go in its own folder; your project isn't changed."
+            ? "This change updates or removes packages the component uses. To show the old version as it was, Veteer gets the code and packages from before the change. They go in its own folder; your project isn't changed."
             : plan.kit
-            ? `Dogumentor draws ${plan.app}'s components in a browser with its own tools. It needs to download them, and the packages the app uses at the versions in its lock file: ${plan.packages} packages plus what they depend on. They go in Dogumentor's own folder and are used again for other branches and pull requests. The project isn't changed.`
+            ? `Veteer draws ${plan.app}'s components in a browser with its own tools. It needs to download them, and the packages the app uses at the versions in its lock file: ${plan.packages} packages plus what they depend on. They go in Veteer's own folder and are used again for other branches and pull requests. The project isn't changed.`
             : plan.outdated
             ? `The lock file changed since the packages for ${plan.app} were installed. Update them to see the preview as it should be.`
             : `The preview runs ${plan.app} for real, so it needs the project's packages. Install them once, and the preview opens when they're ready.`}

@@ -5,7 +5,7 @@ const h = React.createElement;
 const real = (load) => {
   try {
     const m = load();
-    return m && !m.__dgmStandIn ? m : null;
+    return m && !m.__vtrStandIn ? m : null;
   } catch {
     return null;
   }

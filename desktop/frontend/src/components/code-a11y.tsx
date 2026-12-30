@@ -31,7 +31,7 @@ const checkable = /\.(vue|svelte|jsx|tsx|astro|html?)$/i;
 // The code check runs once per version of a file: results are kept by the
 // file's content (local storage, so they outlast the app) until the
 // project's review is sent, for at most 30 days and 2000 files.
-const CODE_STORE = "dogumentor:a11y-code";
+const CODE_STORE = "veteer:a11y-code";
 const CODE_KEEP_MS = 30 * 24 * 60 * 60 * 1000;
 const CODE_KEEP_MAX = 2000;
 type Stored = { at: number; findings: CodeFinding[] };
@@ -99,7 +99,7 @@ export function useCodeA11y(root: string, path: string, versions: FileVersions |
   };
 }
 
-export const openPreviewEvent = "dgm:open-preview";
+export const openPreviewEvent = "vtr:open-preview";
 
 export function openPreview(path: string) {
   window.dispatchEvent(new CustomEvent(openPreviewEvent, { detail: path }));

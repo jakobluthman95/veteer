@@ -20,8 +20,8 @@ func TestFind(t *testing.T) {
 		}
 	}
 	write("web-monorepo/TAP-12-auth.excalidraw", sample)
-	write("dogumentor/features.excalidraw", strings.Replace(sample, "Auth flow", "Features", 1))
-	write(".dogumentor/hidden.excalidraw", sample)
+	write("veteer/features.excalidraw", strings.Replace(sample, "Auth flow", "Features", 1))
+	write(".veteer/hidden.excalidraw", sample)
 	write("web-monorepo/notes.md", "# Login notes\n")
 
 	refs := func(ms []Match) string {
@@ -38,7 +38,7 @@ func TestFind(t *testing.T) {
 	if len(ms) != 2 || len(ms[0].Texts) != 1 || ms[0].Texts[0] != "Login" {
 		t.Errorf("login: %+v", ms)
 	}
-	if got := refs(Find(dir, Query{Repo: "dogumentor"}, 10)); got != "dogumentor/features.excalidraw" {
+	if got := refs(Find(dir, Query{Repo: "veteer"}, 10)); got != "veteer/features.excalidraw" {
 		t.Errorf("repo: %s", got)
 	}
 	if got := refs(Find(dir, Query{Ticket: "tap-12"}, 10)); got != "web-monorepo/TAP-12-auth.excalidraw" {

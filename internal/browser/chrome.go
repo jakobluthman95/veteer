@@ -14,9 +14,9 @@ import (
 // ErrNoBrowser means that no Chromium browser was found.
 var ErrNoBrowser = errors.New("no Chrome, Edge, Brave or Chromium was found on this computer")
 
-// Find looks for an installed Chromium browser. DGM_BROWSER names another one.
+// Find looks for an installed Chromium browser. VTR_BROWSER names another one.
 func Find() (string, error) {
-	if p := os.Getenv("DGM_BROWSER"); p != "" {
+	if p := os.Getenv("VTR_BROWSER"); p != "" {
 		return p, nil
 	}
 	var paths []string

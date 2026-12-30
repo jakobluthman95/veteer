@@ -139,7 +139,7 @@ func TestStartNeedsAFolder(t *testing.T) {
 
 func TestEnv(t *testing.T) {
 	got := Env([]string{"HOME=/h", "TERM=dumb", "TERM_PROGRAM=Other", "ITERM_PROFILE=x", "LC_TERMINAL=y"}, "1.2.3")
-	want := []string{"HOME=/h", "LANG=en_US.UTF-8", "TERM=xterm-256color", "COLORTERM=truecolor", "TERM_PROGRAM=Dogumentor", "TERM_PROGRAM_VERSION=1.2.3"}
+	want := []string{"HOME=/h", "LANG=en_US.UTF-8", "TERM=xterm-256color", "COLORTERM=truecolor", "TERM_PROGRAM=Veteer", "TERM_PROGRAM_VERSION=1.2.3"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("got %v", got)
 	}

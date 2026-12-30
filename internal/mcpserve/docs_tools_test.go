@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jakobluthman95/dogumentor/internal/docs"
+	"github.com/jakobluthman95/veteer/internal/docs"
 )
 
 func TestNewAndUpdateDoc(t *testing.T) {
@@ -31,7 +31,7 @@ func TestNewAndUpdateDoc(t *testing.T) {
 		}
 	}
 	if !docs.IsCreated(dir, out.Path) {
-		t.Fatal("new_doc should record the doc as created through Dogumentor")
+		t.Fatal("new_doc should record the doc as created through Veteer")
 	}
 	if res := call(t, cs, "new_doc", map[string]any{"type": "summary", "slug": "header-bug", "ticket": "TAP-12",
 		"repo": "web-monorepo", "app": "web-app", "summary": "x"}, nil); !res.IsError {
@@ -66,10 +66,10 @@ func TestUpdateDocRefusesOthersDocs(t *testing.T) {
 	var read ReadOut
 	call(t, cs, "read_doc", map[string]any{"path": "theirs.md"}, &read)
 	if read.Editable {
-		t.Fatal("a doc not created through Dogumentor isn't editable")
+		t.Fatal("a doc not created through Veteer isn't editable")
 	}
 	if res := call(t, cs, "update_doc", map[string]any{"path": "theirs.md", "content": "x", "base_hash": read.Hash}, nil); !res.IsError {
-		t.Fatal("update_doc must refuse docs Dogumentor didn't create")
+		t.Fatal("update_doc must refuse docs Veteer didn't create")
 	}
 	if res := call(t, cs, "new_doc", map[string]any{"type": "summary", "slug": "x", "repo": "../escape", "summary": "x"}, nil); !res.IsError {
 		t.Fatal("repo must be a folder name")

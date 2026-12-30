@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/jakobluthman95/dogumentor/internal/setup"
-	"github.com/jakobluthman95/dogumentor/skills"
+	"github.com/jakobluthman95/veteer/internal/setup"
+	"github.com/jakobluthman95/veteer/skills"
 )
 
 // GuideOverride is where a user's own copy of the review guide goes.
@@ -19,7 +19,7 @@ func Guide() (text, source string) {
 	if b, err := os.ReadFile(GuideOverride()); err == nil && len(strings.TrimSpace(string(b))) > 0 {
 		return string(b), GuideOverride()
 	}
-	b, _ := skills.FS.ReadFile("dogumentor/code-review.md")
+	b, _ := skills.FS.ReadFile("veteer/code-review.md")
 	return string(b), "bundled"
 }
 
@@ -120,7 +120,7 @@ func demote(md string) string {
 }
 
 // RequestText is the message that asks an agent to review a change and
-// report through the Dogumentor tools.
+// report through the Veteer tools.
 func RequestText(j *Job) string {
 	var b strings.Builder
 	subject := "the changes in " + j.Root
@@ -131,7 +131,7 @@ func RequestText(j *Job) string {
 	if ctx == "" {
 		ctx = ContextDir(j.ID)
 	}
-	fmt.Fprintf(&b, "Dogumentor asks you to review %s. The user started this review in the Dogumentor app and follows it there; they aren't waiting in this chat.\n\n", subject)
+	fmt.Fprintf(&b, "Veteer asks you to review %s. The user started this review in the Veteer app and follows it there; they aren't waiting in this chat.\n\n", subject)
 	fmt.Fprintf(&b, "Start by calling start_review with the review id: it hands you the instructions for this review, in the order to follow them. If you don't have that tool, read %s first", filepath.Join(ctx, "code-review.md"))
 	if j.Yours != nil {
 		fmt.Fprintf(&b, ", then the user's instructions in %s (they come before the repo's own and the guide)", j.Yours.Path)
@@ -162,7 +162,7 @@ func RequestText(j *Job) string {
 	if note := strings.TrimSpace(j.Note); note != "" {
 		b.WriteString("\n## From the user, for this review\n\nThese come before all other instructions.\n\n" + note + "\n")
 	}
-	b.WriteString("\n## Dogumentor's static checks\n\n")
+	b.WriteString("\n## Veteer's static checks\n\n")
 	if len(j.Static) == 0 {
 		b.WriteString("Nothing found in the added lines.\n")
 	} else {

@@ -16,7 +16,7 @@ export const statusDots: Record<string, string> = { "In Progress": "bg-info", "T
 
 type Changing = { ticket: Ticket; mayWrite: boolean; onChanged?: () => void };
 
-/** Asks once to let Dogumentor change tickets, and then makes the change that was asked for. */
+/** Asks once to let Veteer change tickets, and then makes the change that was asked for. */
 export function AllowDialog({ signingIn }: { signingIn: boolean }) {
   const waiting = waitingChange.use();
   const [busy, setBusy] = useState(false);
@@ -43,11 +43,11 @@ export function AllowDialog({ signingIn }: { signingIn: boolean }) {
     <Dialog open onOpenChange={(o) => !o && close()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Let Dogumentor change tickets?</DialogTitle>
+          <DialogTitle>Let Veteer change tickets?</DialogTitle>
           <DialogDescription>So far it can only read them. Sign in to Atlassian again to allow changes.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-2 text-sm">
-          <p>Dogumentor then changes only these, and only when you press something that says so:</p>
+          <p>Veteer then changes only these, and only when you press something that says so:</p>
           <ul className="grid list-disc gap-1 pl-5">
             <li>assigning a ticket to you, or taking you off it</li>
             <li>status</li>

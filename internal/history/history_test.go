@@ -63,7 +63,7 @@ func TestRejectsEscapingPaths(t *testing.T) {
 	if _, err := Get(dir, "doc.md", "../../x"); err == nil {
 		t.Error("Get accepted a path as version")
 	}
-	if _, err := os.Stat(filepath.Join(dir, ".dogumentor")); err == nil {
+	if _, err := os.Stat(filepath.Join(dir, ".veteer")); err == nil {
 		t.Error("created history for a rejected path")
 	}
 }
