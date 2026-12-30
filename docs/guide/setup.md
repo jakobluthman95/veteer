@@ -2,7 +2,7 @@
 
 Install Veteer, connect what you need, and check it works. Only the first step is required: viewing, finding, checking and writing docs work fully offline.
 
-> 💡 **On a Mac, the desktop app is all you need.** Download it (see [The desktop app](#the-desktop-app-optional)) and its first-run setup does steps 1 to 4: it installs `vtr` from the app, sets the docs folder and connects your agents. The steps below are for the command line.
+> 💡 **On a Mac, the desktop app is all you need.** Run the install script in step 1, which installs the app too, then open Veteer. Its first-run setup does the rest: it sets the docs folder and connects your agents. You can also [download the app yourself](#the-desktop-app-optional). The other steps are for the command line.
 
 ## Requirements
 
@@ -14,13 +14,13 @@ Install Veteer, connect what you need, and check it works. Only the first step i
 
 Pick one:
 
-- **Install script (recommended):** downloads the right prebuilt binary from the [latest release](https://github.com/jakobluthman95/veteer/releases/latest), checks its checksum and puts it in `~/.local/bin`:
+- **Install script (recommended):** downloads the right prebuilt binary from the [latest release](https://github.com/jakobluthman95/veteer/releases/latest), checks its checksum and puts it in `~/.local/bin`. On a Mac it also installs the desktop app in **Applications**:
 
   ```sh
   curl -fsSL https://raw.githubusercontent.com/jakobluthman95/veteer/main/install.sh | sh
   ```
 
-  `VTR_VERSION=v0.1.0` installs a specific version, and `VTR_INSTALL_DIR=…` installs somewhere else. You can [read the script](https://github.com/jakobluthman95/veteer/blob/main/install.sh) first.
+  `VTR_VERSION=v0.1.0` installs a specific version, `VTR_INSTALL_DIR=…` installs `vtr` somewhere else, and `VTR_NO_APP=1` leaves out the Mac app. Put them right before `sh`, as in `… | VTR_NO_APP=1 sh`. You can [read the script](https://github.com/jakobluthman95/veteer/blob/main/install.sh) first.
 
 - **With Go:** `go install github.com/jakobluthman95/veteer@latest` (installs into `~/go/bin`).
 - **From source:** `git clone https://github.com/jakobluthman95/veteer.git ~/dev/veteer && cd ~/dev/veteer && make install`.
@@ -56,6 +56,8 @@ vtr connect cursor     # instructions, tools and hooks for one agent; shows ever
 See [Agents](agents.md) for what each agent gets and the safety settings.
 
 ## The desktop app (optional)
+
+On a Mac, the install script in [step 1](#1-install-veteer) installs the app. To download it yourself instead:
 
 1. Download `Veteer-macos.zip` from the [latest release](https://github.com/jakobluthman95/veteer/releases/latest) and unzip it.
 2. Move `Veteer.app` to **Applications**.

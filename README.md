@@ -14,9 +14,15 @@ Use the agents you already have. Jira, GitHub and Notion are optional.
 
 ## Install
 
-1. Download `Veteer-macos.zip` from the [latest release](https://github.com/jakobluthman95/veteer/releases/latest) and unzip it.
-2. Move `Veteer.app` to **Applications** and open it. The app isn't signed by Apple, so macOS asks you to [allow it once per version](docs/guide/setup.md#the-desktop-app-optional).
-3. Follow the first-run setup. It connects your agents, chooses a folder for your docs and installs the `vtr` command.
+On a Mac, run this in Terminal. It installs the app and the `vtr` command:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/jakobluthman95/veteer/main/install.sh | sh
+```
+
+Then open Veteer and follow the first-run setup. It connects your agents and chooses a folder for your docs.
+
+**Prefer to download it yourself?** Get `Veteer-macos.zip` from the [latest release](https://github.com/jakobluthman95/veteer/releases/latest), unzip it and move `Veteer.app` to **Applications**. The app isn't signed by Apple, so macOS asks you to [allow it once per version](docs/guide/setup.md#the-desktop-app-optional).
 
 On Linux, or without the app? See [The command line](#the-command-line). Coming from Dogumentor? See [how your setup moves over](docs/guide/setup.md#from-dogumentor).
 
@@ -60,7 +66,7 @@ How much happens by itself, such as plans opening in the app, depends on the age
 
 ## The command line
 
-`vtr` works on macOS and Linux, with or without the app. It reads, finds and publishes the same docs.
+`vtr` works on macOS and Linux, with or without the app. It reads, finds and publishes the same docs. To install only `vtr` on a Mac, put `VTR_NO_APP=1` before `sh`.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/jakobluthman95/veteer/main/install.sh | sh
